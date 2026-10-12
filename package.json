@@ -1,0 +1,41 @@
+{
+  "name": "navai-docs",
+  "version": "1.0.0",
+  "description": "NavAI Documentation Platform - React + Tailwind CSS",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@react-pdf/renderer": "^4.3.1",
+    "@react-three/fiber": "^8.18.0",
+    "@supabase/supabase-js": "^2.117.2",
+    "axios": "^1.12.2",
+    "bot-avatars": "^0.1.2",
+    "docx": "^9.5.1",
+    "file-saver": "^2.0.5",
+    "framer-motion": "^13.5.0",
+    "gsap": "^3.14.2",
+    "html2pdf.js": "^0.12.1",
+    "js-tokens": "^10.0.0",
+    "lenis": "^1.3.26",
+    "lottie-react": "^2.4.1",
+    "lucide-react": "^1.49.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.30.1",
+    "thinking-orbs": "^0.3.2",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^3.1.0",
+    "autoprefixer": "^10.4.14",
+    "edge-tts-client": "^1.0.2",
+    "postcss": "^8.4.21",
+    "tailwindcss": "^3.2.7",
+    "vite": "^4.1.0"
+  }
+}

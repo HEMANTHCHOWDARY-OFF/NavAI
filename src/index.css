@@ -1,0 +1,477 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   GLOBAL DESIGN TOKENS
+   ========================================================================== */
+:root {
+  /* Light Theme (Default) */
+  --bg-main: #FAF9F7;
+  --bg-secondary: #F2F0ED;
+  --surface-elevated: #FFFFFF;
+  --surface-secondary: #F2F0ED;
+  --surface-tertiary: #ECE9E4;
+  --text-primary: #171615;
+  --text-secondary: #66615C;
+  --text-muted: #858079;
+  --accent-primary: #2F6B4F;
+  --accent-secondary: #23533c;
+  --accent-amber: #E96125;
+  --accent-gold: #E7B65A;
+  --border-main: rgba(0, 0, 0, 0.10);
+  --border-subtle: rgba(0, 0, 0, 0.06);
+
+  /* Legacy variable compatibility */
+  --color-bg-primary: #FAF9F7;
+  --color-text-main: #171615;
+  --color-text-secondary: #66615C;
+  --color-accent-primary: #2F6B4F;
+  --color-accent-sage: #D8E8DC;
+  --color-accent-gold: #E7B65A;
+  --color-border-subtle: #DDE3DD;
+  --color-card-surface: #FFFFFF;
+}
+
+html.dark {
+  /* Cinematic Dark Theme */
+  --bg-main: #050505;
+  --bg-secondary: #0A0A0A;
+  --surface-elevated: #111111;
+  --surface-secondary: #171514;
+  --surface-tertiary: #1E1B19;
+  --text-primary: #F5F3F0;
+  --text-secondary: #B2ADA7;
+  --text-muted: #79736D;
+  --accent-primary: #FF7028;
+  --accent-secondary: #FF9B32;
+  --accent-amber: #FF7028;
+  --accent-gold: #FFD078;
+  --accent-warm-deep: #A63812;
+  --border-main: rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --glow-warm: 0 0 35px rgba(255, 112, 40, 0.28);
+
+  /* Legacy remapped for dark */
+  --color-bg-primary: #050505;
+  --color-text-main: #F5F3F0;
+  --color-text-secondary: #B2ADA7;
+  --color-accent-primary: #FF7028;
+  --color-accent-sage: #171514;
+  --color-accent-gold: #FFD078;
+  --color-border-subtle: rgba(255, 255, 255, 0.10);
+  --color-card-surface: #111111;
+}
+
+/* Base HTML & Body */
+html,
+body {
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  color-scheme: light;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.dark,
+html.dark body {
+  background-color: #050505 !important;
+  color: #F5F3F0 !important;
+  color-scheme: dark;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF9F7;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: #050505 !important;
+}
+::-webkit-scrollbar-thumb {
+  background: #DDE3DD;
+  border-radius: 4px;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2F6B4F;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #FF7028 !important;
+}
+
+/* Text Selection */
+::selection {
+  background-color: #D8E8DC !important;
+  color: #17221B !important;
+}
+html.dark ::selection {
+  background-color: rgba(255, 112, 40, 0.35) !important;
+  color: #FFFFFF !important;
+}
+
+/* Global Typography & Weights */
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.035em;
+  font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+}
+
+/* ==========================================================================
+   DEFAULT / LIGHT THEME RULES (Editorial Warm Light)
+   ========================================================================== */
+html:not(.dark) .bg-\[\#070A0F\],
+html:not(.dark) .bg-slate-950,
+html:not(.dark) .bg-gray-950,
+html:not(.dark) .bg-neutral-950 {
+  background-color: #FAF9F7 !important;
+}
+
+html:not(.dark) .bg-\[\#0D131F\],
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-gray-900,
+html:not(.dark) .bg-neutral-900 {
+  background-color: #FFFFFF !important;
+  border-color: #DDE3DD !important;
+}
+
+html:not(.dark) .bg-\[\#111827\],
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-gray-800 {
+  background-color: #FAF9F7 !important;
+  border-color: #DDE3DD !important;
+}
+
+/* ==========================================================================
+   CINEMATIC DARK THEME OVERRIDES (Comprehensive, Universal Wildcards)
+   ========================================================================== */
+
+/* Main Deep Canvas Background (#050505) - All variations of #F7F8F3 & #FAF9F7 including /60, /30, /80 */
+html.dark [class*="bg-[#F7F8F3]"],
+html.dark [class*="bg-[#FAF9F7]"],
+html.dark .bg-slate-950,
+html.dark .bg-gray-950,
+html.dark .bg-neutral-950,
+html.dark .bg-\[\#070A0F\],
+html.dark .landing-root {
+  background-color: #050505 !important;
+}
+
+/* Secondary Background (#0A0A0A) - Panels, sidebars, secondary workspaces */
+html.dark [class*="bg-[#F0F1EC]"],
+html.dark [class*="bg-[#E5E9E5]"],
+html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #0A0A0A !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Elevated Surfaces & Cards (#111111) - All variations of white (excluding resume paper) */
+html.dark [class*="bg-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
+html.dark [class*="bg-white"]:not(.resume-paper):not(.resume-paper *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
+html.dark [class*="from-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *),
+html.dark [class*="from-white"]:not(.resume-paper):not(.resume-paper *),
+html.dark [class*="bg-[#0D131F]"],
+html.dark .bg-slate-900,
+html.dark .bg-gray-900 {
+  background-color: #111111 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html.dark [class*="from-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *),
+html.dark [class*="from-white"]:not(.resume-paper):not(.resume-paper *) {
+  background-image: none !important;
+}
+
+/* Secondary Surfaces, Pills, Badges (#171514) - All variations of #D8E8DC */
+html.dark [class*="bg-[#D8E8DC]"],
+html.dark [class*="bg-[#111827]"],
+html.dark .bg-slate-800,
+html.dark .bg-gray-800 {
+  background-color: #171514 !important;
+  border-color: rgba(255, 112, 40, 0.22) !important;
+  color: #FFD078 !important;
+}
+
+/* Final CTA Section & Big Emerald Banners (#2F6B4F) */
+html.dark section[class*="bg-[#2F6B4F]"] {
+  background: radial-gradient(circle at 50% 90%, rgba(255, 112, 40, 0.28) 0%, rgba(166, 56, 18, 0.22) 35%, #0A0A0A 75%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#3d8363]"],
+html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#1b4331]"] {
+  background-color: rgba(255, 112, 40, 0.15) !important;
+}
+html.dark section[class*="bg-[#2F6B4F]"] [class*="text-[#D8E8DC]"] {
+  color: #B2ADA7 !important;
+}
+html.dark section[class*="bg-[#2F6B4F]"] span[class*="text-[#D8E8DC]"] {
+  color: #FFD078 !important;
+}
+html.dark section[class*="bg-[#2F6B4F]"] button[class*="bg-[#F7F8F3]"] {
+  background: linear-gradient(135deg, #FF7028 0%, #FF9B32 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 8px 30px rgba(255, 112, 40, 0.35) !important;
+}
+
+/* Primary Accent Buttons & Active Highlights (#FF7028 -> #FF9B32) */
+html.dark button[class*="bg-[#2F6B4F]"],
+html.dark button[class*="bg-[#25563e]"],
+html.dark button[class*="bg-[#23533c]"],
+html.dark a[class*="bg-[#2F6B4F]"],
+html.dark [class*="bg-[#2F6B4F]"][class*="text-white"],
+html.dark [class*="bg-[#00F5A0]"],
+html.dark [class*="bg-primary-blue"] {
+  background: linear-gradient(135deg, #FF7028 0%, #FF9B32 100%) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 208, 120, 0.25) !important;
+  box-shadow: 0 4px 18px rgba(255, 112, 40, 0.3) !important;
+}
+
+html.dark button[class*="bg-[#2F6B4F]"]:hover,
+html.dark button[class*="bg-[#25563e]"]:hover,
+html.dark button[class*="bg-[#23533c]"]:hover,
+html.dark a[class*="bg-[#2F6B4F]"]:hover,
+html.dark [class*="bg-[#2F6B4F]"]:hover {
+  background: linear-gradient(135deg, #FF9B32 0%, #FF7028 100%) !important;
+  box-shadow: 0 6px 26px rgba(255, 112, 40, 0.45) !important;
+}
+
+/* Accent Badges with soft opacity */
+html.dark [class*="bg-[#00F5A0]"][class*="/"],
+html.dark [class*="bg-[#2DD4BF]"][class*="/"],
+html.dark [class*="bg-[#2F6B4F]"][class*="/"] {
+  background-color: rgba(255, 112, 40, 0.12) !important;
+  color: #FF9B32 !important;
+  border-color: rgba(255, 112, 40, 0.25) !important;
+}
+
+/* Primary Text (#F5F3F0) */
+html.dark [class*="text-[#17221B]"]:not(.resume-paper *),
+html.dark [class*="text-[#111111]"]:not(.resume-paper *),
+html.dark .text-slate-900:not(.resume-paper *),
+html.dark .text-gray-900:not(.resume-paper *),
+html.dark .text-gray-800:not(.resume-paper *),
+html.dark .text-black:not(.resume-paper *) {
+  color: #F5F3F0 !important;
+}
+
+/* Secondary Text (#B2ADA7) */
+html.dark [class*="text-[#667168]"]:not(.resume-paper *),
+html.dark [class*="text-[#4A554E]"]:not(.resume-paper *),
+html.dark .text-slate-600:not(.resume-paper *),
+html.dark .text-gray-600:not(.resume-paper *),
+html.dark .text-slate-500:not(.resume-paper *),
+html.dark .text-gray-500:not(.resume-paper *) {
+  color: #B2ADA7 !important;
+}
+
+/* Muted Text (#79736D) */
+html.dark [class*="text-[#8C968E]"]:not(.resume-paper *),
+html.dark .text-slate-400:not(.resume-paper *),
+html.dark .text-gray-400:not(.resume-paper *) {
+  color: #79736D !important;
+}
+
+/* Accent Text (#FF7028 & #FF9B32) */
+html.dark [class*="text-[#2F6B4F]"]:not(button):not(a),
+html.dark .text-\[\#00F5A0\],
+html.dark .text-\[\#2DD4BF\],
+html.dark .text-primary-blue {
+  color: #FF7028 !important;
+}
+
+html.dark a[class*="text-[#2F6B4F]"]:hover,
+html.dark button[class*="text-[#2F6B4F]"]:hover {
+  color: #FF9B32 !important;
+}
+
+/* Golden Highlight Text (#FFD078) */
+html.dark [class*="text-[#E7B65A]"],
+html.dark .text-amber-500,
+html.dark .text-amber-400 {
+  color: #FFD078 !important;
+}
+
+/* Borders & Separators - All variations of #DDE3DD */
+html.dark [class*="border-[#DDE3DD]"],
+html.dark .border-gray-200,
+html.dark .border-slate-200,
+html.dark .border-slate-800,
+html.dark .border-gray-800,
+html.dark .border-gray-700 {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html.dark [class*="border-[#DDE3DD]"][class*="/"] {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark [class*="border-[#2F6B4F]"],
+html.dark .border-\[\#00F5A0\] {
+  border-color: rgba(255, 112, 40, 0.35) !important;
+}
+
+/* Subtle separator dots & window controls */
+html.dark [class*="bg-[#DDE3DD]"] {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Header & Floating Navigation */
+html.dark header nav,
+html.dark [class*="bg-[#FFFFFF]/95"],
+html.dark [class*="bg-[#F7F8F3]/85"] {
+  background-color: rgba(14, 14, 14, 0.90) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75), 0 0 20px rgba(255, 112, 40, 0.08) !important;
+  backdrop-filter: blur(20px) !important;
+}
+
+/* Sidebars & Asides */
+html.dark aside {
+  background-color: #0A0A0A !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 4px 0 30px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Modals & Dialogs */
+html.dark [role="dialog"],
+html.dark .modal-content,
+html.dark [class*="shadow-[0_20px_50px"] {
+  background-color: #111111 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(255, 112, 40, 0.10) !important;
+}
+
+/* Form Inputs, Textareas, Selects */
+html.dark input[type="text"],
+html.dark input[type="email"],
+html.dark input[type="password"],
+html.dark input[type="tel"],
+html.dark input[type="number"],
+html.dark textarea,
+html.dark select {
+  background-color: #0E0E0E !important;
+  color: #F5F3F0 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Browser autofill styling override (removes blue autofill box) */
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover, 
+html.dark input:-webkit-autofill:focus, 
+html.dark input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px #0E0E0E inset !important;
+  -webkit-text-fill-color: #F5F3F0 !important;
+  caret-color: #F5F3F0 !important;
+}
+
+html.dark input[type="text"]:focus,
+html.dark input[type="email"]:focus,
+html.dark input[type="password"]:focus,
+html.dark input[type="tel"]:focus,
+html.dark input[type="number"]:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  border-color: #FF7028 !important;
+  box-shadow: 0 0 0 1.5px #FF7028, 0 0 18px rgba(255, 112, 40, 0.25) !important;
+  outline: none !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #79736D !important;
+}
+
+html.dark select option {
+  background-color: #111111 !important;
+  color: #F5F3F0 !important;
+}
+
+/* Range input accent in dark mode */
+html.dark input[type="range"] {
+  accent-color: #FF7028 !important;
+}
+
+/* Audio Visualizer & Speaking Glow */
+html.dark .interview-speaking-glow {
+  box-shadow: 0 0 30px rgba(255, 112, 40, 0.45) !important;
+}
+
+/* Brand Origami SVG Updates for Dark Mode */
+html.dark svg path[stroke="#17221B"] {
+  stroke: #F5F3F0 !important;
+}
+html.dark svg path[stroke="#2F6B4F"] {
+  stroke: #FF7028 !important;
+}
+html.dark svg polygon[fill="#FFFFFF"] {
+  fill: transparent !important;
+}
+html.dark svg polygon[fill="#2F6B4F"] {
+  fill: #FF7028 !important;
+  fill-opacity: 0.22 !important;
+}
+html.dark svg polygon[fill="#D8E8DC"] {
+  fill: #A63812 !important;
+  fill-opacity: 0.35 !important;
+}
+html.dark svg circle[fill="#E7B65A"] {
+  fill: #FFD078 !important;
+}
+html.dark svg line[stroke="#2F6B4F"] {
+  stroke: #FF7028 !important;
+}
+html.dark svg line[stroke="#DDE3DD"],
+html.dark svg.stroke-\[\#DDE3DD\] {
+  stroke: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* High-Contrast White Text Rules */
+.text-white,
+.text-white *,
+button.text-white,
+button.text-white *,
+a.text-white,
+a.text-white * {
+  color: #FFFFFF !important;
+}
+
+/* Subtle glowing utilities */
+.glow-mint,
+.glow-card {
+  box-shadow: 0 8px 30px rgba(23, 34, 27, 0.05) !important;
+}
+
+html.dark .glow-mint,
+html.dark .glow-card {
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 112, 40, 0.12) !important;
+}
+
+/* ==========================================================================
+   RESUME DOCUMENT & PDF PRESERVATION
+   Strict protection: Real resume document paper and PDF preview stay clean
+   white with black ink text for ATS export fidelity
+   ========================================================================== */
+.resume-paper,
+.resume-paper *,
+[style*="minHeight: 1020px"],
+[style*="minHeight: 1020px"] *,
+[style*="min-height: 1020px"],
+[style*="min-height: 1020px"] *,
+#resume-preview-document,
+#resume-preview-document * {
+  background-color: initial !important;
+  color: initial !important;
+  border-color: initial !important;
+}
