@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useCredits } from '../contexts/CreditContext';
@@ -9,8 +9,8 @@ import { screenResumeWithGemini } from '../utils/geminiService';
 import { listUserResumes, BUCKET_NAME } from '../services/storage';
 import { supabase } from '../utils/supabaseClient';
 import { careerMetricsService } from '../services/careerMetricsService';
-import ResumeScreeningReport from './ResumeScreeningReport';
-import ApplicationDecisionGuide from './ApplicationDecisionGuide';
+import { validateJobDescription, INVALID_JOB_DESCRIPTION_MESSAGE } from '../utils/jobDescriptionValidator';
+import { saveScreeningReport } from '../services/screeningReportService';
 
 const ResumeScreenerMain = () => {
   const { isCollapsed } = useSidebar();
@@ -26,9 +26,13 @@ const ResumeScreenerMain = () => {
   const [missingKeywords, setMissingKeywords] = useState([]);
   const [jobMatchFeedback, setJobMatchFeedback] = useState([]);
   const [screeningReport, setScreeningReport] = useState(null);
+  const [currentReportId, setCurrentReportId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [savedResumes, setSavedResumes] = useState([]);
+  const [processingState, setProcessingState] = useState('ready'); // ready, validating, extracting, matching, calculating, completed, invalid_input, analysis_failed
+  const [processingMessage, setProcessingMessage] = useState('');
+  const activeRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (user?.id) {
@@ -36,7 +40,7 @@ const ResumeScreenerMain = () => {
     }
   }, [user]);
 
-  const applyResult = (result) => {
+  const applyResult = (result, reportId = null) => {
     setAtsScore(result.atsScore);
     setKeywords(result.keywords || []);
     setOverallScore(result.overallScore);
@@ -45,6 +49,7 @@ const ResumeScreenerMain = () => {
     setMissingKeywords(result.missingKeywords || []);
     setJobMatchFeedback(result.jobMatchFeedback || []);
     setScreeningReport(result.report || null);
+    setCurrentReportId(reportId || null);
 
     if (result.atsScore !== undefined && result.atsScore !== null) {
       careerMetricsService.recordResumeScreening(user?.id, {
@@ -79,6 +84,7 @@ const ResumeScreenerMain = () => {
     if (file) {
       setUploadedFile(file);
       setError(null);
+      setProcessingState('ready');
     }
   };
 
@@ -91,20 +97,45 @@ const ResumeScreenerMain = () => {
   };
 
   const handleRunAnalysis = async () => {
+    // Stage 1: Pre-validation checks
     if (!uploadedFile) {
       setError('Please upload or select a resume in Step 01.');
+      setProcessingState('invalid_input');
       return;
     }
     if (!jobDescription || !jobDescription.trim()) {
       setError('Job description is required (Step 02). Please paste the target job description before generating the report.');
+      setProcessingState('invalid_input');
       return;
     }
 
-    setLoading(true);
+    // Stage 2: Strict Job Description Validation (Frontend safeguard)
+    const jdCheck = validateJobDescription(jobDescription);
+    if (!jdCheck.isValid) {
+      setError(jdCheck.error || INVALID_JOB_DESCRIPTION_MESSAGE);
+      setProcessingState('invalid_input');
+      return;
+    }
+
+    // Clear previous reports so failed new screenings never show stale reports
+    setScreeningReport(null);
+    setCurrentReportId(null);
+    setJobMatchScore(null);
+    setAtsScore(null);
+    setOverallScore(null);
+    setKeywords([]);
+    setFeedback([]);
+    setMissingKeywords([]);
+    setJobMatchFeedback([]);
     setError(null);
+    setLoading(true);
+
+    const requestId = ++activeRequestIdRef.current;
+    setProcessingState('validating');
+    setProcessingMessage('Validating input parameters...');
 
     try {
-      // Server-authoritative credit deduction
+      // Server-authoritative credit deduction ONLY after input validation passes
       const deduction = await consume('RESUME_SCREENING', {
         source: 'manual_trigger',
         fileName: uploadedFile.name,
@@ -113,28 +144,46 @@ const ResumeScreenerMain = () => {
 
       if (!deduction?.success) {
         setLoading(false);
+        setProcessingState('ready');
         return;
       }
 
-      // Direct audit using Gemini
-      const result = await screenResumeWithGemini(uploadedFile, jobDescription.trim());
-      applyResult(result);
-    } catch (err) {
-      console.warn('Direct Gemini screening error, attempting backend fallback:', err);
-      try {
-        const formData = new FormData();
-        formData.append('resume', uploadedFile);
-        formData.append('jobDescription', jobDescription.trim());
-        if (user?.id) formData.append('userId', user.id);
+      if (activeRequestIdRef.current !== requestId) return;
 
-        const response = await api.post('/api/resumeScreenings', formData);
-        applyResult(response.data);
-      } catch (backendErr) {
-        console.error('Screening error:', backendErr);
-        setError(`Analysis failed: ${err.message || backendErr.message || 'Please check document format.'}`);
-      }
+      setProcessingState('extracting');
+      setProcessingMessage('Extracting resume content & structure...');
+
+      // Execute 3-layer deterministic screening pipeline
+      const result = await screenResumeWithGemini(uploadedFile, jobDescription.trim());
+
+      if (activeRequestIdRef.current !== requestId) return;
+
+      setProcessingState('calculating');
+      setProcessingMessage('Computing verified scores and rubric metrics...');
+
+      // Persist completed screening report with unique ID for standalone viewing
+      const reportId = `rep_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      await saveScreeningReport({
+        id: reportId,
+        report: result.report,
+        fileName: uploadedFile.name,
+        jobDescription: jobDescription.trim(),
+        user,
+      });
+
+      applyResult(result, reportId);
+      setProcessingState('completed');
+      setProcessingMessage('');
+    } catch (err) {
+      if (activeRequestIdRef.current !== requestId) return;
+      console.warn('Screening pipeline error:', err);
+      setError(err.message || 'Analysis failed. Please check document format and try again.');
+      setProcessingState('analysis_failed');
+      setProcessingMessage('');
     } finally {
-      setLoading(false);
+      if (activeRequestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   };
 
@@ -149,7 +198,10 @@ const ResumeScreenerMain = () => {
     setMissingKeywords([]);
     setJobMatchFeedback([]);
     setScreeningReport(null);
+    setCurrentReportId(null);
     setError(null);
+    setProcessingState('ready');
+    setProcessingMessage('');
   };
 
   const isReadyToAnalyze = Boolean(uploadedFile && jobDescription && jobDescription.trim().length > 0);
@@ -364,13 +416,24 @@ const ResumeScreenerMain = () => {
 
         {/* Error notification if any */}
         {error && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3 text-rose-700 animate-fadeIn">
-            <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div className="text-xs">
-              <p className="font-semibold">{error}</p>
+          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-rose-700 animate-fadeIn">
+            <div className="flex items-start gap-3">
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div className="text-xs">
+                <p className="font-semibold">{error}</p>
+              </div>
             </div>
+            {processingState === 'analysis_failed' && (
+              <button
+                type="button"
+                onClick={handleRunAnalysis}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition-colors flex-shrink-0 shadow-sm"
+              >
+                Retry Analysis ↻
+              </button>
+            )}
           </div>
         )}
 
@@ -384,10 +447,16 @@ const ResumeScreenerMain = () => {
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-bold text-[#17221B]">
-                {isReadyToAnalyze ? 'Ready for screening audit' : 'Complete Steps 01 & 02 to analyze'}
+                {loading
+                  ? (processingMessage || 'Screening in progress...')
+                  : isReadyToAnalyze
+                  ? 'Ready for screening audit'
+                  : 'Complete Steps 01 & 02 to analyze'}
               </h3>
               <p className="text-xs text-[#667168]">
-                {!uploadedFile && !jobDescription.trim()
+                {loading
+                  ? 'Executing 3-layer deterministic screening: validation → structured extraction → mathematical scoring.'
+                  : !uploadedFile && !jobDescription.trim()
                   ? 'Upload your resume in Step 01 and paste the job description in Step 02.'
                   : !uploadedFile
                   ? 'Step 01 required: Please upload or select a resume file.'
@@ -421,7 +490,7 @@ const ResumeScreenerMain = () => {
             >
               {loading ? (
                 <div className="flex items-center gap-2">
-                  <ThinkingOrbPill state="searching" size={20} text="Screening..." />
+                  <ThinkingOrbPill state="searching" size={20} text={processingMessage || 'Screening...'} />
                 </div>
               ) : (
                 <>
@@ -436,45 +505,40 @@ const ResumeScreenerMain = () => {
           </div>
         </div>
 
-        {/* Results Section: NavAI Intelligent Resume Screening Report */}
+        {/* Results Section: Display only the two options without the inline report */}
         <AnimatePresence>
           {hasResults && (
             <motion.div
-              key="screener-report"
-              initial={{ opacity: 0, y: 20 }}
+              key="screener-results-actions"
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.5 }}
-              className="space-y-6 mb-8"
+              transition={{ duration: 0.35 }}
+              className="flex flex-wrap items-center justify-center gap-3 my-8"
             >
-              {/* Application Decision Guide (Minimum Percentages) */}
-              <ApplicationDecisionGuide
-                currentScore={jobMatchScore ?? (screeningReport?.scores?.job_match?.score ?? null)}
-              />
-
-              {/* Resume Screening Report */}
-              <ResumeScreeningReport
-                report={screeningReport}
-                fileName={uploadedFile?.name || 'Uploaded_Resume.pdf'}
-                hasJobDescription={true}
-              />
+              {currentReportId && (
+                <button
+                  type="button"
+                  onClick={() => window.open(`/resume-screener/report/${currentReportId}`, '_blank')}
+                  data-cursor="VIEW_REPORT"
+                  className="bg-[#2F6B4F] hover:bg-[#25563e] text-white px-7 py-3 rounded-full text-xs sm:text-sm font-semibold tracking-tight shadow-[0_4px_16px_rgba(47,107,79,0.25)] transition-all inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>View Report</span>
+                  <span className="text-sm font-bold">↗</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleNewAnalysis}
+                data-cursor="RESET"
+                className="bg-white hover:bg-[#F7F8F3] text-[#17221B] border border-[#DDE3DD] px-7 py-3 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm"
+              >
+                <span>Analyze Another Resume</span>
+                <span>→</span>
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* New Analysis Button */}
-        {hasResults && (
-          <div className="text-center mt-6 mb-8">
-            <button
-              onClick={handleNewAnalysis}
-              data-cursor="RESET"
-              className="bg-[#2F6B4F] hover:bg-[#25563e] text-[#F7F8F3] px-7 py-3 rounded-full text-xs font-semibold tracking-tight shadow-[0_4px_16px_rgba(47,107,79,0.25)] transition-all inline-flex items-center gap-2"
-            >
-              <span>Analyze Another Resume</span>
-              <span>→</span>
-            </button>
-          </div>
-        )}
       </div>
     </main>
   );

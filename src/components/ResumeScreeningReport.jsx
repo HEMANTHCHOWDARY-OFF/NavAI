@@ -110,13 +110,20 @@ const ResumeScreeningReport = ({
   report = null,
   fileName = '',
   hasJobDescription = true,
+  reportId = null,
+  isStandalone = false,
+  onViewInNewTab = null,
 }) => {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'skills' | 'breakdown'
 
-  // Choose data source
-  const data = report || ILLUSTRATIVE_REPORT_DATA;
+  // Only render verified report data in production; do not display fabricated or mock fallback reports
+  if (!report || !report.scores) {
+    return null;
+  }
 
-  // Extract key scores with safe defaults
+  const data = report;
+
+  // Extract key scores with safe access
   const jobMatch = data.scores?.job_match;
   const atsCompat = data.scores?.ats_compatibility;
 
@@ -126,24 +133,21 @@ const ResumeScreeningReport = ({
 
   const atsScore = atsCompat?.score !== undefined && atsCompat?.score !== null
     ? `${atsCompat.score}/100`
-    : '91/100';
+    : 'N/A';
 
-  const reqsTotal = jobMatch?.mandatory_requirements?.total || 10;
-  const reqsDemonstrated = jobMatch?.mandatory_requirements?.demonstrated ?? 7;
-  const reqsMatchedText = `${reqsDemonstrated} of ${reqsTotal}`;
+  const reqsTotal = data.scores?.requirements_matched?.total ?? jobMatch?.mandatory_requirements?.total ?? (data.skill_analysis?.length || 0);
+  const reqsDemonstrated = data.scores?.requirements_matched?.demonstrated ?? jobMatch?.mandatory_requirements?.demonstrated ?? (data.skill_analysis?.filter(s => s.status === 'demonstrated').length || 0);
+  const reqsMatchedText = reqsTotal > 0 ? `${reqsDemonstrated} of ${reqsTotal}` : '--';
+  const reqsDetailText = data.scores?.requirements_matched?.detailText || `${reqsDemonstrated} demonstrated of ${reqsTotal} assessed`;
 
-  const confidenceText = (jobMatch?.confidence || atsCompat?.confidence || 'High');
-  const formattedConfidence = confidenceText.charAt(0).toUpperCase() + confidenceText.slice(1);
+  const confidenceLevel = data.scores?.confidence?.level || (jobMatch?.confidence ? (jobMatch.confidence.charAt(0).toUpperCase() + jobMatch.confidence.slice(1)) : 'High');
+  const confidenceExplanation = data.scores?.confidence?.explanation || 'Based on input document clarity';
 
   // Skills
-  const skills = Array.isArray(data.skill_analysis) && data.skill_analysis.length > 0
-    ? data.skill_analysis
-    : ILLUSTRATIVE_REPORT_DATA.skill_analysis;
+  const skills = Array.isArray(data.skill_analysis) ? data.skill_analysis : [];
 
   // Recommendations
-  const recommendations = Array.isArray(data.recommendations) && data.recommendations.length > 0
-    ? data.recommendations
-    : ILLUSTRATIVE_REPORT_DATA.recommendations;
+  const recommendations = Array.isArray(data.recommendations) ? data.recommendations : [];
 
   const formatStatusLabel = (status) => {
     switch (status) {
@@ -152,11 +156,15 @@ const ResumeScreeningReport = ({
       case 'partially_demonstrated':
         return 'Partially demonstrated';
       case 'mentioned_only':
-        return 'Mentioned only';
+        return 'Partially demonstrated';
+      case 'not_demonstrated':
+        return 'Not demonstrated';
       case 'not_found':
-        return 'Not found';
+        return 'Not demonstrated';
+      case 'unclear':
+        return 'Unclear';
       case 'unable_to_verify':
-        return 'Unable to verify';
+        return 'Unclear';
       default:
         return status ? String(status).replace(/_/g, ' ') : 'Assessed';
     }
@@ -179,6 +187,19 @@ const ResumeScreeningReport = ({
             Evidence-based screening audit for {fileName || 'Uploaded Resume'}.
           </p>
         </div>
+
+        {/* Prominent View Report button in the report header (when in screener view) */}
+        {!isStandalone && reportId && (
+          <button
+            type="button"
+            onClick={onViewInNewTab || (() => window.open(`/resume-screener/report/${reportId}`, '_blank'))}
+            className="self-start sm:self-center px-4 py-2 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold tracking-tight transition-all flex items-center gap-1.5 shadow-[0_2px_10px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_16px_rgba(47,107,79,0.3)] cursor-pointer"
+            title="Open standalone screening report in a new browser tab"
+          >
+            <span>View Report</span>
+            <span className="text-sm">↗</span>
+          </button>
+        )}
       </div>
 
       {/* 4 Top Metric Cards (Application Light Aesthetic) */}
@@ -191,7 +212,9 @@ const ResumeScreeningReport = ({
               {jobMatchScore}
             </span>
           </div>
-          <span className="text-xs text-[#667168]">Evidence-based fit</span>
+          <span className="text-[11px] text-[#667168] truncate block" title={jobMatch?.explanation || 'Evidence-based fit'}>
+            {jobMatch?.explanation || 'Evidence-based fit'}
+          </span>
         </div>
 
         {/* Card 2: ATS Compatibility */}
@@ -202,7 +225,9 @@ const ResumeScreeningReport = ({
               {atsScore}
             </span>
           </div>
-          <span className="text-xs text-[#667168]">Parsing risk assessment</span>
+          <span className="text-[11px] text-[#667168] truncate block" title={atsCompat?.explanation || 'Parsing risk assessment'}>
+            {atsCompat?.explanation || 'Parsing risk assessment'}
+          </span>
         </div>
 
         {/* Card 3: Requirements Matched */}
@@ -213,7 +238,9 @@ const ResumeScreeningReport = ({
               {reqsMatchedText}
             </span>
           </div>
-          <span className="text-xs text-[#667168]">Based on assessed requirements</span>
+          <span className="text-[11px] text-[#667168] truncate block" title={reqsDetailText}>
+            {reqsDetailText}
+          </span>
         </div>
 
         {/* Card 4: Analysis Confidence */}
@@ -221,10 +248,12 @@ const ResumeScreeningReport = ({
           <span className="text-xs text-[#667168] font-medium">Analysis confidence</span>
           <div className="my-2">
             <span className="text-3xl sm:text-4xl font-bold font-mono tracking-tight text-[#17221B]">
-              {formattedConfidence}
+              {confidenceLevel}
             </span>
           </div>
-          <span className="text-xs text-[#667168]">Based on input quality</span>
+          <span className="text-[11px] text-[#667168] truncate block" title={confidenceExplanation}>
+            {confidenceExplanation}
+          </span>
         </div>
       </div>
 

@@ -137,6 +137,8 @@ const HomeRoute = () => {
   return <AppLayout />;
 };
 
+import StandaloneResumeScreeningReportPage from './components/StandaloneResumeScreeningReportPage.jsx'
+
 // Main App component with routing
 const App = () => {
   return (
@@ -153,6 +155,11 @@ const App = () => {
         <Route path="/app" element={
           <ProtectedRoute>
             <AppLayout />
+          </ProtectedRoute>
+        } />
+        <Route path="/resume-screener/report/:reportId" element={
+          <ProtectedRoute>
+            <StandaloneResumeScreeningReportPage />
           </ProtectedRoute>
         } />
         <Route path="/" element={<HomeRoute />} />

@@ -97,22 +97,7 @@ const ResumeBuilderSidebar = ({ isOpen, toggleSidebar, onNewChat }) => {
           )}
 
           {/* ATS Standard Rules */}
-          {isCollapsed ? (
-            <div className="flex flex-col items-center gap-3 mt-2">
-              <div
-                title="100% ATS Parser Safe"
-                className="w-10 h-10 rounded-xl bg-[#D8E8DC]/50 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-white/10 flex items-center justify-center text-sm cursor-help"
-              >
-                🔒
-              </div>
-              <div
-                title="Single Column Format"
-                className="w-10 h-10 rounded-xl bg-[#D8E8DC]/30 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-white/10 flex items-center justify-center text-xs font-mono font-bold text-[#2F6B4F] dark:text-[#FFD078] cursor-help"
-              >
-                ATS
-              </div>
-            </div>
-          ) : (
+          {!isCollapsed && (
             <div className="mb-6 bg-[#F7F8F3] dark:bg-[#171514] p-4 rounded-2xl border border-[#DDE3DD] dark:border-white/10 shadow-sm">
               <div className="flex items-center gap-1.5 mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
@@ -128,7 +113,7 @@ const ResumeBuilderSidebar = ({ isOpen, toggleSidebar, onNewChat }) => {
                 <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Clean Palette:</strong> Black text (#111111) with muted dark blue links.</li>
               </ul>
               <div className="mt-4 pt-3 border-t border-[#DDE3DD] dark:border-white/10 flex items-center gap-1.5 text-[10px] text-[#2F6B4F] dark:text-[#FFD078] font-mono">
-                <span>🔒 100% ATS Parser Safe</span>
+                <span>100% ATS Parser Safe</span>
               </div>
             </div>
           )}

@@ -9,7 +9,7 @@
  * Uses short-lived signed URLs for downloads (NO public bucket or permanent URLs).
  */
 
-import { supabase } from '../utils/supabaseClient';
+import { supabase } from '../utils/supabaseClient.js';
 
 export const BUCKET_NAME = 'navai-files';
 export const MAX_RESUMES_PER_USER = 2;

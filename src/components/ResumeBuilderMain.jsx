@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, TabStopType } from 'docx';
 import { saveAs } from 'file-saver';
 import { pdf, PDFViewer } from '@react-pdf/renderer';
@@ -17,6 +17,99 @@ import { careerMetricsService } from '../services/careerMetricsService';
 const cleanUrl = (url) => {
   if (!url) return '';
   return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+};
+
+const hasMeaningfulData = (data) => {
+  if (!data || typeof data !== 'object') return false;
+
+  const pi = data.personalInfo || {};
+  if (
+    pi.name?.trim() ||
+    pi.jobTitle?.trim() ||
+    pi.email?.trim() ||
+    pi.phone?.trim() ||
+    pi.address?.trim() ||
+    pi.linkedin?.trim() ||
+    pi.github?.trim() ||
+    pi.portfolio?.trim() ||
+    pi.location?.city?.trim() ||
+    pi.location?.country?.trim()
+  ) {
+    return true;
+  }
+
+  if (data.professionalSummary?.trim()) {
+    return true;
+  }
+
+  if (data.title && data.title.trim() && data.title !== 'My Resume') {
+    return true;
+  }
+
+  if (Array.isArray(data.skills) && data.skills.some(s => s.category?.trim() || s.items?.some(i => i?.trim()))) {
+    return true;
+  }
+
+  if (Array.isArray(data.workExperience) && data.workExperience.some(w => w.jobTitle?.trim() || w.company?.trim() || w.duration?.trim() || w.bullets?.some(b => b?.trim()))) {
+    return true;
+  }
+
+  if (Array.isArray(data.projects) && data.projects.some(p => p.title?.trim() || p.technologies?.trim() || p.duration?.trim() || p.bullets?.some(b => b?.trim()))) {
+    return true;
+  }
+
+  if (Array.isArray(data.education) && data.education.some(e => e.degree?.trim() || e.institution?.trim() || e.graduationYear?.trim() || e.cgpaPercentage?.trim())) {
+    return true;
+  }
+
+  if (Array.isArray(data.certifications) && data.certifications.some(c => c.name?.trim() || c.authority?.trim() || c.link?.trim() || c.url?.trim())) {
+    return true;
+  }
+
+  if (Array.isArray(data.achievements) && data.achievements.some(a => a.title?.trim() || a.issuer?.trim())) {
+    return true;
+  }
+
+  if (Array.isArray(data.volunteer) && data.volunteer.some(v => v.role?.trim() || v.organization?.trim() || v.contributions?.some(c => c?.trim()))) {
+    return true;
+  }
+
+  if (Array.isArray(data.languages) && data.languages.some(l => l.name?.trim() || l.proficiency?.trim())) {
+    return true;
+  }
+
+  if (Array.isArray(data.references) && data.references.some(r => r.name?.trim() || r.designation?.trim() || r.company?.trim() || r.email?.trim() || r.phone?.trim())) {
+    return true;
+  }
+
+  return false;
+};
+
+const getStoredResumeData = (user) => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const userKey = user?.id ? `navai_resume_previous_data_${user.id}` : null;
+    const globalKey = 'navai_resume_previous_data';
+    const raw = (userKey && localStorage.getItem(userKey)) || localStorage.getItem(globalKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return hasMeaningfulData(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const saveResumeDataLocally = (data, user) => {
+  if (typeof window === 'undefined' || !data) return;
+  try {
+    const serialized = JSON.stringify(data);
+    localStorage.setItem('navai_resume_previous_data', serialized);
+    if (user?.id) {
+      localStorage.setItem(`navai_resume_previous_data_${user.id}`, serialized);
+    }
+  } catch (err) {
+    console.warn('Failed to save previous resume data locally:', err);
+  }
 };
 
 const NavAiIcon = ({ className = 'w-4 h-4' }) => (
@@ -42,6 +135,49 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
   // Bullet point enhancement state
   const [enhancingBulletKey, setEnhancingBulletKey] = useState(null);
+
+  // Local storage persistence state for previous entered data
+  const [hasPreviousData, setHasPreviousData] = useState(() => !!getStoredResumeData(user));
+  const [loadedSuccess, setLoadedSuccess] = useState(false);
+
+  // Synchronize button visibility if user changes or local storage has saved data
+  useEffect(() => {
+    const existing = getStoredResumeData(user);
+    if (existing) {
+      setHasPreviousData(true);
+    }
+  }, [user?.id]);
+
+  // Automatically save previously entered data locally whenever meaningful changes occur
+  useEffect(() => {
+    if (hasMeaningfulData(formData)) {
+      saveResumeDataLocally(formData, user);
+      setHasPreviousData(true);
+    }
+  }, [formData, user]);
+
+  const handleLoadPreviousData = () => {
+    const stored = getStoredResumeData(user);
+    if (!stored) return;
+
+    setFormData(prev => ({
+      ...prev,
+      ...stored,
+      personalInfo: {
+        ...prev.personalInfo,
+        ...(stored.personalInfo || {}),
+        location: {
+          ...(prev.personalInfo?.location || {}),
+          ...(stored.personalInfo?.location || {})
+        }
+      }
+    }));
+
+    setLoadedSuccess(true);
+    setTimeout(() => {
+      setLoadedSuccess(false);
+    }, 2500);
+  };
 
 
   const handleEnhanceBullet = async (section, index, subIndex) => {
@@ -715,15 +851,47 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
     <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
       <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div className="border-b border-[#DDE3DD] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="border-b border-[#DDE3DD] dark:border-white/10 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#17221B] leading-[1.0]">
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-[1.0]">
               Resume Studio
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#667168] max-w-xl">
+            <p className="mt-2 text-sm sm:text-base text-[#667168] dark:text-[#A0A8A2] max-w-xl">
               Build your ATS-optimized single-column professional resume with real-time PDF/DOCX generation.
             </p>
           </div>
+
+          {hasPreviousData && (
+            <div className="flex items-center gap-3 self-start md:self-end">
+              <button
+                type="button"
+                onClick={handleLoadPreviousData}
+                data-cursor="LOAD"
+                title="Load previously entered data"
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs md:text-sm transition-all duration-200 cursor-pointer shadow-sm border ${
+                  loadedSuccess
+                    ? 'bg-[#E8F5E9] dark:bg-[#1B3320] text-[#2F6B4F] dark:text-[#4ADE80] border-[#2F6B4F]/40 dark:border-[#4ADE80]/40 shadow-[#2F6B4F]/10'
+                    : 'bg-[#FFFFFF] dark:bg-[#121212] hover:bg-[#F2F6F3] dark:hover:bg-[#1C1C1C] text-[#2F6B4F] dark:text-[#D8E8DC] border-[#2F6B4F]/30 dark:border-white/15 hover:border-[#2F6B4F]/60 shadow-[0_2px_8px_rgba(23,34,27,0.04)] active:scale-[0.98]'
+                }`}
+              >
+                {loadedSuccess ? (
+                  <>
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="font-semibold">Data loaded!</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Load previous data</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
 
 

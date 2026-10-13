@@ -17,7 +17,13 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { isCollapsed } = useSidebar();
-  const [activeSection, setActiveSection] = useState('home');
+  const [activeSection, setActiveSection] = useState(() => {
+    try {
+      return sessionStorage.getItem('navai_active_section') || 'home';
+    } catch {
+      return 'home';
+    }
+  });
   const [isLoading, setIsLoading] = useState(false);
   const { logout, user } = useAuth();
 
@@ -30,6 +36,10 @@ const AppLayout = () => {
   };
 
   const handleNavigation = (section) => {
+    try {
+      sessionStorage.setItem('navai_active_section', section);
+    } catch {}
+
     if (section === activeSection) return;
 
     setIsLoading(false);

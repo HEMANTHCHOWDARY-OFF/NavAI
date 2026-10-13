@@ -4,12 +4,66 @@
  * ZERO API keys are ever sent to or exposed in the browser DevTools!
  */
 
+import { validateJobDescription, INVALID_JOB_DESCRIPTION_MESSAGE } from './src/utils/jobDescriptionValidator.js';
+
 export function aiProxyPlugin(env = {}) {
   return {
     name: 'vite-ai-gateway-proxy',
     configureServer(server) {
       const getGeminiKey = () => env.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
       const getGroqKey = () => env.GROQ_API_KEY || process.env.GROQ_API_KEY || '';
+
+      // Middleware: Dedicated Backend Resume Screening Endpoint
+      server.middlewares.use('/api/resumeScreenings', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          return next();
+        }
+
+        const chunks = [];
+        req.on('data', (chunk) => chunks.push(chunk));
+
+        req.on('end', async () => {
+          try {
+            const rawBody = Buffer.concat(chunks).toString('utf-8');
+            let jobDescription = '';
+
+            // Extract jobDescription from JSON or multipart form data
+            try {
+              const parsed = JSON.parse(rawBody);
+              jobDescription = parsed.jobDescription || '';
+            } catch {
+              const jdFieldMatch = rawBody.match(/name="jobDescription"[\r\n]+([\s\S]*?)[\r\n]+--/i);
+              if (jdFieldMatch) {
+                jobDescription = jdFieldMatch[1].trim();
+              }
+            }
+
+            // Enforce authoritative backend validation
+            const validation = validateJobDescription(jobDescription);
+            if (!validation.isValid) {
+              res.statusCode = 400;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                error: validation.error || INVALID_JOB_DESCRIPTION_MESSAGE,
+                code: 'INVALID_JOB_DESCRIPTION',
+              }));
+              return;
+            }
+
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({
+              status: 'success',
+              valid: true,
+              message: 'Job description validated successfully.',
+            }));
+          } catch (err) {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: err.message || 'Server error' }));
+          }
+        });
+      });
 
       // Middleware: Gemini Secure Proxy
       server.middlewares.use('/api/ai/gemini', async (req, res, next) => {
@@ -42,6 +96,30 @@ export function aiProxyPlugin(env = {}) {
           try {
             const rawBody = Buffer.concat(chunks).toString('utf-8');
             const { model = 'gemini-3.5-flash-lite', ...requestPayload } = JSON.parse(rawBody);
+
+            // Authoritative Server-side Screening Safeguard:
+            // If the incoming prompt contains a Job Description section, enforce strict backend validation
+            const allText = (requestPayload.contents || [])
+              .flatMap((c) => c.parts || [])
+              .map((p) => p.text || '')
+              .join('\n');
+
+            if (allText.includes('=== JOB DESCRIPTION ===')) {
+              const jdMatch = allText.match(/=== JOB DESCRIPTION ===\s*([\s\S]*?)(?:===|$)/);
+              if (jdMatch && jdMatch[1]) {
+                const jdText = jdMatch[1].trim();
+                const validation = validateJobDescription(jdText);
+                if (!validation.isValid) {
+                  res.statusCode = 400;
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end(JSON.stringify({
+                    error: validation.error || INVALID_JOB_DESCRIPTION_MESSAGE,
+                    code: 'INVALID_JOB_DESCRIPTION',
+                  }));
+                  return;
+                }
+              }
+            }
 
             const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
               apiKey

@@ -95,79 +95,60 @@ const ResumeScreenerSidebar = ({ isOpen, toggleSidebar }) => {
           )}
 
           {/* Instructions / How it Works */}
-          <div className="flex-1 overflow-y-auto no-scrollbar">
-            {!isCollapsed && (
+          {!isCollapsed && (
+            <div className="flex-1 overflow-y-auto no-scrollbar">
               <h3 className="text-xs font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028] uppercase tracking-wider mb-4">
                 Diagnostic Steps
               </h3>
-            )}
 
-            <div className={`space-y-6 relative ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
-              {/* Stepper connecting line */}
-              {!isCollapsed && (
+              <div className="space-y-6 relative">
+                {/* Stepper connecting line */}
                 <div className="absolute left-[15px] top-2 bottom-3 w-0.5 bg-[#DDE3DD] dark:bg-white/10 pointer-events-none" />
-              )}
 
-              {/* Step 1 */}
-              <div
-                className={`relative flex items-start ${isCollapsed ? 'justify-center' : 'space-x-4'}`}
-                title="Step 1: Upload Document (PDF or DOCX)"
-              >
-                <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
-                  1
-                </div>
-                {!isCollapsed && (
+                {/* Step 1 */}
+                <div
+                  className="relative flex items-start space-x-4"
+                  title="Step 1: Upload Document (PDF or DOCX)"
+                >
+                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
+                    1
+                  </div>
                   <div>
                     <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Upload Document</h4>
                     <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">PDF or DOCX with selectable text.</p>
                   </div>
-                )}
-              </div>
-
-              {/* Step 2 */}
-              <div
-                className={`relative flex items-start ${isCollapsed ? 'justify-center' : 'space-x-4'}`}
-                title="Step 2: Job Description (Compute match fit)"
-              >
-                <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
-                  2
                 </div>
-                {!isCollapsed && (
+
+                {/* Step 2 */}
+                <div
+                  className="relative flex items-start space-x-4"
+                  title="Step 2: Job Description (Compute match fit)"
+                >
+                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
+                    2
+                  </div>
                   <div>
                     <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Job Description</h4>
                     <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">Required to compute match fit.</p>
                   </div>
-                )}
-              </div>
-
-              {/* Step 3 */}
-              <div
-                className={`relative flex items-start ${isCollapsed ? 'justify-center' : 'space-x-4'}`}
-                title="Step 3: Actionable Audit (ATS score & keyword gaps)"
-              >
-                <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#E7B65A] dark:border-[#FFD078] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#17221B] dark:text-[#FFD078]">
-                  3
                 </div>
-                {!isCollapsed && (
+
+                {/* Step 3 */}
+                <div
+                  className="relative flex items-start space-x-4"
+                  title="Step 3: Actionable Audit (ATS score & keyword gaps)"
+                >
+                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#E7B65A] dark:border-[#FFD078] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#17221B] dark:text-[#FFD078]">
+                    3
+                  </div>
                   <div>
                     <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Actionable Audit</h4>
                     <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">ATS score & keyword gap analysis.</p>
                   </div>
-                )}
+                </div>
               </div>
-            </div>
 
-            {/* Pro Tip */}
-            {isCollapsed ? (
-              <div
-                className="mt-6 flex justify-center cursor-help"
-                title="System Tip: Standard headings like 'Experience' and 'Skills' maximize ATS parsing accuracy."
-              >
-                <span className="w-8 h-8 rounded-xl bg-[#D8E8DC]/50 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-white/10 flex items-center justify-center text-sm">
-                  💡
-                </span>
-              </div>
-            ) : (
+              {/* Pro Tip */}
               <div className="mt-8 bg-[#D8E8DC]/50 dark:bg-[#171514] p-4 rounded-2xl border border-[#2F6B4F]/20 dark:border-white/10">
                 <span className="text-[10px] font-mono font-bold text-[#2F6B4F] dark:text-[#FFD078] uppercase block mb-1">
                   SYSTEM TIP
@@ -176,8 +157,8 @@ const ResumeScreenerSidebar = ({ isOpen, toggleSidebar }) => {
                   Standard headings like "Experience" and "Skills" maximize ATS parsing accuracy.
                 </p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </aside>
     </>
