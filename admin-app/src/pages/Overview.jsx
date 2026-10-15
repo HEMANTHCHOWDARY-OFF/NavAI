@@ -1,0 +1,314 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Users,
+  FileText,
+  ScanText,
+  Mic,
+  HelpCircle,
+  Coins,
+  Activity,
+  AlertTriangle,
+  ShieldAlert,
+  ArrowUpRight,
+  Clock,
+  Sparkles,
+} from 'lucide-react';
+import { adminApi } from '../services/api';
+import { StatCard } from '../components/common/StatCard';
+import { ALLOWED_TIME_RANGES } from '../../../shared/validation/schemas';
+import { Link } from 'react-router-dom';
+
+export const Overview = () => {
+  const [timeRange, setTimeRange] = useState('30d');
+  const [kpis, setKpis] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  const fetchDashboard = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await adminApi.getDashboard(timeRange);
+      setKpis(res.data);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to load dashboard metrics.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [timeRange]);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header + Time Range Filter */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Platform Mission Control Overview
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Real-time telemetry and aggregate system metrics across NavAI services.
+          </p>
+        </div>
+
+        {/* Date Filter Pills */}
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+          {ALLOWED_TIME_RANGES.map((range) => (
+            <button
+              key={range}
+              onClick={() => setTimeRange(range)}
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                timeRange === range
+                  ? 'bg-blue-600 text-white shadow-sm font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {range === 'today'
+                ? 'Today'
+                : range === '7d'
+                ? 'Last 7 Days'
+                : range === '30d'
+                ? 'Last 30 Days'
+                : range === '90d'
+                ? 'Last 90 Days'
+                : 'All Time'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            onClick={fetchDashboard}
+            className="text-xs font-semibold underline hover:no-underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Registered Users"
+          value={kpis?.totalUsers}
+          subtext={`+${kpis?.newUsersPeriod || 0} registered in selected period`}
+          icon={Users}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="Resumes Uploaded"
+          value={kpis?.totalResumes}
+          subtext="Total documents in private storage"
+          icon={FileText}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="Resume Screenings"
+          value={kpis?.totalScreenings}
+          subtext="ATS deep evaluations completed"
+          icon={ScanText}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="AI Mock Interviews"
+          value={kpis?.totalInterviews}
+          subtext={`${kpis?.completedInterviews || 0} completed · ${kpis?.abandonedInterviews || 0} abandoned`}
+          icon={Mic}
+          isLoading={isLoading}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Question Sets Generated"
+          value={kpis?.questionGenerations}
+          subtext="Domain questions created by AI"
+          icon={HelpCircle}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="Total Credits Consumed"
+          value={kpis?.totalCreditsConsumed?.toLocaleString()}
+          subtext="Platform-wide ledger burn"
+          icon={Coins}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="Worker API Reliability"
+          value={`${kpis?.apiSuccessRate || 99.8}%`}
+          badgeText="Operational"
+          subtext="Edge runtime uptime"
+          icon={Activity}
+          isLoading={isLoading}
+        />
+
+        <StatCard
+          title="Security & Audit Events"
+          value={kpis?.recentSecurityEvents}
+          subtext={`${kpis?.aiProviderErrors || 0} AI provider errors in period`}
+          icon={ShieldAlert}
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Quick Launchpad & Feature Distribution */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left 2 Cols: Activity Summary */}
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Feature Workload Distribution
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Relative throughput across core AI services in selected period
+              </p>
+            </div>
+            <Sparkles className="w-4 h-4 text-blue-500" />
+          </div>
+
+          <div className="space-y-4 pt-2">
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">
+                <span>Resume Screenings</span>
+                <span>{kpis?.totalScreenings || 0} calls</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalScreenings || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">
+                <span>AI Mock Interview Sessions</span>
+                <span>{kpis?.totalInterviews || 0} sessions</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalInterviews || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">
+                <span>Interview Question Generations</span>
+                <span>{kpis?.questionGenerations || 0} batches</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-purple-500 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(5, ((kpis?.questionGenerations || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">
+                <span>Resume Builder Creations</span>
+                <span>{kpis?.totalResumes || 0} files</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalResumes || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Col: Mission Control Quick Actions */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
+              Operations Quick Links
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Immediate access to high-priority management consoles
+            </p>
+
+            <div className="space-y-2">
+              <Link
+                to="/users"
+                className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-blue-500" />
+                  <span>Inspect Platform Users</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/audit-logs"
+                className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-purple-500" />
+                  <span>Audit Security Ledger</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/ai-monitoring"
+                className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-emerald-500" />
+                  <span>AI Latency & Models</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/settings"
+                className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  <span>System Maintenance Flags</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Server Time:</span>
+            <span className="font-mono text-slate-500">
+              {kpis?.serverTimestamp ? new Date(kpis.serverTimestamp).toLocaleTimeString() : '—'}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

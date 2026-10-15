@@ -1,0 +1,252 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Settings, Shield, Save, AlertTriangle, CheckCircle2, Sliders } from 'lucide-react';
+import { adminApi } from '../services/api';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+
+export const SystemSettings = () => {
+  const [settings, setSettings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [updatingKey, setUpdatingKey] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  const { adminRole } = useAdminAuth();
+  const isSuperAdmin = adminRole === 'super_admin';
+
+  const fetchSettings = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await adminApi.getSettings();
+      setSettings(res.data || []);
+    } catch (err) {
+      console.error('[SystemSettings] Fetch error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+  const handleToggleMaintenance = async (currentSetting) => {
+    if (!isSuperAdmin) return;
+    const currentVal = currentSetting.value || {};
+    const newEnabled = !currentVal.enabled;
+    setUpdatingKey(currentSetting.key);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    try {
+      await adminApi.updateSetting(currentSetting.key, {
+        value: {
+          ...currentVal,
+          enabled: newEnabled,
+        },
+      });
+      setSuccessMsg(`Maintenance mode ${newEnabled ? 'enabled' : 'disabled'} successfully.`);
+      await fetchSettings();
+    } catch (err) {
+      setErrorMsg(err.message || 'Error updating maintenance mode.');
+    } finally {
+      setUpdatingKey(null);
+    }
+  };
+
+  const handleToggleRegistration = async (currentSetting) => {
+    if (!isSuperAdmin) return;
+    const currentVal = currentSetting.value || {};
+    const newEnabled = !currentVal.enabled;
+    setUpdatingKey(currentSetting.key);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    try {
+      await adminApi.updateSetting(currentSetting.key, {
+        value: {
+          ...currentVal,
+          enabled: newEnabled,
+        },
+      });
+      setSuccessMsg(`Public registration ${newEnabled ? 'opened' : 'paused'} successfully.`);
+      await fetchSettings();
+    } catch (err) {
+      setErrorMsg(err.message || 'Error updating registration flag.');
+    } finally {
+      setUpdatingKey(null);
+    }
+  };
+
+  const maintenanceSetting = settings.find((s) => s.key === 'MAINTENANCE_MODE');
+  const registrationSetting = settings.find((s) => s.key === 'REGISTRATION_OPEN');
+  const rateLimitSetting = settings.find((s) => s.key === 'AI_RATE_LIMITS');
+  const quotaSetting = settings.find((s) => s.key === 'STORAGE_QUOTAS');
+
+  return (
+    <div className="space-y-6">
+      <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Global System Settings
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Configure platform maintenance flags, public registration gates, AI throttles, and private storage quotas.
+        </p>
+      </div>
+
+      {successMsg && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {!isSuperAdmin && (
+        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <span>Read-only Mode: Only super_admin accounts can modify system configuration.</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Maintenance Mode Toggle */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Platform Maintenance Mode
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Temporarily pause user access during major database upgrades or security patch deployments.
+              </p>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
+                maintenanceSetting?.value?.enabled
+                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+              }`}
+            >
+              {maintenanceSetting?.value?.enabled ? 'Active' : 'Disabled'}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <p><strong>Notice to Users:</strong> "{maintenanceSetting?.value?.notice || 'NavAI is undergoing maintenance.'}"</p>
+          </div>
+
+          <button
+            onClick={() => maintenanceSetting && handleToggleMaintenance(maintenanceSetting)}
+            disabled={!isSuperAdmin || updatingKey === 'MAINTENANCE_MODE'}
+            className={`w-full py-2 px-4 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 ${
+              maintenanceSetting?.value?.enabled
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                : 'bg-rose-600 hover:bg-rose-500 text-white'
+            }`}
+          >
+            {updatingKey === 'MAINTENANCE_MODE'
+              ? 'Updating...'
+              : maintenanceSetting?.value?.enabled
+              ? 'Disable Maintenance Mode'
+              : 'Enable Maintenance Mode'}
+          </button>
+        </div>
+
+        {/* Public Registration Gate */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Public Candidate Signups
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Controls whether new candidate registrations are accepted or temporarily restricted.
+              </p>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
+                registrationSetting?.value?.enabled
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+              }`}
+            >
+              {registrationSetting?.value?.enabled ? 'Open' : 'Paused'}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <p>When paused, existing registered users can still log in, but new accounts cannot be created.</p>
+          </div>
+
+          <button
+            onClick={() => registrationSetting && handleToggleRegistration(registrationSetting)}
+            disabled={!isSuperAdmin || updatingKey === 'REGISTRATION_OPEN'}
+            className={`w-full py-2 px-4 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 ${
+              registrationSetting?.value?.enabled
+                ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+            }`}
+          >
+            {updatingKey === 'REGISTRATION_OPEN'
+              ? 'Updating...'
+              : registrationSetting?.value?.enabled
+              ? 'Pause New Registrations'
+              : 'Open Public Registrations'}
+          </button>
+        </div>
+
+        {/* Storage Quotas */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-blue-500" />
+            <span>Private Storage Quotas</span>
+          </h3>
+
+          <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <span>Max Resumes Per Account:</span>
+              <span className="font-mono font-bold">{quotaSetting?.value?.maxResumes || 2} documents</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <span>Max Question Sets:</span>
+              <span className="font-mono font-bold">{quotaSetting?.value?.maxQuestionSets || 2} batches</span>
+            </div>
+            <div className="flex justify-between py-1.5">
+              <span>Max File Size:</span>
+              <span className="font-mono font-bold">{quotaSetting?.value?.maxFileSizeMb || 10} MB limit</span>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Rate Limits */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <Shield className="w-4 h-4 text-purple-500" />
+            <span>AI Throttles & Protections</span>
+          </h3>
+
+          <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <span>Max Invocations Per Min:</span>
+              <span className="font-mono font-bold">{rateLimitSetting?.value?.maxRequestsPerMinute || 30} req/m</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+              <span>Cooldown Window:</span>
+              <span className="font-mono font-bold">{rateLimitSetting?.value?.cooldownSeconds || 60} seconds</span>
+            </div>
+            <div className="flex justify-between py-1.5">
+              <span>Failover Provider:</span>
+              <span className="font-mono font-bold text-blue-500">OpenRouter Free Open-Weights</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

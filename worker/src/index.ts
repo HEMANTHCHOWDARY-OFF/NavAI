@@ -1,0 +1,230 @@
+import { Env } from './config';
+import { getCorsHeaders, handleOptionsPreflight } from './middleware/cors';
+import { authenticateRequest } from './middleware/authentication';
+import { authorizeAdmin } from './middleware/authorization';
+import { checkRateLimit } from './middleware/rateLimit';
+
+// Admin route handlers
+import { handleGetDashboard } from './routes/admin/dashboard';
+import {
+  handleGetUsers,
+  handleGetUserDetail,
+  handleSuspendUser,
+  handleReactivateUser,
+} from './routes/admin/users';
+import { handleGetResumes, handleGetResumeSignedUrl } from './routes/admin/resumes';
+import { handleGetScreenings, handleGetScreeningDetail } from './routes/admin/screenings';
+import { handleGetInterviews, handleGetInterviewDetail } from './routes/admin/interviews';
+import { handleGetQuestions } from './routes/admin/questions';
+import { handleGetAIMonitoring } from './routes/admin/aiMonitoring';
+import { handleGetPayments } from './routes/admin/payments';
+import { handleGetAnalytics } from './routes/admin/analytics';
+import { handleGetSupport } from './routes/admin/support';
+import { handleGetAuditLogs } from './routes/admin/auditLogs';
+import { handleGetRoles, handleAssignRole, handleRevokeRole } from './routes/admin/roles';
+import { handleGetSettings, handleUpdateSetting } from './routes/admin/settings';
+import { handleGetAuthAnalytics } from './routes/admin/authAnalytics';
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const corsHeaders = getCorsHeaders(request, env);
+
+    // 1. CORS Preflight
+    if (request.method === 'OPTIONS') {
+      return handleOptionsPreflight(request, env);
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    // Helper to append CORS headers to any response
+    const withCors = (res: Response): Response => {
+      const newHeaders = new Headers(res.headers);
+      corsHeaders.forEach((val, key) => {
+        newHeaders.set(key, val);
+      });
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: newHeaders,
+      });
+    };
+
+    // 2. Health check route
+    if (path === '/health' || path === '/api/health') {
+      return withCors(
+        new Response(
+          JSON.stringify({
+            status: 'healthy',
+            service: 'NavAI Worker API',
+            environment: env.ENVIRONMENT || 'development',
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    }
+
+    // 3. Administrative API Namespace (/api/admin/*)
+    if (path.startsWith('/api/admin')) {
+      // 3.1 Rate limit check
+      const rl = await checkRateLimit(request, env);
+      if (rl.limited && rl.response) {
+        return withCors(rl.response);
+      }
+
+      // 3.2 Authentication verification
+      const authResult = await authenticateRequest(request, env);
+      if (authResult.errorResponse || !authResult.user) {
+        return withCors(authResult.errorResponse!);
+      }
+
+      // 3.3 Authorization verification
+      const authzResult = await authorizeAdmin(authResult.user, env);
+      if (authzResult.errorResponse || !authzResult.context) {
+        return withCors(authzResult.errorResponse!);
+      }
+
+      const adminCtx = authzResult.context;
+
+      try {
+        // --- Overview Dashboard ---
+        if (path === '/api/admin/dashboard' && request.method === 'GET') {
+          return withCors(await handleGetDashboard(request, env, adminCtx));
+        }
+
+        // --- User Management ---
+        if (path === '/api/admin/users' && request.method === 'GET') {
+          return withCors(await handleGetUsers(request, env, adminCtx));
+        }
+
+        const userDetailMatch = path.match(/^\/api\/admin\/users\/([a-zA-Z0-9_-]+)$/);
+        if (userDetailMatch && request.method === 'GET') {
+          return withCors(await handleGetUserDetail(request, env, adminCtx, userDetailMatch[1]));
+        }
+
+        const userSuspendMatch = path.match(/^\/api\/admin\/users\/([a-zA-Z0-9_-]+)\/suspend$/);
+        if (userSuspendMatch && request.method === 'POST') {
+          return withCors(await handleSuspendUser(request, env, adminCtx, userSuspendMatch[1]));
+        }
+
+        const userReactivateMatch = path.match(/^\/api\/admin\/users\/([a-zA-Z0-9_-]+)\/reactivate$/);
+        if (userReactivateMatch && request.method === 'POST') {
+          return withCors(await handleReactivateUser(request, env, adminCtx, userReactivateMatch[1]));
+        }
+
+        // --- Resume Management ---
+        if (path === '/api/admin/resumes' && request.method === 'GET') {
+          return withCors(await handleGetResumes(request, env, adminCtx));
+        }
+
+        const resumeSignedUrlMatch = path.match(/^\/api\/admin\/resumes\/([a-zA-Z0-9_-]+)\/signed-url$/);
+        if (resumeSignedUrlMatch && request.method === 'GET') {
+          return withCors(await handleGetResumeSignedUrl(request, env, adminCtx, resumeSignedUrlMatch[1]));
+        }
+
+        // --- Resume Screenings ---
+        if (path === '/api/admin/screenings' && request.method === 'GET') {
+          return withCors(await handleGetScreenings(request, env, adminCtx));
+        }
+
+        const screeningDetailMatch = path.match(/^\/api\/admin\/screenings\/([a-zA-Z0-9_-]+)$/);
+        if (screeningDetailMatch && request.method === 'GET') {
+          return withCors(await handleGetScreeningDetail(request, env, adminCtx, screeningDetailMatch[1]));
+        }
+
+        // --- AI Interviews ---
+        if (path === '/api/admin/interviews' && request.method === 'GET') {
+          return withCors(await handleGetInterviews(request, env, adminCtx));
+        }
+
+        const interviewDetailMatch = path.match(/^\/api\/admin\/interviews\/([a-zA-Z0-9_-]+)$/);
+        if (interviewDetailMatch && request.method === 'GET') {
+          return withCors(await handleGetInterviewDetail(request, env, adminCtx, interviewDetailMatch[1]));
+        }
+
+        // --- Question Generator ---
+        if (path === '/api/admin/question-generations' && request.method === 'GET') {
+          return withCors(await handleGetQuestions(request, env, adminCtx));
+        }
+
+        // --- AI Monitoring ---
+        if (path === '/api/admin/ai-monitoring' && request.method === 'GET') {
+          return withCors(await handleGetAIMonitoring(request, env, adminCtx));
+        }
+
+        // --- Payments & Transactions ---
+        if (path === '/api/admin/payments' && request.method === 'GET') {
+          return withCors(await handleGetPayments(request, env, adminCtx));
+        }
+
+        // --- Analytics & Reports ---
+        if (path === '/api/admin/analytics' && request.method === 'GET') {
+          return withCors(await handleGetAnalytics(request, env, adminCtx));
+        }
+
+        // --- Support & Feedback ---
+        if (path === '/api/admin/support' && request.method === 'GET') {
+          return withCors(await handleGetSupport(request, env, adminCtx));
+        }
+
+        // --- Audit Logs ---
+        if (path === '/api/admin/audit-logs' && request.method === 'GET') {
+          return withCors(await handleGetAuditLogs(request, env, adminCtx));
+        }
+
+        // --- Role & Admin Management ---
+        if (path === '/api/admin/roles' && request.method === 'GET') {
+          return withCors(await handleGetRoles(request, env, adminCtx));
+        }
+
+        if (path === '/api/admin/roles' && request.method === 'POST') {
+          return withCors(await handleAssignRole(request, env, adminCtx));
+        }
+
+        const roleRevokeMatch = path.match(/^\/api\/admin\/roles\/([a-zA-Z0-9_-]+)$/);
+        if (roleRevokeMatch && request.method === 'DELETE') {
+          return withCors(await handleRevokeRole(request, env, adminCtx, roleRevokeMatch[1]));
+        }
+
+        // --- System Settings ---
+        if (path === '/api/admin/settings' && request.method === 'GET') {
+          return withCors(await handleGetSettings(request, env, adminCtx));
+        }
+
+        const settingUpdateMatch = path.match(/^\/api\/admin\/settings\/([a-zA-Z0-9_-]+)$/);
+        if (settingUpdateMatch && request.method === 'PUT') {
+          return withCors(await handleUpdateSetting(request, env, adminCtx, settingUpdateMatch[1]));
+        }
+
+        // --- Login & Session Analytics ---
+        if (path === '/api/admin/auth-analytics' && request.method === 'GET') {
+          return withCors(await handleGetAuthAnalytics(request, env, adminCtx));
+        }
+
+        // 404 for unknown admin routes
+        return withCors(
+          new Response(
+            JSON.stringify({ error: 'Not Found', message: `Admin route '${path}' does not exist.` }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Internal Server Error';
+        return withCors(
+          new Response(
+            JSON.stringify({ error: 'Internal Error', message }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      }
+    }
+
+    return withCors(
+      new Response(JSON.stringify({ error: 'Not Found', message: 'Endpoint not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  },
+};

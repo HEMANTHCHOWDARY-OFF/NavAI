@@ -1,0 +1,110 @@
+name: NavAI Monorepo CI
+
+on:
+  push:
+    branches: [main, master, harshith]
+  pull_request:
+    branches: [main, master, harshith]
+
+jobs:
+  changes:
+    name: Detect Changed Subprojects
+    runs-on: ubuntu-latest
+    outputs:
+      user_app: ${{ steps.filter.outputs.user_app }}
+      admin_app: ${{ steps.filter.outputs.admin_app }}
+      worker: ${{ steps.filter.outputs.worker }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Path Filters
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            user_app:
+              - 'user-app/**'
+              - 'shared/**'
+              - 'package.json'
+              - 'package-lock.json'
+            admin_app:
+              - 'admin-app/**'
+              - 'shared/**'
+              - 'package.json'
+              - 'package-lock.json'
+            worker:
+              - 'worker/**'
+              - 'shared/**'
+              - 'package.json'
+              - 'package-lock.json'
+
+  build-user-app:
+    name: Build User Portal
+    needs: changes
+    if: ${{ needs.changes.outputs.user_app == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Build User Portal
+        run: npm run build:user
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://qognagsxisqkczdvukgu.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'dummy_anon_for_ci_build' }}
+
+  build-admin-app:
+    name: Build Admin Portal
+    needs: changes
+    if: ${{ needs.changes.outputs.admin_app == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Build Admin Portal
+        run: npm run build:admin
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://qognagsxisqkczdvukgu.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'dummy_anon_for_ci_build' }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://api.navai.com' }}
+
+  verify-worker:
+    name: Verify Cloudflare Worker
+    needs: changes
+    if: ${{ needs.changes.outputs.worker == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Typecheck Worker Backend
+        run: npm run build:worker

@@ -1,5 +1,25 @@
+# Dependencies
 node_modules/
+*/node_modules/
+
+# Environment Variables & Secrets (CRITICAL: Never commit secrets)
 .env
+.env.*
+!.env.example
+*/.env
+*/.env.*
+!*/.env.example
+
+# Build Outputs
 dist/
+user-app/dist/
+admin-app/dist/
+worker/dist/
+
+# Cloudflare & Tooling Local Caches
+.wrangler/
+worker/.wrangler/
 uploads/
 .vscode/
+.idea/
+*.log

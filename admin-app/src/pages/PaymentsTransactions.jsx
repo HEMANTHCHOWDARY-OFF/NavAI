@@ -1,0 +1,142 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { CreditCard, CheckCircle2, AlertCircle, HelpCircle, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { adminApi } from '../services/api';
+import { DataTable } from '../components/common/DataTable';
+import { Badge } from '../components/common/Badge';
+import { EmptyState } from '../components/common/EmptyState';
+
+export const PaymentsTransactions = () => {
+  const [transactions, setTransactions] = useState([]);
+  const [gatewayStatus, setGatewayStatus] = useState(null);
+  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchPayments = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await adminApi.getPayments({
+        page: pagination.page,
+        limit: pagination.limit,
+      });
+      setTransactions(res.data || []);
+      setGatewayStatus(res.gatewayStatus);
+      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
+    } catch (err) {
+      console.error('[PaymentsTransactions] Fetch error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [pagination.page, pagination.limit]);
+
+  useEffect(() => {
+    fetchPayments();
+  }, [fetchPayments]);
+
+  const columns = [
+    {
+      header: 'Transaction ID',
+      accessor: 'id',
+      render: (row) => <span className="font-mono text-xs">{row.id?.substring(0, 8)}...</span>,
+    },
+    {
+      header: 'User Account',
+      accessor: 'profiles',
+      render: (row) => (
+        <span className="font-medium text-slate-800 dark:text-slate-200">
+          {row.profiles?.email || 'Candidate'}
+        </span>
+      ),
+    },
+    {
+      header: 'Type & Feature',
+      accessor: 'transaction_type',
+      render: (row) => (
+        <span className="font-mono text-xs text-blue-600 dark:text-blue-400 font-medium">
+          {row.transaction_type} ({row.feature || 'SYSTEM'})
+        </span>
+      ),
+    },
+    {
+      header: 'Credits Delta',
+      accessor: 'credits',
+      render: (row) => (
+        <span className={`font-mono text-xs font-bold ${row.credits >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
+          {row.credits > 0 ? `+${row.credits}` : row.credits} cr
+        </span>
+      ),
+    },
+    {
+      header: 'Balance After',
+      accessor: 'balance_after',
+      render: (row) => <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{row.balance_after} cr</span>,
+    },
+    {
+      header: 'Timestamp',
+      accessor: 'created_at',
+      render: (row) => (
+        <span className="font-mono text-xs text-slate-500">
+          {new Date(row.created_at).toLocaleString()}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Payments & Subscription Ledger
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Monitors internal credit allocations, plan purchases, and merchant gateway connectivity.
+        </p>
+      </div>
+
+      {/* Integration-Ready Gateway Banner */}
+      <div className="p-5 rounded-xl bg-slate-900 text-white border border-slate-800 shadow-md relative overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 flex-shrink-0">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-white">Payment Gateway Status: Integration-Ready</h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  Ready for Stripe / Razorpay
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                NavAI uses an internal database-authoritative credit ledger (`user_subscriptions` and `credit_transactions`).
+                No external third-party merchant processor (Stripe or Razorpay webhook) is bound in this environment.
+                No fake revenue, fake cards, or fabricated transactions are generated.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Internal Credit Purchase Ledger */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Plan Purchases & Credit Grants
+          </h3>
+          <span className="text-xs font-mono text-slate-500">
+            {pagination.total} transaction records
+          </span>
+        </div>
+
+        <DataTable
+          columns={columns}
+          data={transactions}
+          isLoading={isLoading}
+          emptyTitle="No external payment transactions"
+          emptyDescription="Plan purchases and merchant transactions will appear here once an external payment gateway is connected."
+          pagination={pagination}
+          onPageChange={(newPage) => setPagination((p) => ({ ...p, page: newPage }))}
+        />
+      </div>
+    </div>
+  );
+};
