@@ -343,6 +343,17 @@ export const calculateAnalysisConfidence = ({
   let score = 90;
   const reasons = [];
 
+  const isInvalidDoc =
+    diagnostics.is_valid_resume === false ||
+    diagnostics.document_type === 'laboratory_manual' ||
+    diagnostics.document_type === 'academic_assignment' ||
+    diagnostics.document_type === 'unrelated_document';
+
+  if (isInvalidDoc) {
+    score -= 75;
+    reasons.push('The uploaded document is not a genuine candidate resume (detected laboratory manual or academic assignment).');
+  }
+
   if (!diagnostics.textReadable) {
     score -= 30;
     reasons.push('Resume document extraction had readability limitations.');
@@ -481,7 +492,32 @@ export const buildScreeningReport = ({
   diagnostics = {},
   fileName = 'Resume.pdf',
 }) => {
-  const matchResult = calculateJobMatchScore(rawRequirements);
+  const isInvalidDoc =
+    diagnostics.is_valid_resume === false ||
+    diagnostics.document_type === 'laboratory_manual' ||
+    diagnostics.document_type === 'academic_assignment' ||
+    diagnostics.document_type === 'unrelated_document';
+
+  // If the document is identified as a laboratory manual or unrelated document,
+  // do not attribute textbook code or manual exercises to candidate job experience.
+  let requirementsToScore = rawRequirements;
+  if (isInvalidDoc) {
+    requirementsToScore = rawRequirements.map((r) => ({
+      ...r,
+      status: 'not_demonstrated',
+      evidence: null,
+      reasoning: 'Document identified as an academic laboratory manual or unrelated document, not candidate experience.',
+    }));
+  }
+
+  const matchResult = calculateJobMatchScore(requirementsToScore);
+
+  if (isInvalidDoc) {
+    matchResult.score = 0;
+    matchResult.explanation =
+      'Candidate demonstrates 0/100 job match. The uploaded file was identified as an academic laboratory manual or code assignment, not a candidate resume.';
+  }
+
   const reqsMatched = calculateRequirementsMatched(matchResult.requirements);
   const atsResult = calculateAtsScore(diagnostics);
   const confidence = calculateAnalysisConfidence({
@@ -490,7 +526,30 @@ export const buildScreeningReport = ({
     requirements: matchResult.requirements,
   });
   const keywordAnalysis = buildKeywordAnalysis(matchResult.requirements);
-  const recommendations = buildRecommendations(matchResult.requirements);
+  let recommendations = buildRecommendations(matchResult.requirements);
+
+  if (isInvalidDoc) {
+    confidence.level = 'Low';
+    confidence.score = 15;
+    confidence.explanation =
+      'Low confidence: The uploaded file was identified as an academic laboratory manual or code assignment rather than a candidate resume.';
+
+    recommendations = [
+      {
+        priority: 'high',
+        iconType: 'alert',
+        issue: 'Invalid document: Academic laboratory manual detected',
+        reason:
+          diagnostics.rejection_reason ||
+          'The uploaded document contains academic programming exercises or lab experiments instead of candidate career history.',
+        action:
+          'Please upload an authentic resume or CV containing your employment history, educational qualifications, and contact details.',
+        suggested_rewrite: null,
+        information_needed: ['Candidate CV / Resume'],
+      },
+      ...recommendations.filter((r) => r.issue !== 'Solid evidence alignment'),
+    ];
+  }
 
   return {
     status: 'success',
@@ -518,12 +577,14 @@ export const buildScreeningReport = ({
       },
       resume_quality: {
         score: Math.round((matchResult.score * 0.4) + (atsResult.score * 0.6)),
-        explanation: 'Deterministic synthesis of document parsing readability and role-specific alignment.',
+        explanation: isInvalidDoc
+          ? 'Score heavily penalized because uploaded document is not a candidate resume.'
+          : 'Deterministic synthesis of document parsing readability and role-specific alignment.',
       },
     },
     skill_analysis: matchResult.requirements,
     keyword_analysis: keywordAnalysis,
     recommendations,
-    limitations: confidence.score < 80 ? [confidence.explanation] : [],
+    limitations: (confidence.score < 80 || isInvalidDoc) ? [confidence.explanation] : [],
   };
 };

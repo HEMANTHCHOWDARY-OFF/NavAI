@@ -7,6 +7,17 @@ export const Navbar = ({ onNavigateSection }) => {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
+
+  // Landing page section navigation items
+  const navLinks = [
+    { label: 'Overview', id: 'intro' },
+    { label: 'How It Works', id: 'how-it-works' },
+    { label: 'Features', id: 'features' },
+    { label: 'AI Engine', id: 'intelligence' },
+    { label: 'Outcomes', id: 'outcomes' },
+    { label: 'Pricing', id: 'pricing' },
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -16,20 +27,44 @@ export const Navbar = ({ onNavigateSection }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { label: 'Resume Builder', id: 'features' },
-    { label: 'Resume Screener', id: 'pipeline' },
-    { label: 'Voice Interview', id: 'voice-interview' },
-    { label: 'Dual-AI Core', id: 'intelligence' },
-    { label: 'Pricing', id: 'pricing' },
-  ];
+  // Track currently visible section on scroll
+  useEffect(() => {
+    const handleScrollSpy = () => {
+      const scrollPosition = window.scrollY + 180;
+      for (let i = navLinks.length - 1; i >= 0; i--) {
+        const item = navLinks[i];
+        let el = document.getElementById(item.id);
+        if (!el && item.id === 'how-it-works') {
+          el = document.getElementById('pipeline');
+        }
+        if (el) {
+          const top = el.offsetTop;
+          if (scrollPosition >= top) {
+            setActiveSection(item.id);
+            return;
+          }
+        }
+      }
+      if (window.scrollY < 200) {
+        setActiveSection('');
+      }
+    };
+
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    handleScrollSpy();
+    return () => window.removeEventListener('scroll', handleScrollSpy);
+  }, [navLinks]);
 
   const handleLinkClick = (id) => {
     setMobileMenuOpen(false);
+    setActiveSection(id);
     if (onNavigateSection) {
       onNavigateSection(id);
     } else {
-      const el = document.getElementById(id);
+      let el = document.getElementById(id);
+      if (!el && id === 'how-it-works') {
+        el = document.getElementById('pipeline');
+      }
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
   };
@@ -40,20 +75,21 @@ export const Navbar = ({ onNavigateSection }) => {
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className={`pointer-events-auto flex items-center justify-between gap-6 px-4 sm:px-6 py-2.5 rounded-full transition-all duration-500 max-w-5xl w-full ${
+        className={`pointer-events-auto flex items-center justify-between gap-4 lg:gap-6 px-4 sm:px-6 py-2.5 rounded-full transition-all duration-500 max-w-5xl w-full ${
           scrolled
-            ? 'bg-[#F7F8F3]/85 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgb(0,0,0,0.04)]'
-            : 'bg-[#F7F8F3]/40 backdrop-blur-sm border border-[#DDE3DD]/50'
+            ? 'bg-[#F7F8F3]/90 dark:bg-[#121212]/90 backdrop-blur-xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]'
+            : 'bg-[#F7F8F3]/50 dark:bg-[#121212]/50 backdrop-blur-sm border border-[#DDE3DD]/60 dark:border-white/10'
         }`}
       >
-        {/* Original Abstract Logo */}
+        {/* Original Abstract Origami Logo */}
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
+            setActiveSection('');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="flex items-center gap-3 group focus:outline-none"
+          className="flex items-center gap-3 group focus:outline-none flex-shrink-0"
           data-cursor="TOP"
         >
           <div className="relative w-8 h-8 flex items-center justify-center">
@@ -69,13 +105,14 @@ export const Navbar = ({ onNavigateSection }) => {
                 stroke="#17221B"
                 strokeWidth="1.25"
                 strokeLinejoin="round"
-                className="opacity-40 group-hover:opacity-100 transition-opacity"
+                className="opacity-40 group-hover:opacity-100 transition-opacity dark:stroke-[#F5F3F0]"
               />
               <path
                 d="M16 3V16M16 16L28 22.5M16 16L4 22.5"
                 stroke="#2F6B4F"
                 strokeWidth="1.5"
                 strokeLinecap="round"
+                className="dark:stroke-[#FF7028]"
               />
               <polygon
                 points="16,3 28,9.5 16,16"
@@ -86,44 +123,59 @@ export const Navbar = ({ onNavigateSection }) => {
                 points="4,9.5 16,16 4,22.5"
                 fill="#D8E8DC"
                 fillOpacity="0.45"
+                className="dark:fill-[#2A2A2A]"
               />
               <circle cx="16" cy="16" r="2.2" fill="#E7B65A" />
             </svg>
           </div>
-          <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] font-['Inter',sans-serif]">
-            Nav<span className="text-[#2F6B4F]">AI</span>
+          <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]">
+            Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
           </span>
         </a>
 
-        {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center gap-7">
-          {navLinks.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => handleLinkClick(item.id)}
-              className="text-[13px] tracking-[-0.01em] font-medium text-[#667168] hover:text-[#17221B] transition-colors relative py-1 focus:outline-none"
-              data-cursor="VIEW"
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Desktop Navigation Links - Landing Page Sections */}
+        <div className="hidden md:flex items-center gap-5 lg:gap-7">
+          {navLinks.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleLinkClick(item.id)}
+                className={`text-[13px] tracking-[-0.01em] transition-colors relative py-1 focus:outline-none ${
+                  isActive
+                    ? 'font-semibold text-[#2F6B4F] dark:text-[#FF7028]'
+                    : 'font-medium text-[#667168] dark:text-[#A1A1AA] hover:text-[#17221B] dark:hover:text-[#FFFFFF]'
+                }`}
+                data-cursor="VIEW"
+              >
+                {item.label}
+                {isActive && (
+                  <motion.div
+                    layoutId="landing-navbar-active"
+                    className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Right Action Buttons */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-shrink-0">
           {/* Top Theme Changer Button */}
           <ThemeToggle />
 
           <button
             onClick={() => navigate('/login')}
-            className="hidden sm:inline-flex text-[13px] font-medium text-[#17221B] px-3.5 py-1.5 hover:text-[#2F6B4F] transition-colors focus:outline-none"
+            className="hidden sm:inline-flex text-[13px] font-medium text-[#17221B] dark:text-[#F5F3F0] px-3.5 py-1.5 hover:text-[#2F6B4F] dark:hover:text-[#FF7028] transition-colors focus:outline-none"
           >
             Sign in
           </button>
           <button
             onClick={() => navigate('/register')}
             data-cursor="JOIN"
-            className="group relative inline-flex items-center justify-center px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
+            className="group relative inline-flex items-center justify-center px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] dark:bg-[#FF7028] dark:hover:bg-[#E05C18] rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
           >
             <span>Get Started</span>
             <span className="inline-block ml-1.5 transform group-hover:translate-x-0.5 transition-transform duration-200">
@@ -134,7 +186,7 @@ export const Navbar = ({ onNavigateSection }) => {
           {/* Mobile menu toggle button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 text-[#17221B] hover:text-[#2F6B4F] focus:outline-none ml-1"
+            className="md:hidden p-1.5 text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] focus:outline-none ml-1"
             aria-label="Toggle Navigation Menu"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -155,10 +207,10 @@ export const Navbar = ({ onNavigateSection }) => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="md:hidden absolute top-20 left-4 right-4 bg-[#F7F8F3] border border-[#DDE3DD] rounded-2xl p-5 shadow-xl flex flex-col gap-3 pointer-events-auto"
+            className="md:hidden absolute top-20 left-4 right-4 bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 shadow-xl flex flex-col gap-3 pointer-events-auto"
           >
-            <div className="flex items-center justify-between py-2 border-b border-[#DDE3DD]/50">
-              <span className="text-sm font-medium text-[#17221B]">Theme</span>
+            <div className="flex items-center justify-between py-2 border-b border-[#DDE3DD]/50 dark:border-white/10">
+              <span className="text-sm font-medium text-[#17221B] dark:text-[#F5F3F0]">Theme</span>
               <ThemeToggle showLabel />
             </div>
 
@@ -166,7 +218,11 @@ export const Navbar = ({ onNavigateSection }) => {
               <button
                 key={item.id}
                 onClick={() => handleLinkClick(item.id)}
-                className="text-left text-sm font-medium text-[#17221B] py-2 border-b border-[#DDE3DD]/50"
+                className={`text-left text-sm py-2 border-b border-[#DDE3DD]/50 dark:border-white/10 transition-colors ${
+                  activeSection === item.id
+                    ? 'font-semibold text-[#2F6B4F] dark:text-[#FF7028]'
+                    : 'font-medium text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028]'
+                }`}
               >
                 {item.label}
               </button>
@@ -177,7 +233,7 @@ export const Navbar = ({ onNavigateSection }) => {
                   setMobileMenuOpen(false);
                   navigate('/login');
                 }}
-                className="text-sm font-medium text-[#667168] py-2 text-center"
+                className="text-sm font-medium text-[#667168] dark:text-[#A1A1AA] hover:text-[#17221B] dark:hover:text-[#F5F3F0] py-2 text-center"
               >
                 Sign in
               </button>
@@ -186,7 +242,7 @@ export const Navbar = ({ onNavigateSection }) => {
                   setMobileMenuOpen(false);
                   navigate('/register');
                 }}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#2F6B4F] rounded-full text-center"
+                className="w-full py-2.5 text-sm font-medium text-white bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] dark:hover:bg-[#E05C18] rounded-full text-center"
               >
                 Get Started
               </button>

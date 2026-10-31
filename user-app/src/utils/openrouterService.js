@@ -54,7 +54,26 @@ export const callOpenRouter = async ({
       raw: data.data,
     };
   } catch (err) {
-    console.error('[OpenRouter Client Service] Error calling ai-gateway:', err);
+    console.warn('[OpenRouter Client Service] Edge Function unavailable, falling back to local Groq gateway:', err?.message || err);
+    try {
+      const { callGroqChat } = await import('./groqService.js');
+      const groqMessages = messages && messages.length > 0 ? messages : [{ role: 'user', content: prompt }];
+      const groqRes = await callGroqChat({
+        messages: groqMessages,
+        systemPrompt,
+        temperature,
+        maxTokens,
+      });
+      if (groqRes?.content) {
+        return {
+          content: groqRes.content,
+          modelUsed: `Groq Fallback (${groqRes.modelUsed})`,
+          raw: groqRes,
+        };
+      }
+    } catch (groqErr) {
+      console.warn('[OpenRouter Client Service] Groq fallback also failed:', groqErr?.message || groqErr);
+    }
     throw err;
   }
 };

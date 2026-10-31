@@ -144,6 +144,7 @@ export const PERSONA_SPECIFICATIONS = {
   brian: {
     locale: 'en-US',
     gender: 'Male',
+    name: 'Brian',
     interviewerName: 'Brian',
     displayName: 'Brian',
     language: 'English (US)',
@@ -171,6 +172,7 @@ export const PERSONA_SPECIFICATIONS = {
   emma: {
     locale: 'en-US',
     gender: 'Female',
+    name: 'Emma',
     interviewerName: 'Emma',
     displayName: 'Emma',
     language: 'English (US)',

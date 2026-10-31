@@ -95,7 +95,7 @@ export function aiProxyPlugin(env = {}) {
         req.on('end', async () => {
           try {
             const rawBody = Buffer.concat(chunks).toString('utf-8');
-            const { model = 'gemini-3.5-flash-lite', ...requestPayload } = JSON.parse(rawBody);
+            const { model = 'gemini-3.5-flash-lite', stream = false, ...requestPayload } = JSON.parse(rawBody);
 
             // Authoritative Server-side Screening Safeguard:
             // If the incoming prompt contains a Job Description section, enforce strict backend validation
@@ -121,6 +121,57 @@ export function aiProxyPlugin(env = {}) {
               }
             }
 
+            const abortController = new AbortController();
+            req.on('close', () => abortController.abort());
+
+            if (stream) {
+              const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(
+                apiKey
+              )}`;
+
+              const upstreamRes = await fetch(targetUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestPayload),
+                signal: abortController.signal,
+              });
+
+              if (!upstreamRes.ok) {
+                const errText = await upstreamRes.text();
+                res.statusCode = upstreamRes.status;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(errText);
+                return;
+              }
+
+              res.writeHead(200, {
+                'Content-Type': 'text/event-stream; charset=utf-8',
+                'Cache-Control': 'no-cache, no-transform',
+                'Connection': 'keep-alive',
+                'X-Accel-Buffering': 'no',
+              });
+
+              if (upstreamRes.body) {
+                const reader = upstreamRes.body.getReader();
+                try {
+                  while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    res.write(value);
+                  }
+                } catch (readErr) {
+                  if (readErr.name !== 'AbortError') {
+                    console.warn('[Vite Gemini Proxy] Stream read error:', readErr.message);
+                  }
+                } finally {
+                  res.end();
+                }
+              } else {
+                res.end();
+              }
+              return;
+            }
+
             const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
               apiKey
             )}`;
@@ -131,6 +182,7 @@ export function aiProxyPlugin(env = {}) {
                 'Content-Type': 'application/json',
               },
               body: JSON.stringify(requestPayload),
+              signal: abortController.signal,
             });
 
             const responseData = await upstreamRes.text();
@@ -148,7 +200,7 @@ export function aiProxyPlugin(env = {}) {
         });
       });
 
-      // Middleware: Groq Chat Completion Proxy
+      // Middleware: Groq Chat Completion Proxy (Supports real-time SSE streaming)
       server.middlewares.use('/api/ai/groq/chat', async (req, res, next) => {
         if (req.method !== 'POST') {
           return next();
@@ -168,6 +220,15 @@ export function aiProxyPlugin(env = {}) {
         req.on('end', async () => {
           try {
             const rawBody = Buffer.concat(chunks).toString('utf-8');
+            let isStreaming = false;
+            try {
+              const parsed = JSON.parse(rawBody);
+              isStreaming = parsed.stream === true;
+            } catch {}
+
+            const abortController = new AbortController();
+            req.on('close', () => abortController.abort());
+
             const upstreamRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: {
@@ -175,7 +236,37 @@ export function aiProxyPlugin(env = {}) {
                 'Content-Type': 'application/json',
               },
               body: rawBody,
+              signal: abortController.signal,
             });
+
+            if (isStreaming && upstreamRes.ok) {
+              res.writeHead(200, {
+                'Content-Type': 'text/event-stream; charset=utf-8',
+                'Cache-Control': 'no-cache, no-transform',
+                'Connection': 'keep-alive',
+                'X-Accel-Buffering': 'no',
+              });
+
+              if (upstreamRes.body) {
+                const reader = upstreamRes.body.getReader();
+                try {
+                  while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    res.write(value);
+                  }
+                } catch (readErr) {
+                  if (readErr.name !== 'AbortError') {
+                    console.warn('[Vite Groq Proxy] Stream read error:', readErr.message);
+                  }
+                } finally {
+                  res.end();
+                }
+              } else {
+                res.end();
+              }
+              return;
+            }
 
             const responseData = await upstreamRes.text();
             res.statusCode = upstreamRes.status;

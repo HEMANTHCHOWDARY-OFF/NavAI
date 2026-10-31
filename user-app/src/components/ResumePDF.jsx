@@ -46,12 +46,12 @@ const T = {
   white:    '#ffffff',
   rule:     '#111111', // thin black rule under headings
 
-  // Font sizes (pt) - Exact User Typography Specification:
-  // Name: 22pt | Section Headings: 14pt | Subheadings / Titles: 13pt | Main Body: 12pt
+  // Font sizes (pt) - Calibrated ATS Typography Scale:
+  // Name: 22pt | Section Headings: 12.5pt | Subheadings / Titles: 11pt | Main Body: 10pt
   fName:       22, // Name — Hemanth Chowdary (22 pt)
-  fSection:    14, // Section headings — PROFESSIONAL SUMMARY, SKILLS, etc. (14 pt)
-  fTitle:      13, // Subheadings / titles — Backend Developer, NavAI, B.Tech, certs, etc. (13 pt)
-  fBody:       12, // Main body text — summary, skills details, dates, descriptions, links, etc. (12 pt)
+  fSection:    12.5, // Section headings — PROFESSIONAL SUMMARY, SKILLS, etc. (12.5 pt)
+  fTitle:      11, // Subheadings / titles — Backend Developer, NavAI, B.Tech, certs, etc. (11 pt)
+  fBody:       10, // Main body text — summary, skills details, dates, descriptions, links, etc. (10 pt)
 
   // Page margins: ~0.55 in (40 pt)
   marginV:     36,
@@ -129,6 +129,7 @@ const S = StyleSheet.create({
   // ── Section wrapper ──────────────────────────────────────────────────────────
   sectionOuter: {
     marginBottom: T.secGap,
+    width:        '100%',
   },
   sectionHeading: {
     fontSize:          T.fSection,
@@ -140,16 +141,28 @@ const S = StyleSheet.create({
     marginBottom:      4,
     borderBottomWidth: 0.75,
     borderBottomColor: T.rule,
+    width:             '100%',
+  },
+
+  // ── Summary ──────────────────────────────────────────────────────────────────
+  summaryText: {
+    fontSize:   T.fBody,
+    color:      T.dark,
+    lineHeight: T.lineH,
+    textAlign:  'justify',
+    width:      '100%',
   },
 
   // ── Entry Header Row (Spread: Left Title, Right Date) ─────────────────────────
   entry: {
     marginBottom: T.entGap,
+    width:        '100%',
   },
   rowSpread: {
     flexDirection:  'row',
     justifyContent: 'space-between',
     alignItems:     'baseline',
+    width:          '100%',
   },
   entryTitle: {
     fontSize:   T.fTitle,
@@ -166,11 +179,12 @@ const S = StyleSheet.create({
     textAlign:  'right',
   },
   entrySub: {
-    fontSize:   T.fBody,
-    fontFamily: 'Helvetica-Oblique',
-    color:      T.mid,
-    marginTop:  0.5,
+    fontSize:     T.fBody,
+    fontFamily:   'Helvetica-Oblique',
+    color:        T.mid,
+    marginTop:    0.5,
     marginBottom: 1,
+    width:        '100%',
   },
   certSubRow: {
     flexDirection: 'row',
@@ -178,6 +192,7 @@ const S = StyleSheet.create({
     flexWrap:      'wrap',
     marginTop:     0.5,
     marginBottom:  1,
+    width:         '100%',
   },
   certSubText: {
     fontSize:         T.fBody,
@@ -201,10 +216,13 @@ const S = StyleSheet.create({
   bulletList: {
     marginTop:  1.5,
     marginLeft: T.bulletIndent,
+    width:      '100%',
   },
   bulletRow: {
     flexDirection: 'row',
     marginBottom:  1.8,
+    width:         '100%',
+    alignItems:    'flex-start',
   },
   bulletDot: {
     width:      10,
@@ -217,6 +235,7 @@ const S = StyleSheet.create({
     color:      T.dark,
     lineHeight: T.lineH,
     flex:       1,
+    textAlign:  'justify',
   },
 
   // ── Skills (inline bold category, colon, items) ──────────────────────────────
@@ -224,6 +243,7 @@ const S = StyleSheet.create({
     fontSize:     T.fBody,
     lineHeight:   1.32,
     marginBottom: 2,
+    width:        '100%',
   },
   skillCat: {
     fontFamily: 'Helvetica-Bold',
@@ -239,13 +259,44 @@ const S = StyleSheet.create({
     fontSize:   T.fBody,
     color:      T.dark,
     lineHeight: T.lineH,
+    width:      '100%',
+  },
+
+  achievementDesc: {
+    fontSize:   T.fBody,
+    color:      T.dark,
+    lineHeight: T.lineH,
+    marginTop:  1,
+    textAlign:  'justify',
+    width:      '100%',
   },
 });
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
+// Helper to clean hard newlines from soft-wrapped pasted text while preserving real paragraph breaks
+const cleanSummary = (text) => {
+  if (!text) return '';
+  return text
+    .split(/\n\s*\n/)
+    .map(p => p.replace(/\r\n/g, '\n').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+const cleanBulletText = (b) => {
+  if (!b) return '';
+  return b
+    .replace(/\r\n/g, '\n')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+};
+
 const BulletList = ({ bullets }) => {
-  const valid = (bullets || []).filter(b => b && b.trim());
+  const valid = (bullets || [])
+    .map(cleanBulletText)
+    .filter(b => b && b.trim());
   if (!valid.length) return null;
   return (
     <View style={S.bulletList}>
@@ -264,7 +315,7 @@ const Section = ({ title, children }) => {
   const [first, ...rest] = childArray;
   return (
     <View style={S.sectionOuter}>
-      <View wrap={false}>
+      <View wrap={false} style={{ width: '100%' }}>
         <Text style={S.sectionHeading}>{title}</Text>
         {first || null}
       </View>
@@ -294,10 +345,12 @@ const ResumePDF = ({ data }) => {
     ? [personalInfo.location.city, personalInfo.location.country].filter(Boolean).join(', ')
     : '';
 
+  const cleanCommas = (str) => (str ? str.replace(/\s+,/g, ',').trim() : '');
+
   // Header Contact Line 1: Location | Email | Phone
   const contactLine1Parts = [
-    personalInfo.address,
-    locStr,
+    cleanCommas(personalInfo.address),
+    cleanCommas(locStr),
     personalInfo.email,
     personalInfo.phone,
   ].filter(p => p && p.trim());
@@ -371,9 +424,11 @@ const ResumePDF = ({ data }) => {
         {/* ── 2. PROFESSIONAL SUMMARY ───────────────────────────────────── */}
         {hasSummary && (
           <Section title="Professional Summary">
-            <Text style={{ fontSize: T.fBody, color: T.dark, lineHeight: T.lineH }}>
-              {professionalSummary}
-            </Text>
+            {cleanSummary(professionalSummary).split('\n\n').map((para, idx) => (
+              <Text key={idx} style={[S.summaryText, idx > 0 ? { marginTop: 4 } : {}]}>
+                {para}
+              </Text>
+            ))}
           </Section>
         )}
 
@@ -541,8 +596,8 @@ const ResumePDF = ({ data }) => {
                   </View>
                   {ach.issuer ? <Text style={S.entrySub}>{ach.issuer}</Text> : null}
                   {ach.description ? (
-                    <Text style={{ fontSize: T.fBody, color: T.dark, lineHeight: T.lineH, marginTop: 1 }}>
-                      {ach.description}
+                    <Text style={S.achievementDesc}>
+                      {cleanBulletText(ach.description)}
                     </Text>
                   ) : null}
                 </View>

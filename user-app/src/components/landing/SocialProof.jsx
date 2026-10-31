@@ -28,7 +28,7 @@ export const SocialProof = () => {
   ];
 
   return (
-    <section className="relative w-full py-24 sm:py-32 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
+    <section id="outcomes" className="relative w-full py-24 sm:py-32 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
       <div className="max-w-7xl mx-auto">
         {/* Minimal Editorial Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">

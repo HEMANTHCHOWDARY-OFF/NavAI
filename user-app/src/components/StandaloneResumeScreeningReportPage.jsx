@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getScreeningReport } from '../services/screeningReportService';
 import ResumeScreeningReport from './ResumeScreeningReport';
 import ApplicationDecisionGuide from './ApplicationDecisionGuide';
+import ResumeScreeningReportPDF from './ResumeScreeningReportPDF';
 
 const StandaloneResumeScreeningReportPage = () => {
   const { reportId } = useParams();
@@ -58,30 +59,18 @@ const StandaloneResumeScreeningReportPage = () => {
   }, [reportId]);
 
   const handleBackToScreener = () => {
-    // 1. If opener tab exists and is open, focus the previous screener tab and close this report tab
+    // 1. If opened in a new tab via window.open, attempt to close the tab
     if (window.opener && !window.opener.closed) {
-      try {
-        window.opener.focus();
-      } catch (e) {
-        console.warn('[StandaloneReport] Notice focusing opener window:', e);
-      }
-      try {
-        window.close();
-        return;
-      } catch (e) {
-        console.warn('[StandaloneReport] Notice closing report tab:', e);
-      }
+      window.close();
+      return;
     }
 
-    // 2. Try closing this tab directly (supported by browsers for tabs opened via script)
+    // 2. Try window.close regardless
     try {
       window.close();
-    } catch (e) {
-      console.warn('[StandaloneReport] Direct close notice:', e);
-    }
+    } catch {}
 
-    // 3. Fallback: If browser prevented window.close (e.g. opened directly in address bar),
-    // navigate back in history if possible, or return to /app with resume-screener active
+    // 3. Fallback: navigate back in history if possible, or return to /app with resume-screener active
     setTimeout(() => {
       if (!window.closed) {
         if (window.history.length > 1) {
@@ -97,7 +86,16 @@ const StandaloneResumeScreeningReportPage = () => {
   };
 
   const handlePrint = () => {
+    const cleanFileName = (reportRecord?.fileName || 'Resume_Screening_Report')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    const originalTitle = document.title;
+    document.title = `NavAI_Screening_Report_${cleanFileName}`;
     window.print();
+    setTimeout(() => {
+      document.title = originalTitle;
+    }, 1500);
   };
 
   // 1. Loading State
@@ -156,7 +154,7 @@ const StandaloneResumeScreeningReportPage = () => {
             <button
               type="button"
               onClick={handleBackToScreener}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold tracking-tight transition-colors shadow-sm"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold tracking-tight transition-colors shadow-sm cursor-pointer"
             >
               Return to Resume Screener
             </button>
@@ -185,25 +183,37 @@ const StandaloneResumeScreeningReportPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
-      {/* Print Stylesheet */}
+      {/* Clean Print Stylesheet - Suppresses browser headers, URLs, and localhost */}
       <style>{`
         @media print {
-          body {
-            background-color: #ffffff !important;
+          @page {
+            margin: 0;
+            size: A4 portrait;
           }
-          .no-print {
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background-color: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .no-print, header, #screening-report-content {
             display: none !important;
           }
-          .print-container {
-            padding: 0 !important;
-            margin: 0 !important;
-            max-width: 100% !important;
+          #navai-dedicated-pdf-export {
+            display: block !important;
+            position: static !important;
+            width: 794px !important;
+            margin: 0 auto !important;
+            background-color: #ffffff !important;
           }
-          .shadow-sm, .shadow-\\[0_4px_24px_rgba\\(23\\,34\\,27\\,0\\.03\\)\\] {
-            box-shadow: none !important;
+          .pdf-page-break-after {
+            page-break-after: always !important;
+            break-after: page !important;
           }
-          @page {
-            margin: 15mm;
+          .pdf-avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
         }
       `}</style>
@@ -223,10 +233,7 @@ const StandaloneResumeScreeningReportPage = () => {
               </div>
               <span>NavAI</span>
             </Link>
-            <span className="text-[#DDE3DD] text-sm">/</span>
-            <span className="text-xs font-mono text-[#667168] bg-[#F7F8F3] px-2.5 py-1 rounded-lg border border-[#DDE3DD]">
-              Audit #{reportId.slice(0, 12)}
-            </span>
+
             {formattedDate && (
               <span className="hidden sm:inline-block text-[11px] text-[#667168] font-mono">
                 {formattedDate}
@@ -239,7 +246,7 @@ const StandaloneResumeScreeningReportPage = () => {
             <button
               type="button"
               onClick={handleBackToScreener}
-              className="px-3.5 py-1.5 rounded-xl border border-[#DDE3DD] bg-white hover:bg-[#F7F8F3] text-xs font-semibold text-[#17221B] transition-colors flex items-center gap-1.5 shadow-sm"
+              className="px-3.5 py-1.5 rounded-xl border border-[#DDE3DD] bg-white hover:bg-[#F7F8F3] text-xs font-semibold text-[#17221B] transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
               title="Return to the Resume Screener workspace"
             >
               <span>←</span>
@@ -249,8 +256,8 @@ const StandaloneResumeScreeningReportPage = () => {
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-1.5 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold tracking-tight transition-colors flex items-center gap-1.5 shadow-[0_2px_8px_rgba(47,107,79,0.2)]"
-              title="Print report or save as PDF"
+              className="px-4 py-1.5 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold tracking-tight transition-all flex items-center gap-2 shadow-[0_2px_8px_rgba(47,107,79,0.2)] cursor-pointer"
+              title="Print report or save as a publication-ready PDF"
             >
               <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -261,23 +268,55 @@ const StandaloneResumeScreeningReportPage = () => {
         </div>
       </header>
 
-      {/* Main Report Container */}
-      <main className="max-w-6xl mx-auto p-4 sm:p-6 md:p-10 print-container">
+      {/* Main Report Container - Displays the Complete Interactive Verified Report on Screen */}
+      <main id="screening-report-content" className="max-w-6xl mx-auto p-4 sm:p-6 md:p-10 print-container">
+        {/* Document Header */}
+        <div className="pb-5 mb-6 border-b border-[#DDE3DD] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-[#D8E8DC] rounded-xl flex items-center justify-center text-[#2F6B4F] flex-shrink-0">
+              <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="16" cy="16" r="2.5" fill="#E7B65A" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-[#17221B] tracking-tight">NavAI Verified Resume Screening Report</h1>
+              <p className="text-xs text-[#667168]">Official deterministic evaluation · {fileName || 'Uploaded Resume'}</p>
+            </div>
+          </div>
+          {formattedDate && (
+            <span className="text-xs font-mono text-[#667168]">
+              Evaluation Date: {formattedDate}
+            </span>
+          )}
+        </div>
+
         {/* Application Decision Guide */}
-        <div className="mb-6 no-print">
+        <div className="mb-6 break-inside-avoid">
           <ApplicationDecisionGuide
             currentScore={report?.scores?.job_match?.score ?? null}
           />
         </div>
 
-        {/* The Verified Report Component */}
+        {/* The Complete Interactive Report */}
         <ResumeScreeningReport
           report={report}
           fileName={fileName}
           hasJobDescription={true}
           isStandalone={true}
+          allSectionsVisible={true}
         />
       </main>
+
+      {/* Dedicated A4 Print & PDF Document (Hidden on screen, captured during export/print) */}
+      <div id="navai-dedicated-pdf-export" style={{ display: 'none' }}>
+        <ResumeScreeningReportPDF
+          report={report}
+          fileName={fileName}
+          formattedDate={formattedDate}
+        />
+      </div>
     </div>
   );
 };

@@ -6,7 +6,7 @@ export const FinalCTA = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 bg-[#2F6B4F] dark:bg-gradient-to-b dark:from-[#0E0C0B] dark:to-[#050505] dark:border-t dark:border-white/10 text-[#F7F8F3] overflow-hidden">
+    <section className="final-cta-section relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 bg-[#2F6B4F] dark:bg-gradient-to-b dark:from-[#0E0C0B] dark:to-[#050505] dark:border-t dark:border-white/10 text-[#F7F8F3] overflow-hidden">
       {/* Ambient background rings and glow */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute -top-24 -right-24 w-[500px] h-[500px] rounded-full bg-[#3d8363]/40 dark:bg-[#FF7028]/15 blur-[120px]" />

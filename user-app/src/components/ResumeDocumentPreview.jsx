@@ -45,10 +45,12 @@ const ResumeDocumentPreview = ({ formData }) => {
     ? [personalInfo.location.city, personalInfo.location.country].filter(Boolean).join(', ')
     : '';
 
+  const cleanCommas = (str) => (str ? str.replace(/\s+,/g, ',').trim() : '');
+
   // Header Contact Line 1: Location | Email | Phone
   const contactLine1 = [
-    personalInfo.address,
-    locationStr,
+    cleanCommas(personalInfo.address),
+    cleanCommas(locationStr),
     personalInfo.email,
     personalInfo.phone,
   ].filter(p => p && p.trim());
@@ -88,7 +90,7 @@ const ResumeDocumentPreview = ({ formData }) => {
   const SectionHeading = ({ children }) => (
     <div
       style={{
-        fontSize: '14pt',
+        fontSize: '12.5pt',
         fontWeight: '700',
         color: '#111111',
         textTransform: 'uppercase',
@@ -104,14 +106,34 @@ const ResumeDocumentPreview = ({ formData }) => {
     </div>
   );
 
+  const cleanSummary = (text) => {
+    if (!text) return '';
+    return text
+      .split(/\n\s*\n/)
+      .map(p => p.replace(/\r\n/g, '\n').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n\n');
+  };
+
+  const cleanBulletText = (b) => {
+    if (!b) return '';
+    return b
+      .replace(/\r\n/g, '\n')
+      .replace(/\s*\n\s*/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  };
+
   // ── Bullet list component ───────────────────
   const BulletList = ({ bullets }) => {
-    const valid = (bullets || []).filter(b => b && b.trim());
+    const valid = (bullets || [])
+      .map(cleanBulletText)
+      .filter(b => b && b.trim());
     if (!valid.length) return null;
     return (
       <ul style={{ marginLeft: '16px', marginTop: '2px', marginBottom: '4px', padding: 0 }}>
         {valid.map((b, i) => (
-          <li key={i} style={{ listStyleType: 'disc', fontSize: '12pt', color: '#222222', marginBottom: '2px', lineHeight: '1.25' }}>
+          <li key={i} style={{ listStyleType: 'disc', fontSize: '10pt', color: '#222222', marginBottom: '2px', lineHeight: '1.25', textAlign: 'justify' }}>
             {b}
           </li>
         ))}
@@ -203,17 +225,17 @@ const ResumeDocumentPreview = ({ formData }) => {
                     </div>
                   )}
                   {jobTitle && (
-                    <div style={{ fontSize: '13pt', fontWeight: '700', color: '#222222', marginBottom: '3px' }}>
+                    <div style={{ fontSize: '11pt', fontWeight: '700', color: '#222222', marginBottom: '3px' }}>
                       {jobTitle}
                     </div>
                   )}
                   {contactLine1.length > 0 && (
-                    <div style={{ fontSize: '12pt', color: '#333333', lineHeight: 1.35, marginBottom: '2px' }}>
+                    <div style={{ fontSize: '10pt', color: '#333333', lineHeight: 1.35, marginBottom: '2px' }}>
                       {contactLine1.join(' | ')}
                     </div>
                   )}
                   {linkItems.length > 0 && (
-                    <div style={{ fontSize: '12pt', color: '#0b4ea2', lineHeight: 1.35 }}>
+                    <div style={{ fontSize: '10pt', color: '#0b4ea2', lineHeight: 1.35 }}>
                       {linkItems.map((item, idx) => (
                         <React.Fragment key={idx}>
                           {idx > 0 && <span style={{ color: '#333333', margin: '0 5px' }}>|</span>}
@@ -235,9 +257,11 @@ const ResumeDocumentPreview = ({ formData }) => {
                 {professionalSummary && professionalSummary.trim() && (
                   <>
                     <SectionHeading>Professional Summary</SectionHeading>
-                    <p style={{ fontSize: '12pt', color: '#222222', lineHeight: '1.25', margin: '0 0 4px 0' }}>
-                      {professionalSummary}
-                    </p>
+                    {cleanSummary(professionalSummary).split('\n\n').map((para, idx) => (
+                      <p key={idx} style={{ fontSize: '10pt', color: '#222222', lineHeight: '1.25', margin: idx > 0 ? '4px 0 4px 0' : '0 0 4px 0', textAlign: 'justify', width: '100%' }}>
+                        {para}
+                      </p>
+                    ))}
                   </>
                 )}
 
@@ -250,7 +274,7 @@ const ResumeDocumentPreview = ({ formData }) => {
                         const validItems = (skill.items || []).filter(it => it && it.trim());
                         const cat = (skill.category || '').trim().replace(/:\s*$/, '');
                         return cat && validItems.length > 0 ? (
-                          <div key={i} style={{ fontSize: '12pt', lineHeight: '1.25', color: '#222222' }}>
+                          <div key={i} style={{ fontSize: '10pt', lineHeight: '1.25', color: '#222222' }}>
                             <span style={{ fontWeight: '700', color: '#111111' }}>
                               {cat}:{' '}
                             </span>
@@ -271,12 +295,12 @@ const ResumeDocumentPreview = ({ formData }) => {
                         (exp.jobTitle || exp.company) ? (
                           <div key={i}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                              <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{exp.jobTitle || ''}</span>
+                              <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{exp.jobTitle || ''}</span>
                               {exp.duration && (
-                                <span style={{ fontSize: '12pt', color: '#333333' }}>{exp.duration}</span>
+                                <span style={{ fontSize: '10pt', color: '#333333' }}>{exp.duration}</span>
                               )}
                             </div>
-                            <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
+                            <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
                               {[
                                 exp.company,
                                 exp.location?.city,
@@ -300,13 +324,13 @@ const ResumeDocumentPreview = ({ formData }) => {
                         proj.title ? (
                           <div key={i}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                              <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{proj.title}</span>
+                              <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{proj.title}</span>
                               {proj.duration && (
-                                <span style={{ fontSize: '12pt', color: '#333333' }}>{proj.duration}</span>
+                                <span style={{ fontSize: '10pt', color: '#333333' }}>{proj.duration}</span>
                               )}
                             </div>
                             {proj.technologies && (
-                              <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
+                              <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
                                 {typeof proj.technologies === 'string' && proj.technologies.toLowerCase().startsWith('tech stack:')
                                   ? proj.technologies
                                   : `Tech Stack: ${
@@ -333,12 +357,12 @@ const ResumeDocumentPreview = ({ formData }) => {
                         (edu.degree || edu.institution) ? (
                           <div key={i}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                              <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{edu.degree || ''}</span>
+                              <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{edu.degree || ''}</span>
                               {(edu.duration || edu.graduationYear) && (
-                                <span style={{ fontSize: '12pt', color: '#333333' }}>{edu.duration || edu.graduationYear}</span>
+                                <span style={{ fontSize: '10pt', color: '#333333' }}>{edu.duration || edu.graduationYear}</span>
                               )}
                             </div>
-                            <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
+                            <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333', marginTop: '0.5px' }}>
                               {[edu.institution, edu.cgpaPercentage].filter(Boolean).join(' | ')}
                             </div>
                           </div>
@@ -352,7 +376,7 @@ const ResumeDocumentPreview = ({ formData }) => {
                 {hasLang && (
                   <>
                     <SectionHeading>Spoken Languages</SectionHeading>
-                    <div style={{ fontSize: '12pt', color: '#222222', lineHeight: '1.25' }}>
+                    <div style={{ fontSize: '10pt', color: '#222222', lineHeight: '1.25' }}>
                       {languages
                         .filter(l => l.name || l.language)
                         .map(l => `${l.name || l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`)
@@ -380,19 +404,19 @@ const ResumeDocumentPreview = ({ formData }) => {
                                   href={certHref}
                                   target="_blank"
                                   rel="noreferrer"
-                                  style={{ fontSize: '13pt', fontWeight: '700', color: '#111111', textDecoration: 'none' }}
+                                  style={{ fontSize: '11pt', fontWeight: '700', color: '#111111', textDecoration: 'none' }}
                                 >
                                   {cert.name}
                                 </a>
                               ) : (
-                                <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{cert.name}</span>
+                                <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{cert.name}</span>
                               )}
                               {(cert.completionYear || cert.validity) && (
-                                <span style={{ fontSize: '12pt', color: '#333333' }}>{cert.completionYear || cert.validity}</span>
+                                <span style={{ fontSize: '10pt', color: '#333333' }}>{cert.completionYear || cert.validity}</span>
                               )}
                             </div>
                             {(cert.authority || certLink) && (
-                              <div style={{ fontSize: '12pt', color: '#333333', marginTop: '0.5px' }}>
+                              <div style={{ fontSize: '10pt', color: '#333333', marginTop: '0.5px' }}>
                                 {cert.authority && (
                                   <span style={{ fontStyle: 'italic' }}>{cert.authority}</span>
                                 )}
@@ -427,12 +451,12 @@ const ResumeDocumentPreview = ({ formData }) => {
                         (ach.title || ach.description) ? (
                           <div key={i}>
                             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              {ach.title && <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{ach.title}</span>}
-                              {ach.date && <span style={{ fontSize: '12pt', color: '#333333' }}>{ach.date}</span>}
+                              {ach.title && <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{ach.title}</span>}
+                              {ach.date && <span style={{ fontSize: '10pt', color: '#333333' }}>{ach.date}</span>}
                             </div>
-                            {ach.issuer && <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333' }}>{ach.issuer}</div>}
+                            {ach.issuer && <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333' }}>{ach.issuer}</div>}
                             {ach.description && (
-                              <div style={{ fontSize: '12pt', color: '#222222', lineHeight: '1.25', marginTop: '1px' }}>{ach.description}</div>
+                              <div style={{ fontSize: '10pt', color: '#222222', lineHeight: '1.25', marginTop: '1px', textAlign: 'justify' }}>{cleanBulletText(ach.description)}</div>
                             )}
                           </div>
                         ) : null
@@ -450,11 +474,11 @@ const ResumeDocumentPreview = ({ formData }) => {
                         vol.role ? (
                           <div key={i}>
                             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              <span style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{vol.role}</span>
-                              {vol.duration && <span style={{ fontSize: '12pt', color: '#333333' }}>{vol.duration}</span>}
+                              <span style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{vol.role}</span>
+                              {vol.duration && <span style={{ fontSize: '10pt', color: '#333333' }}>{vol.duration}</span>}
                             </div>
                             {vol.organization && (
-                              <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333' }}>{vol.organization}</div>
+                              <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333' }}>{vol.organization}</div>
                             )}
                             <BulletList bullets={vol.contributions} />
                           </div>
@@ -472,14 +496,14 @@ const ResumeDocumentPreview = ({ formData }) => {
                       {references.map((ref, i) =>
                         ref.name ? (
                           <div key={i}>
-                            <div style={{ fontSize: '13pt', fontWeight: '700', color: '#111111' }}>{ref.name}</div>
+                            <div style={{ fontSize: '11pt', fontWeight: '700', color: '#111111' }}>{ref.name}</div>
                             {(ref.designation || ref.company) && (
-                              <div style={{ fontSize: '12pt', fontStyle: 'italic', color: '#333333' }}>
+                              <div style={{ fontSize: '10pt', fontStyle: 'italic', color: '#333333' }}>
                                 {[ref.designation, ref.company].filter(Boolean).join(', ')}
                               </div>
                             )}
                             {(ref.email || ref.phone) && (
-                              <div style={{ fontSize: '12pt', color: '#333333' }}>
+                              <div style={{ fontSize: '10pt', color: '#333333' }}>
                                 {[ref.email, ref.phone].filter(Boolean).join(' | ')}
                               </div>
                             )}

@@ -108,7 +108,7 @@ const ResumeBuilderSidebar = ({ isOpen, toggleSidebar, onNewChat }) => {
               <ul className="text-[11px] text-[#667168] dark:text-[#8E8B85] space-y-2 list-disc list-inside leading-relaxed">
                 <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Single column:</strong> Zero tables, text boxes, or floating icons.</li>
                 <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Section Order:</strong> Summary → Skills → Experience → Projects → Education → Spoken Languages.</li>
-                <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Hierarchy:</strong> Name 22pt, Headings 14pt, Titles 13pt, Body 12pt (Arial).</li>
+                <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Hierarchy:</strong> Name 22pt, Headings 12.5pt, Titles 11pt, Body 10pt (Arial).</li>
                 <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Bullets:</strong> Strong action verbs, no first person (&ldquo;I/my/we&rdquo;).</li>
                 <li><strong className="text-[#17221B] dark:text-[#F5F3F0]">Clean Palette:</strong> Black text (#111111) with muted dark blue links.</li>
               </ul>

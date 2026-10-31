@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import SidebarNavigation from './SidebarNavigation.jsx';
 import MainContent from './MainContent.jsx';
@@ -38,6 +38,7 @@ const AppLayout = () => {
   const handleNavigation = (section) => {
     try {
       sessionStorage.setItem('navai_active_section', section);
+      localStorage.setItem('navai_active_section', section);
     } catch {}
 
     if (section === activeSection) return;
@@ -54,6 +55,39 @@ const AppLayout = () => {
       setIsLoading(false);
     }, 500);
   };
+
+  // Synchronize when standalone interview workspace tab sends messages or closes
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if ((e.key === 'navai_active_section' && e.newValue) || e.key === 'navai_interview_return_trigger' || e.key === 'navai_interview_retake_trigger') {
+        setActiveSection(sessionStorage.getItem('navai_active_section') || 'ai-interview');
+      }
+    };
+
+    const handleMessage = (e) => {
+      if (e.data?.type === 'NAVAI_NAVIGATE_SECTION' && e.data.section) {
+        handleNavigation(e.data.section);
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('message', handleMessage);
+
+    // Also check on window focus
+    const handleFocus = () => {
+      const pendingSection = sessionStorage.getItem('navai_active_section') || localStorage.getItem('navai_active_section');
+      if (pendingSection && pendingSection !== activeSection) {
+        setActiveSection(pendingSection);
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('message', handleMessage);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [activeSection]);
 
   return (
     <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif] relative overflow-x-hidden">

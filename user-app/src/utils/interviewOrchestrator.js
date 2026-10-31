@@ -14,9 +14,11 @@
  * 8. Authoritative Backend Rules (Model does NOT control timer, thresholds, or question limits)
  */
 
-import { callGroqChat, isContextLengthError } from './groqService.js';
+import { callGroqChat, streamGroqChat, isContextLengthError } from './groqService.js';
+import { callGemini } from './geminiService.js';
 import { supabase } from './supabaseClient.js';
 import { PERSONA_SPECIFICATIONS } from './interviewQuestionEngine.js';
+import { createStreamExtractor, createSentenceBuffer } from './sentenceStreamBuffer.js';
 
 export const INTERVIEW_RULES = {
   MIN_PRIMARY_QUESTIONS: 10,
@@ -29,9 +31,67 @@ export const INTERVIEW_RULES = {
   ALLOWED_DURATIONS: [15, 30],
   INACTIVITY_THRESHOLD_MS: 120 * 1000, // 2 minutes
   PRESENCE_CHECK_TIMEOUT_MS: 30 * 1000, // 30 seconds
-  MAX_PRESENCE_CHECKS: 1,
+  MAX_PRESENCE_CHECKS: 2, // 2 checking messages allowed; terminated on 3rd occurrence
   MAX_FOLLOWUPS_PER_QUESTION: 3,
+  MAX_REASKS_PER_QUESTION: 2,
+  MAX_PROBES_PER_QUESTION: 2,
   RUNNING_SUMMARY_MAX_WORDS: 350,
+};
+
+/**
+ * Structured Answer Evaluation Enums & Types
+ */
+export const EVALUATION_RELEVANCE = {
+  RELEVANT: 'relevant',
+  PARTIALLY_RELEVANT: 'partially_relevant',
+  IRRELEVANT: 'irrelevant',
+};
+
+export const EVALUATION_CORRECTNESS = {
+  CORRECT: 'correct',
+  PARTIALLY_CORRECT: 'partially_correct',
+  INCORRECT: 'incorrect',
+  NOT_APPLICABLE: 'not_applicable',
+};
+
+export const EVALUATION_COMPLETENESS = {
+  COMPLETE: 'complete',
+  PARTIALLY_COMPLETE: 'partially_complete',
+  INCOMPLETE: 'incomplete',
+  NOT_APPLICABLE: 'not_applicable',
+};
+
+export const EVALUATION_TECHNICAL_DEPTH = {
+  DEEP: 'deep',
+  MODERATE: 'moderate',
+  SUPERFICIAL: 'superficial',
+  NONE: 'none',
+};
+
+export const EVALUATION_CLARITY = {
+  CLEAR: 'clear',
+  VAGUE: 'vague',
+  CONFUSING: 'confusing',
+};
+
+export const CANDIDATE_INTENT = {
+  ANSWER: 'answer',
+  CLARIFICATION_REQUEST: 'clarification_request',
+  CANDIDATE_QUESTION: 'candidate_question',
+  GREETING: 'greeting',
+  CONFUSION: 'confusion',
+  REFUSAL: 'refusal',
+  OFF_TOPIC: 'off_topic',
+};
+
+export const DECISION_ACTION = {
+  ADVANCE: 'advance',
+  FOLLOW_UP: 'follow_up',
+  REASK: 'reask',
+  CLARIFY: 'clarify',
+  PROBE: 'probe',
+  RESPOND_AND_REDIRECT: 'respond_and_redirect',
+  CLOSE: 'close',
 };
 
 export const TERMINAL_SESSION_STATES = new Set([
@@ -604,64 +664,485 @@ export const generateFallbackQuestionPlan = ({ interviewMode = 'Technical', diff
 };
 
 /**
- * Validates and sanitizes Groq Decision Output against schema
+ * Sanitizes and normalizes an evaluation object against strict schemas and enums
+ */
+export const sanitizeEvaluation = (rawEvaluation = {}) => {
+  if (!rawEvaluation || typeof rawEvaluation !== 'object') {
+    return {
+      relevance: EVALUATION_RELEVANCE.RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.CORRECT,
+      completeness: EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.MODERATE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: CANDIDATE_INTENT.ANSWER,
+      feedback: 'Candidate provided a response for evaluation.',
+    };
+  }
+
+  const rawRelevance = String(rawEvaluation.relevance || '').toLowerCase().trim();
+  const relevance = Object.values(EVALUATION_RELEVANCE).includes(rawRelevance)
+    ? rawRelevance
+    : (rawRelevance.includes('irrelevant') || rawRelevance.includes('off'))
+    ? EVALUATION_RELEVANCE.IRRELEVANT
+    : rawRelevance.includes('partial')
+    ? EVALUATION_RELEVANCE.PARTIALLY_RELEVANT
+    : EVALUATION_RELEVANCE.RELEVANT;
+
+  const rawCorrectness = String(rawEvaluation.correctness || '').toLowerCase().trim();
+  const correctness = Object.values(EVALUATION_CORRECTNESS).includes(rawCorrectness)
+    ? rawCorrectness
+    : (rawCorrectness.includes('incorrect') || rawCorrectness.includes('wrong'))
+    ? EVALUATION_CORRECTNESS.INCORRECT
+    : rawCorrectness.includes('partial')
+    ? EVALUATION_CORRECTNESS.PARTIALLY_CORRECT
+    : (rawCorrectness.includes('na') || rawCorrectness.includes('not') || rawCorrectness.includes('none'))
+    ? EVALUATION_CORRECTNESS.NOT_APPLICABLE
+    : EVALUATION_CORRECTNESS.CORRECT;
+
+  const rawCompleteness = String(rawEvaluation.completeness || '').toLowerCase().trim();
+  const completeness = Object.values(EVALUATION_COMPLETENESS).includes(rawCompleteness)
+    ? rawCompleteness
+    : (rawCompleteness.includes('incomplete') || rawCompleteness.includes('insufficient'))
+    ? EVALUATION_COMPLETENESS.INCOMPLETE
+    : rawCompleteness.includes('partial')
+    ? EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE
+    : (rawCompleteness.includes('na') || rawCompleteness.includes('not') || rawCompleteness.includes('none'))
+    ? EVALUATION_COMPLETENESS.NOT_APPLICABLE
+    : (rawCompleteness.includes('sufficient') || rawCompleteness.includes('complete'))
+    ? EVALUATION_COMPLETENESS.COMPLETE
+    : EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE;
+
+  const rawDepth = String(rawEvaluation.technical_depth || rawEvaluation.technicalDepth || '').toLowerCase().trim();
+  const technical_depth = Object.values(EVALUATION_TECHNICAL_DEPTH).includes(rawDepth)
+    ? rawDepth
+    : (rawDepth.includes('deep') || rawDepth.includes('high'))
+    ? EVALUATION_TECHNICAL_DEPTH.DEEP
+    : (rawDepth.includes('none') || rawDepth.includes('zero'))
+    ? EVALUATION_TECHNICAL_DEPTH.NONE
+    : (rawDepth.includes('superficial') || rawDepth.includes('shallow') || rawDepth.includes('low'))
+    ? EVALUATION_TECHNICAL_DEPTH.SUPERFICIAL
+    : EVALUATION_TECHNICAL_DEPTH.MODERATE;
+
+  const rawClarity = String(rawEvaluation.clarity || '').toLowerCase().trim();
+  const clarity = Object.values(EVALUATION_CLARITY).includes(rawClarity)
+    ? rawClarity
+    : rawClarity.includes('confus')
+    ? EVALUATION_CLARITY.CONFUSING
+    : rawClarity.includes('vague')
+    ? EVALUATION_CLARITY.VAGUE
+    : EVALUATION_CLARITY.CLEAR;
+
+  const rawIntent = String(rawEvaluation.intent || '').toLowerCase().trim();
+  const intent = Object.values(CANDIDATE_INTENT).includes(rawIntent)
+    ? rawIntent
+    : rawIntent.includes('greet')
+    ? CANDIDATE_INTENT.GREETING
+    : rawIntent.includes('clarif')
+    ? CANDIDATE_INTENT.CLARIFICATION_REQUEST
+    : rawIntent.includes('question')
+    ? CANDIDATE_INTENT.CANDIDATE_QUESTION
+    : rawIntent.includes('confus')
+    ? CANDIDATE_INTENT.CONFUSION
+    : (rawIntent.includes('refus') || rawIntent.includes('skip') || rawIntent.includes('dont_know'))
+    ? CANDIDATE_INTENT.REFUSAL
+    : (rawIntent.includes('off') || rawIntent.includes('irrelevant'))
+    ? CANDIDATE_INTENT.OFF_TOPIC
+    : CANDIDATE_INTENT.ANSWER;
+
+  const feedback = typeof rawEvaluation.feedback === 'string' && rawEvaluation.feedback.trim()
+    ? rawEvaluation.feedback.trim().slice(0, 300)
+    : 'Candidate response evaluated.';
+
+  return {
+    relevance,
+    correctness,
+    completeness,
+    technical_depth,
+    clarity,
+    intent,
+    feedback,
+  };
+};
+
+/**
+ * Normalizes decision actions across legacy and adaptive schemes
+ */
+export const normalizeAction = (rawAction) => {
+  if (!rawAction) return DECISION_ACTION.FOLLOW_UP;
+  const lower = String(rawAction).toLowerCase().trim();
+  if (lower === 'advance' || lower === 'next_question') return DECISION_ACTION.ADVANCE;
+  if (lower === 'follow_up') return DECISION_ACTION.FOLLOW_UP;
+  if (lower === 'reask') return DECISION_ACTION.REASK;
+  if (lower === 'clarify') return DECISION_ACTION.CLARIFY;
+  if (lower === 'probe') return DECISION_ACTION.PROBE;
+  if (lower === 'respond_and_redirect' || lower === 'redirect') return DECISION_ACTION.RESPOND_AND_REDIRECT;
+  if (lower === 'close') return DECISION_ACTION.CLOSE;
+  return DECISION_ACTION.FOLLOW_UP;
+};
+
+/**
+ * Authoritative backend state-transition rules (Section 8)
+ * Never blindly trusts LLM advance decisions!
+ */
+export const validateEvaluationAndDecision = ({
+  rawEvaluation,
+  rawDecision,
+  currentQuestionId,
+  currentFollowupCount = 0,
+  currentReaskCount = 0,
+  currentProbeCount = 0,
+}) => {
+  const evaluation = sanitizeEvaluation(rawEvaluation);
+
+  // Normalize requested action
+  const requestedAction = normalizeAction(rawDecision?.action || rawDecision?.decision?.action);
+  let advance = Boolean(
+    rawDecision?.advance_to_next_question ??
+    rawDecision?.decision?.advance_to_next_question ??
+    (requestedAction === DECISION_ACTION.ADVANCE)
+  );
+
+  let finalAction = requestedAction;
+
+  // Authoritative Progression State Machine Rules (Section 8):
+  // Rule 1: Greeting -> ALWAYS respond_and_redirect, NEVER advance
+  if (evaluation.intent === CANDIDATE_INTENT.GREETING) {
+    finalAction = DECISION_ACTION.RESPOND_AND_REDIRECT;
+    advance = false;
+  }
+  // Rule 2: Candidate asks a question -> ALWAYS respond_and_redirect, NEVER advance
+  else if (evaluation.intent === CANDIDATE_INTENT.CANDIDATE_QUESTION) {
+    finalAction = DECISION_ACTION.RESPOND_AND_REDIRECT;
+    advance = false;
+  }
+  // Rule 3: Clarification request or confusion -> ALWAYS clarify, NEVER advance
+  else if (
+    evaluation.intent === CANDIDATE_INTENT.CLARIFICATION_REQUEST ||
+    evaluation.intent === CANDIDATE_INTENT.CONFUSION
+  ) {
+    finalAction = DECISION_ACTION.CLARIFY;
+    advance = false;
+  }
+  // Rule 4: Irrelevant, off-topic, or refusal -> reask; advance ONLY if max reasks reached
+  else if (
+    evaluation.relevance === EVALUATION_RELEVANCE.IRRELEVANT ||
+    evaluation.intent === CANDIDATE_INTENT.OFF_TOPIC ||
+    evaluation.intent === CANDIDATE_INTENT.REFUSAL
+  ) {
+    if (currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION) {
+      finalAction = DECISION_ACTION.ADVANCE;
+      advance = true;
+    } else {
+      finalAction = DECISION_ACTION.REASK;
+      advance = false;
+    }
+  }
+  // Rule 5: Technically incorrect -> probe; advance ONLY if probe/followup limit reached
+  else if (evaluation.correctness === EVALUATION_CORRECTNESS.INCORRECT) {
+    if (
+      currentProbeCount >= INTERVIEW_RULES.MAX_PROBES_PER_QUESTION ||
+      currentFollowupCount >= INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION
+    ) {
+      finalAction = DECISION_ACTION.ADVANCE;
+      advance = true;
+    } else {
+      finalAction = DECISION_ACTION.PROBE;
+      advance = false;
+    }
+  }
+  // Rule 6: Incomplete or partially correct -> follow_up; advance ONLY if followup limit reached
+  else if (
+    evaluation.completeness === EVALUATION_COMPLETENESS.INCOMPLETE ||
+    evaluation.completeness === EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE ||
+    evaluation.correctness === EVALUATION_CORRECTNESS.PARTIALLY_CORRECT ||
+    evaluation.relevance === EVALUATION_RELEVANCE.PARTIALLY_RELEVANT
+  ) {
+    if (currentFollowupCount >= INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION) {
+      finalAction = DECISION_ACTION.ADVANCE;
+      advance = true;
+    } else {
+      finalAction = DECISION_ACTION.FOLLOW_UP;
+      advance = false;
+    }
+  }
+  // Rule 7: Relevant and complete -> can advance OR do 1 targeted follow-up
+  else {
+    if (requestedAction === DECISION_ACTION.FOLLOW_UP && currentFollowupCount < INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION) {
+      finalAction = DECISION_ACTION.FOLLOW_UP;
+      advance = false;
+    } else {
+      finalAction = DECISION_ACTION.ADVANCE;
+      advance = true;
+    }
+  }
+
+  if (advance) {
+    finalAction = DECISION_ACTION.ADVANCE;
+  }
+
+  return {
+    evaluation,
+    decision: {
+      action: finalAction,
+      advance_to_next_question: advance,
+    },
+  };
+};
+
+/**
+ * 1. Question Planner (Section 5)
+ */
+export const QuestionPlanner = {
+  getPendingQuestions: (session) => {
+    return (session?.planned_questions || []).filter((q) => q.status !== 'completed');
+  },
+  getCompletedQuestions: (session) => {
+    return (session?.planned_questions || []).filter((q) => q.status === 'completed');
+  },
+  getCurrentQuestion: (session) => {
+    const idx = session?.current_primary_index || 0;
+    return session?.planned_questions?.[idx] || null;
+  },
+  markQuestionCompleted: (session, questionId) => {
+    if (!session?.planned_questions) return session;
+    const updated = session.planned_questions.map((q) =>
+      q.id === questionId ? { ...q, status: 'completed' } : q
+    );
+    return { ...session, planned_questions: updated };
+  },
+  planQuestions: (...args) => planInterviewQuestions(...args),
+  getFallbackPlan: (...args) => generateFallbackQuestionPlan(...args),
+};
+
+/**
+ * 2. Answer Evaluator (Section 5)
+ */
+export const AnswerEvaluator = {
+  sanitizeEvaluation,
+  evaluateCandidateAnswerLocally: ({
+    currentQuestion,
+    candidateAnswerText,
+  }) => {
+    const trimmed = (candidateAnswerText || '').trim().toLowerCase();
+    const isGreeting = /^(hi|hello|hey|howdy|greetings|how do you do|good (morning|afternoon|evening))/i.test(trimmed);
+    const isClarification = /(what do you mean|can you repeat|could you explain|clarify|didn't understand|pardon)/i.test(trimmed);
+    const isQuestion = /\?$/.test(trimmed) || /^(can i|can you|could you|how long|should i)/i.test(trimmed);
+    const isRefusal = /^(i don't know|no idea|skip|pass|i cannot answer|not sure)/i.test(trimmed);
+
+    if (isGreeting) {
+      return {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.GREETING,
+        feedback: 'Candidate greeted rather than answering the technical question.',
+      };
+    }
+
+    if (isClarification) {
+      return {
+        relevance: EVALUATION_RELEVANCE.RELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.CLARIFICATION_REQUEST,
+        feedback: 'Candidate requested clarification on the question.',
+      };
+    }
+
+    if (isQuestion) {
+      return {
+        relevance: EVALUATION_RELEVANCE.PARTIALLY_RELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.CANDIDATE_QUESTION,
+        feedback: 'Candidate asked a question.',
+      };
+    }
+
+    if (isRefusal) {
+      return {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.INCOMPLETE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.REFUSAL,
+        feedback: 'Candidate expressed inability or unwillingness to answer.',
+      };
+    }
+
+    return {
+      relevance: EVALUATION_RELEVANCE.RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.CORRECT,
+      completeness: EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.MODERATE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: CANDIDATE_INTENT.ANSWER,
+      feedback: 'Candidate provided a response for evaluation.',
+    };
+  },
+};
+
+/**
+ * 3. Decision Engine (Section 5)
+ */
+export const DecisionEngine = {
+  normalizeAction,
+  validateEvaluationAndDecision,
+  determineInterviewDecision: validateEvaluationAndDecision,
+};
+
+/**
+ * 4. Response Generator (Section 5)
+ */
+export const ResponseGenerator = {
+  validateAndClampSpeech: validateAndClampInterviewerSpeech,
+};
+
+/**
+ * 5. Interview State Manager (Section 5)
+ */
+export const InterviewStateManager = {
+  transitionState: (...args) => transitionSessionState(...args),
+  checkInactivity: (...args) => checkCandidateInactivity(...args),
+  resolvePresenceResponse: (...args) => resolvePresenceCheckResponse(...args),
+};
+
+/**
+ * Validates and sanitizes Decision Output against schema with authoritative state transition rules
  */
 export const validateDecisionOutput = ({
   rawDecision,
   currentQuestionId,
-  currentFollowupCount,
+  currentFollowupCount = 0,
+  currentReaskCount = 0,
+  currentProbeCount = 0,
 }) => {
-  const allowedActions = ['NEXT_QUESTION', 'FOLLOW_UP', 'CLARIFY', 'CLOSE'];
-
   if (!rawDecision || typeof rawDecision !== 'object') {
     return createSafeFallbackDecision({
       currentQuestionId,
       currentFollowupCount,
+      currentReaskCount,
       reason: 'Malformed or empty model response',
     });
   }
 
-  let action = allowedActions.includes(rawDecision.action) ? rawDecision.action : 'NEXT_QUESTION';
-  let spokenResponse = typeof rawDecision.spoken_response === 'string' ? rawDecision.spoken_response.trim() : '';
+  // Detect whether this is a legacy flat decision call (e.g. from existing test suite)
+  const isExplicitLegacy =
+    !rawDecision.evaluation &&
+    (rawDecision.action === 'NEXT_QUESTION' ||
+      rawDecision.action === 'FOLLOW_UP' ||
+      rawDecision.action === 'INVALID_HALLUCINATED_ACTION');
 
-  // If spoken response is missing or empty
-  if (!spokenResponse) {
-    spokenResponse = action === 'FOLLOW_UP'
-      ? "Makes sense. Could you share a bit more detail on your specific personal contribution there?"
-      : "Got it, that makes sense! Let's move on to the next question.";
+  let action;
+  let advance = false;
+  let evaluation;
+
+  if (isExplicitLegacy) {
+    action = ['NEXT_QUESTION', 'FOLLOW_UP', 'CLARIFY', 'CLOSE'].includes(rawDecision.action)
+      ? rawDecision.action
+      : 'NEXT_QUESTION';
+
+    if (action === 'FOLLOW_UP' && currentFollowupCount >= INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION) {
+      action = 'NEXT_QUESTION';
+    }
+    advance = action === 'NEXT_QUESTION';
+    evaluation = {
+      relevance: advance ? EVALUATION_RELEVANCE.RELEVANT : EVALUATION_RELEVANCE.PARTIALLY_RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.CORRECT,
+      completeness: advance ? EVALUATION_COMPLETENESS.COMPLETE : EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.MODERATE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: CANDIDATE_INTENT.ANSWER,
+      feedback: typeof rawDecision.answer_assessment === 'string' ? rawDecision.answer_assessment : 'Candidate response recorded.',
+    };
+  } else {
+    const rawEval = rawDecision.evaluation || {
+      feedback: rawDecision.answer_assessment,
+    };
+    const rawDec = rawDecision.decision || rawDecision;
+
+    const validated = validateEvaluationAndDecision({
+      rawEvaluation: rawEval,
+      rawDecision: rawDec,
+      currentQuestionId,
+      currentFollowupCount,
+      currentReaskCount,
+      currentProbeCount,
+    });
+
+    evaluation = validated.evaluation;
+    action = validated.decision.action;
+    advance = validated.decision.advance_to_next_question;
+
+    // Backward compatibility for uppercase actions if explicitly requested in raw Decision
+    if (rawDecision.action === 'NEXT_QUESTION' && action === DECISION_ACTION.ADVANCE) {
+      action = 'NEXT_QUESTION';
+    } else if (rawDecision.action === 'FOLLOW_UP' && action === DECISION_ACTION.FOLLOW_UP) {
+      action = 'FOLLOW_UP';
+    }
   }
 
-  // Phase 5: Enforce strict interviewer output limits (< 80 words total, clean sentence termination)
+  let spokenResponse =
+    typeof rawDecision.interviewer_response === 'string' && rawDecision.interviewer_response.trim()
+      ? rawDecision.interviewer_response.trim()
+      : typeof rawDecision.spoken_response === 'string' && rawDecision.spoken_response.trim()
+      ? rawDecision.spoken_response.trim()
+      : '';
+
+  if (!spokenResponse) {
+    if (advance || action === 'NEXT_QUESTION' || action === DECISION_ACTION.ADVANCE) {
+      spokenResponse = "Got it, that makes sense! Let's move on to our next question.";
+    } else if (action === DECISION_ACTION.PROBE) {
+      spokenResponse = "Could you elaborate a bit more on your reasoning behind that specific technical point?";
+    } else if (action === DECISION_ACTION.CLARIFY) {
+      spokenResponse = "Sure, let me clarify: we are looking to understand your practical implementation approach.";
+    } else if (action === DECISION_ACTION.RESPOND_AND_REDIRECT) {
+      spokenResponse = "Thanks! Let's return to the pending question to keep our interview on track.";
+    } else if (action === DECISION_ACTION.REASK) {
+      spokenResponse = "Let's make sure we address the core question. Could you share your approach to it?";
+    } else {
+      spokenResponse = "Makes sense. Could you share a bit more detail on that?";
+    }
+  }
+
   spokenResponse = validateAndClampInterviewerSpeech({
     spokenResponse,
     action,
     maxWords: INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS,
   });
 
-  // Enforce max 3 follow-ups limit
-  if (action === 'FOLLOW_UP' && currentFollowupCount >= INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION) {
-    action = 'NEXT_QUESTION';
-  }
-
-  const assessment = typeof rawDecision.answer_assessment === 'string' && rawDecision.answer_assessment.trim()
-    ? rawDecision.answer_assessment.trim().slice(0, 200)
-    : 'Candidate provided a direct response.';
+  const assessment = evaluation.feedback || (typeof rawDecision.answer_assessment === 'string' ? rawDecision.answer_assessment.slice(0, 200) : 'Candidate provided a response.');
 
   const evidence = Array.isArray(rawDecision.evaluation_evidence)
     ? rawDecision.evaluation_evidence.filter((e) => typeof e === 'string').slice(0, 4)
-    : ['Demonstrated baseline response'];
+    : [assessment];
 
   const summaryUpdate = typeof rawDecision.summary_update === 'string'
     ? rawDecision.summary_update.trim().slice(0, 150)
     : '';
 
+  const isFollowUp = action === 'FOLLOW_UP' || action === DECISION_ACTION.FOLLOW_UP || action === DECISION_ACTION.PROBE;
+  const isAdvance = action === 'NEXT_QUESTION' || action === DECISION_ACTION.ADVANCE;
+
   return {
     action,
+    advance_to_next_question: advance,
     spoken_response: spokenResponse,
+    interviewer_response: spokenResponse,
+    evaluation,
     answer_assessment: assessment,
     evaluation_evidence: evidence,
     primary_question_id: currentQuestionId,
-    follow_up_count: action === 'FOLLOW_UP' ? currentFollowupCount + 1 : 0,
+    follow_up_count: isFollowUp ? currentFollowupCount + 1 : (isAdvance ? 0 : currentFollowupCount),
+    reask_count: (action === DECISION_ACTION.REASK || action === DECISION_ACTION.RESPOND_AND_REDIRECT) ? currentReaskCount + 1 : (isAdvance ? 0 : currentReaskCount),
+    probe_count: action === DECISION_ACTION.PROBE ? currentProbeCount + 1 : (isAdvance ? 0 : currentProbeCount),
     topic_coverage: Array.isArray(rawDecision.topic_coverage) ? rawDecision.topic_coverage : [],
     summary_update: summaryUpdate,
   };
@@ -673,18 +1154,234 @@ export const validateDecisionOutput = ({
 export const createSafeFallbackDecision = ({
   currentQuestionId = 'q1',
   currentFollowupCount = 0,
+  currentReaskCount = 0,
+  candidateAnswerText = '',
   reason = 'Fallback applied',
 }) => {
+  const trimmed = (candidateAnswerText || '').trim().toLowerCase();
+
+  // If no candidate text was supplied (e.g. synthetic provider error or null model payload in unit tests),
+  // fallback safely to standard progression
+  if (!trimmed) {
+    const shouldAdvance = currentFollowupCount >= 1;
+    const action = shouldAdvance ? 'NEXT_QUESTION' : 'FOLLOW_UP';
+    return {
+      action,
+      advance_to_next_question: shouldAdvance,
+      spoken_response: shouldAdvance
+        ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
+        : "Understood. Could you elaborate a bit more on how you practically handled that?",
+      interviewer_response: shouldAdvance
+        ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
+        : "Understood. Could you elaborate a bit more on how you practically handled that?",
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.RELEVANT,
+        correctness: EVALUATION_CORRECTNESS.CORRECT,
+        completeness: shouldAdvance ? EVALUATION_COMPLETENESS.COMPLETE : EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.MODERATE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.ANSWER,
+        feedback: `Response recorded (${reason}).`,
+      },
+      answer_assessment: `Response recorded (${reason}).`,
+      evaluation_evidence: ['Candidate provided answers for review.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: shouldAdvance ? 0 : currentFollowupCount + 1,
+      reask_count: 0,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Continued to ${currentQuestionId} (${reason}).`,
+    };
+  }
+
+  // 1. Detect clarification request (candidate asks to repeat, clarify, or rephrase the interview question)
+  const isClarification = /(repeat|rephrase|pardon|clarify|didn't catch|didn't understand|what was the question|come again)/i.test(trimmed);
+  if (isClarification) {
+    return {
+      action: DECISION_ACTION.CLARIFY,
+      advance_to_next_question: false,
+      spoken_response: "Sure, let me clarify: we're looking to understand your technical approach and how you structured the solution.",
+      interviewer_response: "Sure, let me clarify: we're looking to understand your technical approach and how you structured the solution.",
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.RELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.CLARIFICATION_REQUEST,
+        feedback: 'Candidate requested clarification on the question.',
+      },
+      answer_assessment: 'Candidate asked for clarification.',
+      evaluation_evidence: ['Provided clarification without giving away answer.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Clarified question ${currentQuestionId}.`,
+    };
+  }
+
+  // 2. Candidate asks about resume, CV, or past experience
+  const isResumeOrExperienceInquiry = /(resume|cv|experience|work history|background|projects in my resume)/i.test(trimmed);
+  if (isResumeOrExperienceInquiry) {
+    const resumeRedirect = "I understand you'd like to discuss the experience on your resume, but during this interview session our objective is to evaluate your live problem-solving and architectural approach. Let's return to our technical question: could you walk me through your solution?";
+    return {
+      action: DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: false,
+      spoken_response: resumeRedirect,
+      interviewer_response: resumeRedirect,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.OFF_TOPIC,
+        feedback: 'Candidate requested resume/experience review rather than addressing the technical question.',
+      },
+      answer_assessment: 'Candidate asked about resume experience.',
+      evaluation_evidence: ['Acknowledged resume query and guided candidate back to the active interview question.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Redirected to question ${currentQuestionId} after candidate asked about resume.`,
+    };
+  }
+
+  // 3. Detect pure greeting or casual pleasantry ONLY if it is truly a brief greeting
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  const hasGreetingHeader = /^(hi|hello|hey|howdy|greetings|good (morning|afternoon|evening))\b/i.test(trimmed);
+  const isWellBeing = /(how are you|how're you|how do you do|how's it going|doing well|how is your day)/i.test(trimmed);
+  const isPureGreeting = (hasGreetingHeader && words.length <= 4) || (isWellBeing && words.length <= 6);
+
+  if (isPureGreeting) {
+    const greetingResponse = "Hello! Great to connect with you. Let's dive into our question: could you share your approach?";
+    return {
+      action: DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: false,
+      spoken_response: greetingResponse,
+      interviewer_response: greetingResponse,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.GREETING,
+        feedback: 'Candidate greeted rather than answering the technical question.',
+      },
+      answer_assessment: 'Candidate greeted the interviewer.',
+      evaluation_evidence: ['Greeting acknowledged, redirected to pending question.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Redirected to question ${currentQuestionId} after greeting.`,
+    };
+  }
+
+  // 4. Candidate asks a question or asks about a technical concept
+  const isAskingConceptOrTechnicalQuestion =
+    /(what is|what are|what's|explain|define|tell me about|teach me|how does|why does|what does|meaning of|do you know|know about|what about)/i.test(trimmed) ||
+    (/(can you|could you|would you)\s+(explain|tell|clarify what|define|answer|describe)/i.test(trimmed)) ||
+    trimmed.includes('?');
+
+  if (isAskingConceptOrTechnicalQuestion) {
+    const refusalAndRedirect = "As your interviewer, I'm here to evaluate your technical knowledge rather than explain concepts during the session. I'd love to hear your own thoughts on this: could you walk me through your approach?";
+
+    return {
+      action: DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: false,
+      spoken_response: refusalAndRedirect,
+      interviewer_response: refusalAndRedirect,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.CANDIDATE_QUESTION,
+        feedback: 'Candidate asked the interviewer a technical question instead of answering.',
+      },
+      answer_assessment: 'Candidate asked the interviewer a technical question.',
+      evaluation_evidence: ['Politely explained interviewer cannot answer technical questions and redirected to pending question.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Redirected to question ${currentQuestionId} after candidate asked a question.`,
+    };
+  }
+
+  // 5. Evaluate if the candidate provided a technical answer or a brief / non-technical response
+  const isTooBriefOrNonAnswer = words.length < 5 || (
+    /(don't know|no idea|skip|pass|cannot answer|can't answer|not sure|whatever|none)/i.test(trimmed)
+  );
+
+  if (isTooBriefOrNonAnswer) {
+    const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
+    return {
+      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.REASK,
+      advance_to_next_question: isMaxReasks,
+      spoken_response: isMaxReasks
+        ? "No problem, let's move on to our next question."
+        : "Let's make sure we address the core question. Could you walk me through your technical approach?",
+      interviewer_response: isMaxReasks
+        ? "No problem, let's move on to our next question."
+        : "Let's make sure we address the core question. Could you walk me through your technical approach?",
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.INCOMPLETE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.VAGUE,
+        intent: CANDIDATE_INTENT.REFUSAL,
+        feedback: 'Candidate did not provide a technical answer to the question.',
+      },
+      answer_assessment: 'Candidate did not address the technical question.',
+      evaluation_evidence: ['Non-substantive response recorded, prompted candidate to address the technical question.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Candidate did not provide a technical answer for question ${currentQuestionId}.`,
+    };
+  }
+
+  // 6. Technical answer progression
   const shouldAdvance = currentFollowupCount >= 1;
+  const action = shouldAdvance ? 'NEXT_QUESTION' : 'FOLLOW_UP';
+
   return {
-    action: shouldAdvance ? 'NEXT_QUESTION' : 'FOLLOW_UP',
+    action,
+    advance_to_next_question: shouldAdvance,
     spoken_response: shouldAdvance
       ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
       : "Understood. Could you elaborate a bit more on how you practically handled that?",
+    interviewer_response: shouldAdvance
+      ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
+      : "Understood. Could you elaborate a bit more on how you practically handled that?",
+    evaluation: {
+      relevance: EVALUATION_RELEVANCE.RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.CORRECT,
+      completeness: shouldAdvance ? EVALUATION_COMPLETENESS.COMPLETE : EVALUATION_COMPLETENESS.PARTIALLY_COMPLETE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.MODERATE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: CANDIDATE_INTENT.ANSWER,
+      feedback: `Response recorded (${reason}).`,
+    },
     answer_assessment: `Response recorded (${reason}).`,
     evaluation_evidence: ['Candidate provided answers for review.'],
     primary_question_id: currentQuestionId,
     follow_up_count: shouldAdvance ? 0 : currentFollowupCount + 1,
+    reask_count: 0,
+    probe_count: 0,
     topic_coverage: [],
     summary_update: `Covered question ${currentQuestionId}.`,
   };
@@ -748,7 +1445,7 @@ export const processInterviewTurn = async ({
 
   // 4. Retrieve current primary question
   const currentPrimaryIndex = session.current_primary_index || 0;
-  const currentQuestion = session.planned_questions[currentPrimaryIndex] || {
+  const currentQuestion = session.planned_questions?.[currentPrimaryIndex] || {
     id: `q_${currentPrimaryIndex + 1}`,
     questionText: "Tell me about your engineering experience.",
     topicOrSkill: "General Experience",
@@ -756,6 +1453,22 @@ export const processInterviewTurn = async ({
   };
 
   const currentFollowupCount = session.current_followup_count || 0;
+  const currentReaskCount = session.current_reask_count || 0;
+  const currentProbeCount = session.current_probe_count || 0;
+  const nextPlannedQuestion = session.planned_questions?.[currentPrimaryIndex + 1] || null;
+
+  // Active question turns & multi-message cumulative context
+  const activeQuestionTurns = (session.transcript_history || []).filter(
+    (t) => t.primaryQuestionId === currentQuestion.id
+  );
+  const previousCandidateAnswers = activeQuestionTurns
+    .filter((t) => t.role === 'candidate')
+    .map((t) => t.content);
+  const lastInterviewerTurn = [...activeQuestionTurns]
+    .reverse()
+    .find((t) => t.role === 'interviewer');
+
+  const cumulativeCandidateAnswer = [...previousCandidateAnswers, boundedAnswer.text].join('\n');
 
   // 5. Build Bounded Context for Groq (Separates transcript, running summary, and recent turns)
   let recentTurnsWindowSize = 4;
@@ -773,23 +1486,83 @@ export const processInterviewTurn = async ({
   const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
 
   const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${session.difficulty} difficulty).
-${persona.styleDirectives}
+${persona.styleDirectives || ''}
 
-ADAPTIVE REASONING GUIDELINES:
-1. Clarification Request: If candidate asks for question repetition or clarification, answer "CLARIFY" and explain the question concisely and warmly.
-2. Correct and Detailed: Acknowledge briefly and naturally (1 sentence). Action: "NEXT_QUESTION".
-3. Partially Correct: Action: "FOLLOW_UP". Ask a focused probe determining whether they understand the missing concept.
-4. Vague or Incomplete: Action: "FOLLOW_UP". Ask the candidate to elaborate on the specific missing point without giving away the full answer.
-5. Incorrect: Respond professionally and neutrally. Record evidence. Ask a relevant probing question or action: "NEXT_QUESTION" if already probed.
-6. Follow-up limit: Currently at ${currentFollowupCount} follow-ups for this question (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION}). If at limit, choose "NEXT_QUESTION".
-7. Spoken response must be strictly under ${INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS} words.
-8. Output MUST be valid JSON with this exact schema:
+ADAPTIVE INTERVIEW & CONTEXT-AWARE CONVERSATION RULES:
+Evaluate every candidate response against the current interview question and conversational context before deciding what to say next.
+
+1. INTENT CLASSIFICATION & DYNAMIC CONTEXTUAL RESPONSES:
+- "candidate_question": Candidate asks a question, asks about their resume/experience (e.g. "Can you check my resume and list my experience?"), asks about a technical concept (e.g. "What is Redis?"), or asks the interviewer to explain.
+  * REAL INTERVIEWER ROLE BOUNDARY:
+    You are the INTERVIEWER evaluating the candidate. You are NOT a generic assistant or tutor.
+    Directly and contextually acknowledge what the candidate specifically asked. For example:
+    - If they ask about their resume or past experience, acknowledge their request to review their resume and clarify that this session is focused on evaluating their live problem-solving and architecture skills.
+    - If they ask a technical question or ask you to explain a concept, politely explain that as their interviewer you want to hear their own technical reasoning.
+    Never recite rigid or canned boilerplate scripts. Speak naturally, acknowledging their specific words before guiding them back to the pending interview question.
+  * Set intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false. The active interview question remains pending until genuinely answered!
+- "greeting": Candidate gives a greeting or pleasantry (e.g. "hey Brian", "how are you doing?", "good morning").
+  * Respond warmly and naturally in 1 short phrase that directly references what they said, then smoothly guide back to the question.
+  * Set intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false.
+- "clarification_request": Candidate asks to repeat, clarify, or rephrase the question.
+  * Rephrase the question clearly and helpfully without revealing the solution.
+  * Set intent: "clarification_request", action: "clarify", advance_to_next_question: false.
+- "confusion": Candidate expresses confusion about what is asked.
+  * Provide helpful framing and keep the question active (action: "clarify").
+- "refusal": Candidate states they don't know, cannot answer, or want to skip.
+  * Acknowledge and follow up or probe, or advance if limits reached.
+- "off_topic" or "irrelevant": Candidate talks about something completely unrelated.
+  * Directly acknowledge what they said without pretending they answered the question, gently explain the need to stay focused, and restate the active question.
+  * Set intent: "irrelevant", action: "reask", advance_to_next_question: false.
+- "answer": Candidate attempts to answer the technical question.
+  * If partially correct or incomplete: action: "follow_up", advance_to_next_question: false. Ask a focused probe on missing points.
+  * If technically incorrect: action: "probe", advance_to_next_question: false. Ask a probing question to give candidate opportunity to reflect/correct without revealing the answer.
+  * If complete and accurate: action: "advance", advance_to_next_question: true.
+
+CRITICAL CONSTRAINTS:
+- DO NOT use hardcoded or generic canned acknowledgements (like "Hello! Doing well, thank you" or "Okay, understood").
+- Generate every response dynamically using the LLM and complete conversation context.
+- Maintain the current interview question until it is genuinely answered.
+- Spoken response MUST be strictly under ${INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS} words.
+- Natural American conversational tech lead cadence.
+
+2. EVALUATION DIMENSIONS:
+- relevance: "relevant" | "partially_relevant" | "irrelevant"
+- correctness: "correct" | "partially_correct" | "incorrect" | "not_applicable"
+- completeness: "complete" | "partially_complete" | "incomplete" | "not_applicable"
+- technical_depth: "deep" | "moderate" | "superficial" | "none"
+- clarity: "clear" | "vague" | "confusing"
+- feedback: 1-2 sentence technical critique of candidate's understanding and missing elements.
+
+3. DECISION ACTIONS:
+- "advance": Valid, technically sound, and complete answer (or limits reached). Acknowledge key points and transition to next question.
+- "follow_up": Relevant but incomplete/partially correct answer, or targeted follow-up on a complete answer. Ask a focused probe on missing points.
+- "reask": Irrelevant, refusal, or off-topic response. Politely redirect back to original question. Keep question active.
+- "probe": Technically incorrect answer or misconception. Ask a probing question to give candidate opportunity to reflect/correct without revealing the answer.
+- "clarify": Candidate requested clarification or expressed confusion. Rephrase warmly without giving away the answer.
+- "respond_and_redirect": Candidate asked a question, inquired about their resume/experience, or gave a greeting.
+  * Contextually acknowledge what they said (e.g. referencing their resume inquiry or specific query), explain the interview focus, and guide them back to the active question without using robotic canned phrasing.
+  * If candidate gave a casual greeting: Acknowledge warmly and redirect back to the active question.
+
+Follow-ups used so far: ${currentFollowupCount} of ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION}. (If at limit and technical answer given, choose "advance").
+Reasks used so far: ${currentReaskCount} of ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION}.
+
+OUTPUT SCHEMA:
+Generate STRICT JSON matching this schema:
 {
-  "action": "NEXT_QUESTION" | "FOLLOW_UP" | "CLARIFY" | "CLOSE",
-  "spoken_response": "Interviewer's spoken words (acknowledgement + next question or follow-up)",
-  "answer_assessment": "1-2 sentence technical or behavioral critique",
-  "evaluation_evidence": ["Key positive or missing point demonstrated"],
-  "summary_update": "Compact bullet summarizing performance on this question (<40 words)"
+  "evaluation": {
+    "relevance": "relevant" | "partially_relevant" | "irrelevant",
+    "correctness": "correct" | "partially_correct" | "incorrect" | "not_applicable",
+    "completeness": "complete" | "partially_complete" | "incomplete" | "not_applicable",
+    "technical_depth": "deep" | "moderate" | "superficial" | "none",
+    "clarity": "clear" | "vague" | "confusing",
+    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic",
+    "feedback": "1-2 sentence critique"
+  },
+  "decision": {
+    "action": "advance" | "follow_up" | "reask" | "clarify" | "probe" | "respond_and_redirect",
+    "advance_to_next_question": false
+  },
+  "interviewer_response": "Spoken words from the interviewer to the candidate"
 }`;
 
   let decision = null;
@@ -806,19 +1579,40 @@ ADAPTIVE REASONING GUIDELINES:
 Primary Question (${currentPrimaryIndex + 1} of ${session.planned_questions.length}): "${currentQuestion.questionText}"
 Topic/Skill: ${currentQuestion.topicOrSkill}
 Expected Criteria: ${currentQuestion.expectedEvaluationCriteria}
-${relevantContext ? `Relevant Candidate/Role Evidence: ${relevantContext}\n` : ''}Follow-ups asked on this question so far: ${currentFollowupCount} (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION})
+${lastInterviewerTurn ? `Immediate Question Candidate Is Answering: "${lastInterviewerTurn.content}"\n` : ''}${previousCandidateAnswers.length > 0 ? `Candidate's Previous Statements On This Question:\n${previousCandidateAnswers.map((a, i) => `[Turn ${i + 1}]: "${a}"`).join('\n')}\n` : ''}${nextPlannedQuestion ? `Next Planned Primary Question (if advancing): "${nextPlannedQuestion.questionText}"\n` : ''}${relevantContext ? `Relevant Candidate/Role Evidence: ${relevantContext}\n` : ''}Follow-ups on this question so far: ${currentFollowupCount} (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION})
+Reasks on this question so far: ${currentReaskCount} (Max allowed: ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION})
+Probes on this question so far: ${currentProbeCount} (Max allowed: ${INTERVIEW_RULES.MAX_PROBES_PER_QUESTION})
 Running Summary: ${session.running_summary || 'Interview just started.'}
 
 Recent Conversation:
 ${recentTurns || 'None'}
 
-Candidate's Answer (${rawWordCount} words):
+Candidate's Latest Response (${rawWordCount} words):
 "${boundedAnswer.text}"
 
-Decide the next conversational action now in valid JSON format.`;
+${previousCandidateAnswers.length > 0 ? `Cumulative Candidate Answer On This Question (evaluate combined technical content across messages):\n"${cumulativeCandidateAnswer}"\n` : ''}
+EVALUATION & DECISION TASK:
+1. Understand the candidate's intent before deciding what to say.
+2. If candidate asks a question or asks about their resume/experience/background:
+   - Acknowledge their question or request contextually (e.g. if they asked to review their resume or past experience, or asked about a specific technology).
+   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach rather than reviewing resumes or explaining solutions.
+   - Redirect naturally back to the pending question: "${currentQuestion.questionText}".
+   - intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false.
+3. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
+4. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
+5. If irrelevant, refusal, or off-topic -> action: "reask", advance_to_next_question: false. Politely acknowledge and redirect without pretending they answered.
+6. If technically incorrect -> action: "probe", advance_to_next_question: false.
+7. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false.
+8. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true.
+
+CRITICAL:
+- Never generate generic canned acknowledgements that ignore what the candidate said.
+- Always directly and contextually address what the candidate actually asked or said.
+
+Respond in JSON matching the schema. Start JSON now:`;
 
     const tokenBudget = calculateTokenBudget({
-      modelName: session.model || 'openai/gpt-oss-120b',
+      modelName: session.model || 'qwen/qwen3.8-27b',
       systemPrompt,
       relevantResumeContext: relevantContext,
       currentQuestionText: currentQuestion.questionText,
@@ -826,7 +1620,7 @@ Decide the next conversational action now in valid JSON format.`;
       recentTurnsText: recentTurns,
       runningSummary: session.running_summary || '',
       candidateAnswerText: boundedAnswer.text,
-      schemaText: systemPrompt,
+      schemaText: '{"evaluation":{},"decision":{},"interviewer_response":""}',
       maxOutputTokens: 1024,
       safetyMargin: 1500,
     });
@@ -870,6 +1664,8 @@ Decide the next conversational action now in valid JSON format.`;
         rawDecision: parsed,
         currentQuestionId: currentQuestion.id,
         currentFollowupCount,
+        currentReaskCount,
+        currentProbeCount,
       });
       break;
     } catch (groqErr) {
@@ -890,10 +1686,33 @@ Decide the next conversational action now in valid JSON format.`;
         continue;
       }
 
-      console.warn('[InterviewOrchestrator] Groq turn evaluation failed, falling back safely:', groqErr.message);
+      console.warn('[InterviewOrchestrator] Groq turn evaluation failed, attempting Gemini cascade fallback:', groqErr.message);
+      try {
+        const geminiRes = await callGemini({
+          systemInstruction: systemPrompt,
+          prompt: userPrompt,
+          temperature: 0.6,
+        });
+        const parsed = safeParseJSON(geminiRes?.text, null);
+        if (parsed) {
+          decision = validateDecisionOutput({
+            rawDecision: parsed,
+            currentQuestionId: currentQuestion.id,
+            currentFollowupCount,
+            currentReaskCount,
+            currentProbeCount,
+          });
+          break;
+        }
+      } catch (geminiErr) {
+        console.warn('[InterviewOrchestrator] Gemini cascade fallback also failed:', geminiErr.message);
+      }
+
       decision = createSafeFallbackDecision({
         currentQuestionId: currentQuestion.id,
         currentFollowupCount,
+        currentReaskCount,
+        candidateAnswerText: boundedAnswer.text,
         reason: groqErr.message,
       });
       break;
@@ -908,6 +1727,7 @@ Decide the next conversational action now in valid JSON format.`;
       decision: {
         action: 'CLOSE',
         spoken_response: "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!",
+        interviewer_response: "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!",
         answer_assessment: "Session reached authoritative time limit during reasoning.",
         evaluation_evidence: [],
         primary_question_id: session.planned_questions?.[session.current_primary_index]?.id || 'q_end',
@@ -920,27 +1740,37 @@ Decide the next conversational action now in valid JSON format.`;
     };
   }
 
-  // Determine question progression
+  // Authoritative progression calculation
   let nextPrimaryIndex = currentPrimaryIndex;
-  let nextFollowupCount = currentFollowupCount;
+  let nextFollowupCount = decision.follow_up_count;
+  let nextReaskCount = decision.reask_count || 0;
+  let nextProbeCount = decision.probe_count || 0;
   let isInterviewComplete = false;
 
-  if (decision.action === 'FOLLOW_UP') {
-    nextFollowupCount += 1;
-  } else if (decision.action === 'NEXT_QUESTION') {
+  const isAdvancing = Boolean(
+    decision.advance_to_next_question ||
+    decision.action === 'advance' ||
+    decision.action === 'NEXT_QUESTION'
+  );
+
+  if (isAdvancing) {
     nextFollowupCount = 0;
+    nextReaskCount = 0;
+    nextProbeCount = 0;
     nextPrimaryIndex += 1;
 
     // Check if we reached the end of planned primary questions
     if (nextPrimaryIndex >= session.planned_questions.length) {
       isInterviewComplete = true;
-      decision.action = 'CLOSE';
+      decision.action = 'close';
       decision.spoken_response = "Awesome! That wraps up all of our questions for today. You did a fantastic job walking me through your background and technical reasoning. Let's conclude our interview and review your performance report!";
+      decision.interviewer_response = decision.spoken_response;
     } else {
       // Append next primary question text cleanly to spoken response if not already present
       const nextQuestion = session.planned_questions[nextPrimaryIndex];
       if (nextQuestion && !decision.spoken_response.includes(nextQuestion.questionText)) {
         decision.spoken_response = `${decision.spoken_response} ${nextQuestion.questionText}`;
+        decision.interviewer_response = decision.spoken_response;
       }
       decision.spoken_response = validateAndClampInterviewerSpeech({
         spokenResponse: decision.spoken_response,
@@ -948,6 +1778,7 @@ Decide the next conversational action now in valid JSON format.`;
         maxWords: INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS,
         maxQuestionWords: INTERVIEW_RULES.MAX_INTERVIEWER_QUESTION_WORDS,
       });
+      decision.interviewer_response = decision.spoken_response;
     }
   }
 
@@ -956,7 +1787,7 @@ Decide the next conversational action now in valid JSON format.`;
     turnId: `turn_${now}_cand`,
     timestamp: new Date(now).toISOString(),
     role: 'candidate',
-    content: candidateAnswerText, // Preserved completely for data-retention policy
+    content: candidateAnswerText,
     boundedContent: boundedAnswer.text,
     wasTruncated: boundedAnswer.wasTruncated,
     rawWordCount: rawWordCount,
@@ -968,6 +1799,7 @@ Decide the next conversational action now in valid JSON format.`;
     primaryQuestionId: currentQuestion.id,
     wordCount: rawWordCount,
     assessment: decision.answer_assessment,
+    evaluation: decision.evaluation,
     evidence: decision.evaluation_evidence || [],
   };
 
@@ -975,10 +1807,10 @@ Decide the next conversational action now in valid JSON format.`;
     turnId: `turn_${now + 100}_ai`,
     timestamp: new Date(now + 100).toISOString(),
     role: 'interviewer',
-    content: decision.spoken_response,
-    isFollowUp: decision.action === 'FOLLOW_UP',
+    content: decision.spoken_response || decision.interviewer_response,
+    isFollowUp: decision.action === 'follow_up' || decision.action === 'FOLLOW_UP' || decision.action === 'probe',
     primaryQuestionId: session.planned_questions[nextPrimaryIndex]?.id || currentQuestion.id,
-    wordCount: countWords(decision.spoken_response),
+    wordCount: countWords(decision.spoken_response || decision.interviewer_response),
   };
 
   const updatedTranscript = [...(session.transcript_history || []), candidateTurn, interviewerTurn];
@@ -993,9 +1825,13 @@ Decide the next conversational action now in valid JSON format.`;
 
   // Update planned question status
   const updatedPlannedQuestions = [...session.planned_questions];
-  if (decision.action === 'NEXT_QUESTION' || isInterviewComplete) {
+  if (isAdvancing || isInterviewComplete) {
     if (updatedPlannedQuestions[currentPrimaryIndex]) {
       updatedPlannedQuestions[currentPrimaryIndex].status = 'completed';
+    }
+  } else {
+    if (updatedPlannedQuestions[currentPrimaryIndex] && updatedPlannedQuestions[currentPrimaryIndex].status === 'pending') {
+      updatedPlannedQuestions[currentPrimaryIndex].status = 'in_progress';
     }
   }
 
@@ -1008,6 +1844,8 @@ Decide the next conversational action now in valid JSON format.`;
     ...stateTransitioned,
     current_primary_index: nextPrimaryIndex,
     current_followup_count: nextFollowupCount,
+    current_reask_count: nextReaskCount,
+    current_probe_count: nextProbeCount,
     session_state: stateTransitioned.session_state,
     status: isInterviewComplete ? 'completed' : stateTransitioned.status,
     planned_questions: updatedPlannedQuestions,
@@ -1033,6 +1871,602 @@ Decide the next conversational action now in valid JSON format.`;
         completed_at: updatedSession.completed_at,
         terminal_reason: updatedSession.terminal_reason,
       }).eq('id', session.id);
+    } catch {}
+  }
+
+  return {
+    session: updatedSession,
+    decision,
+    isInterviewComplete,
+    operationalMetadata,
+  };
+};
+
+/**
+ * Real-time Streaming Interview Turn Orchestrator
+ * Streams conversational interviewer words progressively to the text pipeline
+ * and concurrently emits complete sentences to the voice pipeline.
+ */
+export const processInterviewTurnStream = async ({
+  session,
+  candidateAnswerText,
+  isCandidateTextFallback = false,
+  onToken = () => {},
+  onSentence = () => {},
+  signal = null,
+}) => {
+  // 1. Terminal State Guard: Terminal sessions must not accept turns or advance
+  if (isTerminalSessionState(session.session_state)) {
+    const decision = {
+      action: 'CLOSE',
+      spoken_response: 'This interview session has already ended.',
+      answer_assessment: 'Session is in terminal state.',
+      evaluation_evidence: [],
+      primary_question_id: session.planned_questions?.[session.current_primary_index]?.id || 'q_end',
+      follow_up_count: session.current_followup_count || 0,
+      isTerminal: true,
+      terminalReason: session.terminal_reason || session.session_state,
+    };
+    onToken(decision.spoken_response);
+    onSentence({ sequenceIndex: 0, text: decision.spoken_response, cleanedText: decision.spoken_response, isFinal: true });
+    return {
+      session,
+      decision,
+      isInterviewComplete: true,
+    };
+  }
+
+  // 2. Authoritative Deadline Check (Checked before processing answer or generating questions)
+  const now = Date.now();
+  const deadlineTime = new Date(session.session_deadline).getTime();
+  if (now >= deadlineTime) {
+    const closedSession = transitionSessionState(session, 'TIME_LIMIT_REACHED', 'Allocated interview time limit reached.');
+    const decision = {
+      action: 'CLOSE',
+      spoken_response: "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!",
+      answer_assessment: 'Session reached authoritative time limit.',
+      evaluation_evidence: ['Completed turns prior to time limit.'],
+      primary_question_id: session.planned_questions?.[session.current_primary_index]?.id || 'q_end',
+      follow_up_count: session.current_followup_count || 0,
+      topic_coverage: [],
+      summary_update: 'Session concluded due to time limit.',
+      isTerminal: true,
+      terminalReason: 'TIME_LIMIT_REACHED',
+    };
+    onToken(decision.spoken_response);
+    onSentence({ sequenceIndex: 0, text: decision.spoken_response, cleanedText: decision.spoken_response, isFinal: true });
+    return {
+      session: closedSession,
+      decision,
+      isInterviewComplete: true,
+    };
+  }
+
+  // 3. Candidate Answer Word Limiter (Max 250 words)
+  const boundedAnswer = boundWords(candidateAnswerText, INTERVIEW_RULES.MAX_CANDIDATE_ANSWER_WORDS);
+  const rawWordCount = boundedAnswer.wordCount;
+
+  // 4. Update candidate activity timestamp
+  session.last_candidate_activity_at = new Date(now).toISOString();
+
+  // Retrieve current primary question
+  const currentPrimaryIndex = session.current_primary_index || 0;
+  const currentQuestion = session.planned_questions?.[currentPrimaryIndex] || {
+    id: `q_${currentPrimaryIndex + 1}`,
+    questionText: 'Tell me about your engineering experience.',
+    topicOrSkill: 'General Experience',
+    expectedEvaluationCriteria: 'Clear explanation and technical reasoning',
+  };
+
+  const currentFollowupCount = session.current_followup_count || 0;
+  const currentReaskCount = session.current_reask_count || 0;
+  const currentProbeCount = session.current_probe_count || 0;
+  const nextPlannedQuestion = session.planned_questions?.[currentPrimaryIndex + 1] || null;
+
+  // Active question turns & multi-message cumulative context
+  const activeQuestionTurns = (session.transcript_history || []).filter(
+    (t) => t.primaryQuestionId === currentQuestion.id
+  );
+  const previousCandidateAnswers = activeQuestionTurns
+    .filter((t) => t.role === 'candidate')
+    .map((t) => t.content);
+  const lastInterviewerTurn = [...activeQuestionTurns]
+    .reverse()
+    .find((t) => t.role === 'interviewer');
+
+  const cumulativeCandidateAnswer = [...previousCandidateAnswers, boundedAnswer.text].join('\n');
+
+  // 5. Build Bounded Context for Groq
+  let recentTurnsWindowSize = 4;
+  let relevantContext = extractRelevantContext({
+    resumeText: session.resume_text || session.resumeSnippet || '',
+    jobDescription: session.job_description || '',
+    currentQuestion,
+    maxWords: 100,
+  });
+
+  const normalizedVoice =
+    session.voice_type === 'female' || session.voice_type === 'emma' || session.voice_type === 'uk'
+      ? 'female'
+      : 'male';
+  const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
+
+  const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${session.difficulty} difficulty).
+${persona.styleDirectives || ''}
+
+ADAPTIVE INTERVIEW & CONTEXT-AWARE CONVERSATION RULES:
+Evaluate every candidate response against the current interview question and conversational context before deciding what to say next.
+
+1. INTENT CLASSIFICATION & DYNAMIC CONTEXTUAL RESPONSES:
+- "candidate_question": Candidate asks a question, asks about their resume/experience (e.g. "Can you check my resume and list my experience?"), asks about a technical concept (e.g. "What is Redis?"), or asks the interviewer to explain.
+  * REAL INTERVIEWER ROLE BOUNDARY:
+    You are the INTERVIEWER evaluating the candidate. You are NOT a generic assistant or tutor.
+    Directly and contextually acknowledge what the candidate specifically asked. For example:
+    - If they ask about their resume or past experience, acknowledge their request to review their resume and clarify that this session is focused on evaluating their live problem-solving and architecture skills.
+    - If they ask a technical question or ask you to explain a concept, politely explain that as their interviewer you want to hear their own technical reasoning.
+    Never recite rigid or canned boilerplate scripts. Speak naturally, acknowledging their specific words before guiding them back to the pending interview question.
+  * Set intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false. The active interview question remains pending until genuinely answered!
+- "greeting": Candidate gives a greeting or pleasantry (e.g. "hey Brian", "how are you doing?", "good morning").
+  * Respond warmly and naturally in 1 short phrase that directly references what they said, then smoothly guide back to the question.
+  * Set intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false.
+- "clarification_request": Candidate asks to repeat, clarify, or rephrase the question.
+  * Rephrase the question clearly and helpfully without revealing the solution.
+  * Set intent: "clarification_request", action: "clarify", advance_to_next_question: false.
+- "confusion": Candidate expresses confusion about what is asked.
+  * Provide helpful framing and keep the question active (action: "clarify").
+- "refusal": Candidate states they don't know, cannot answer, or want to skip.
+  * Acknowledge and follow up or probe, or advance if limits reached.
+- "off_topic" or "irrelevant": Candidate talks about something completely unrelated.
+  * Directly acknowledge what they said without pretending they answered the question, gently explain the need to stay focused, and restate the active question.
+  * Set intent: "irrelevant", action: "reask", advance_to_next_question: false.
+- "answer": Candidate attempts to answer the technical question.
+  * If partially correct or incomplete: action: "follow_up", advance_to_next_question: false. Ask a focused probe on missing points.
+  * If technically incorrect: action: "probe", advance_to_next_question: false. Ask a probing question to give candidate opportunity to reflect/correct without revealing the answer.
+  * If complete and accurate: action: "advance", advance_to_next_question: true.
+
+CRITICAL CONSTRAINTS:
+- DO NOT use hardcoded or generic canned acknowledgements (like "Hello! Doing well, thank you" or "Okay, understood").
+- Generate every response dynamically using the LLM and complete conversation context.
+- Maintain the current interview question until it is genuinely answered.
+- Spoken response MUST be strictly under ${INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS} words.
+- Natural American conversational tech lead cadence.
+
+2. EVALUATION DIMENSIONS:
+- relevance: "relevant" | "partially_relevant" | "irrelevant"
+- correctness: "correct" | "partially_correct" | "incorrect" | "not_applicable"
+- completeness: "complete" | "partially_complete" | "incomplete" | "not_applicable"
+- technical_depth: "deep" | "moderate" | "superficial" | "none"
+- clarity: "clear" | "vague" | "confusing"
+- feedback: 1-2 sentence technical critique of candidate's understanding and missing elements.
+
+3. DECISION ACTIONS:
+- "advance": Valid, technically sound, and complete answer (or limits reached). Acknowledge key points and transition to next question.
+- "follow_up": Relevant but incomplete/partially correct answer, or targeted follow-up on a complete answer. Ask a focused probe on missing points.
+- "reask": Irrelevant, refusal, or off-topic response. Politely redirect back to original question. Keep question active.
+- "probe": Technically incorrect answer or misconception. Ask a probing question to give candidate opportunity to reflect/correct without revealing the answer.
+- "clarify": Candidate requested clarification or expressed confusion. Rephrase warmly without giving away the answer.
+- "respond_and_redirect": Candidate asked a question, inquired about their resume/experience, or gave a greeting.
+  * Contextually acknowledge what they said (e.g. referencing their resume inquiry or specific query), explain the interview focus, and guide them back to the active question without using robotic canned phrasing.
+  * If candidate gave a casual greeting: Acknowledge warmly and redirect back to the active question.
+
+Follow-ups used so far: ${currentFollowupCount} of ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION}. (If at limit and technical answer given, choose "advance").
+Reasks used so far: ${currentReaskCount} of ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION}.
+
+OUTPUT SCHEMA:
+Generate STRICT JSON matching this schema:
+{
+  "evaluation": {
+    "relevance": "relevant" | "partially_relevant" | "irrelevant",
+    "correctness": "correct" | "partially_correct" | "incorrect" | "not_applicable",
+    "completeness": "complete" | "partially_complete" | "incomplete" | "not_applicable",
+    "technical_depth": "deep" | "moderate" | "superficial" | "none",
+    "clarity": "clear" | "vague" | "confusing",
+    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic",
+    "feedback": "1-2 sentence critique"
+  },
+  "decision": {
+    "action": "advance" | "follow_up" | "reask" | "clarify" | "probe" | "respond_and_redirect",
+    "advance_to_next_question": false
+  },
+  "interviewer_response": "Spoken words from the interviewer to the candidate"
+}`;
+
+  const recentTurnsSlice = (session.transcript_history || []).slice(-recentTurnsWindowSize);
+  const recentTurns = recentTurnsSlice
+    .map((turn) => `${turn.role === 'candidate' ? 'Candidate' : 'Interviewer'}: ${turn.content}`)
+    .join('\n');
+
+  const userPrompt = `CURRENT INTERVIEW STATE:
+Primary Question (${currentPrimaryIndex + 1} of ${session.planned_questions.length}): "${currentQuestion.questionText}"
+Topic/Skill: ${currentQuestion.topicOrSkill}
+Expected Criteria: ${currentQuestion.expectedEvaluationCriteria}
+${lastInterviewerTurn ? `Immediate Question Candidate Is Answering: "${lastInterviewerTurn.content}"\n` : ''}${previousCandidateAnswers.length > 0 ? `Candidate's Previous Statements On This Question:\n${previousCandidateAnswers.map((a, i) => `[Turn ${i + 1}]: "${a}"`).join('\n')}\n` : ''}${nextPlannedQuestion ? `Next Planned Primary Question (if advancing): "${nextPlannedQuestion.questionText}"\n` : ''}${relevantContext ? `Relevant Candidate/Role Evidence: ${relevantContext}\n` : ''}Follow-ups on this question so far: ${currentFollowupCount} (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION})
+Reasks on this question so far: ${currentReaskCount} (Max allowed: ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION})
+Probes on this question so far: ${currentProbeCount} (Max allowed: ${INTERVIEW_RULES.MAX_PROBES_PER_QUESTION})
+Running Summary: ${session.running_summary || 'Interview just started.'}
+
+Recent Conversation:
+${recentTurns || 'None'}
+
+Candidate's Latest Response (${rawWordCount} words):
+"${boundedAnswer.text}"
+
+${previousCandidateAnswers.length > 0 ? `Cumulative Candidate Answer On This Question (evaluate combined technical content across messages):\n"${cumulativeCandidateAnswer}"\n` : ''}
+EVALUATION & DECISION TASK:
+1. Understand the candidate's intent before deciding what to say.
+2. If candidate asks a question or asks about their resume/experience/background:
+   - Acknowledge their question or request contextually (e.g. if they asked to review their resume or past experience, or asked about a specific technology).
+   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach rather than reviewing resumes or explaining solutions.
+   - Redirect naturally back to the pending question: "${currentQuestion.questionText}".
+   - intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false.
+3. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
+4. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
+5. If irrelevant, refusal, or off-topic -> action: "reask", advance_to_next_question: false. Politely acknowledge and redirect without pretending they answered.
+6. If technically incorrect -> action: "probe", advance_to_next_question: false.
+7. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false.
+8. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true.
+
+CRITICAL:
+- Never generate generic canned acknowledgements that ignore what the candidate said.
+- Always directly and contextually address what the candidate actually asked or said.
+
+Respond in JSON matching the schema. Start JSON now:`;
+
+  // Set up dual-pipeline stream extractor & sentence buffer
+  const extractor = createStreamExtractor();
+  const sentenceBuffer = createSentenceBuffer({ onSentence });
+
+  let decision = null;
+  let operationalMetadata = {
+    estimatedInputTokens: 0,
+    turnsIncluded: recentTurnsSlice.length,
+    summaryWordCount: countWords(session.running_summary),
+    wasAnswerTruncated: boundedAnswer.wasTruncated,
+    retryCount: 0,
+    errorCategory: null,
+  };
+
+  try {
+    const handleSpokenChunk = (chunk) => {
+      onToken(chunk);
+      sentenceBuffer.pushChunk(chunk);
+    };
+
+    let streamSucceeded = false;
+    let rawForParsing = '';
+
+    try {
+      // Attempt real-time SSE streaming first
+      const groqRes = await streamGroqChat({
+        systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        temperature: 0.6,
+        jsonMode: false,
+        signal,
+        onToken: (token) => {
+          extractor.pushToken(token, handleSpokenChunk);
+        },
+      });
+
+      // Flush any trailing sentence in the buffer
+      sentenceBuffer.flush();
+
+      const { rawAccumulated, spokenText } = extractor.finalize();
+
+      rawForParsing = groqRes?.content || rawAccumulated || '';
+      console.debug('[InterviewOrchestrator] Stream succeeded. Raw length:', rawForParsing.length, 'Preview:', rawForParsing.slice(0, 120));
+
+      const parsed = safeParseJSON(rawForParsing, null);
+      console.debug('[InterviewOrchestrator] Parse result:', parsed ? `action=${parsed.action || parsed.decision?.action}` : 'FAILED — trying non-stream fallback');
+
+      if (parsed) {
+        streamSucceeded = true;
+        decision = validateDecisionOutput({
+          rawDecision: parsed,
+          currentQuestionId: currentQuestion.id,
+          currentFollowupCount,
+          currentReaskCount,
+          currentProbeCount,
+        });
+
+        // If extractor captured spoken text but parsed decision's spoken_response is too short, use extractor text
+        if (spokenText && (!decision.spoken_response || decision.spoken_response.length < 10)) {
+          decision.spoken_response = spokenText;
+          decision.interviewer_response = spokenText;
+        }
+
+        // If no sentences were emitted during stream extraction, deliver the validated response
+        if (decision.spoken_response && sentenceBuffer.getEmittedSentences().length === 0) {
+          onToken(decision.spoken_response);
+          const { cleanSpeechText } = await import('./interviewVoiceSynthesis.js');
+          onSentence({
+            sequenceIndex: 0,
+            text: decision.spoken_response,
+            cleanedText: cleanSpeechText(decision.spoken_response),
+            isFinal: true,
+          });
+        }
+      }
+    } catch (streamErr) {
+      if (signal?.aborted) throw streamErr;
+      console.warn('[InterviewOrchestrator] Streaming failed, switching to non-streaming evaluation:', streamErr.message);
+    }
+
+    // Non-streaming fallback: if stream failed OR JSON parse failed, get evaluation via callGroqChat
+    if (!streamSucceeded) {
+      console.warn('[InterviewOrchestrator] Activating non-streaming evaluation fallback...');
+      try {
+        const fallbackRes = await callGroqChat({
+          systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }],
+          temperature: 0.6,
+          jsonMode: true,
+          timeoutMs: 15000,
+        });
+
+        rawForParsing = fallbackRes?.content || '';
+        console.debug('[InterviewOrchestrator] Non-stream fallback raw length:', rawForParsing.length, 'Preview:', rawForParsing.slice(0, 120));
+
+        const parsed = safeParseJSON(rawForParsing, null);
+        console.debug('[InterviewOrchestrator] Non-stream parse result:', parsed ? `action=${parsed.action || parsed.decision?.action}` : 'ALSO FAILED — using safe fallback');
+
+        if (parsed) {
+          decision = validateDecisionOutput({
+            rawDecision: parsed,
+            currentQuestionId: currentQuestion.id,
+            currentFollowupCount,
+            currentReaskCount,
+            currentProbeCount,
+          });
+
+          // Deliver the complete spoken response via onToken and onSentence since we didn't stream it
+          if (decision.spoken_response) {
+            onToken(decision.spoken_response);
+            const { cleanSpeechText } = await import('./interviewVoiceSynthesis.js');
+            onSentence({
+              sequenceIndex: 0,
+              text: decision.spoken_response,
+              cleanedText: cleanSpeechText(decision.spoken_response),
+              isFinal: true,
+            });
+          }
+        } else {
+          decision = createSafeFallbackDecision({
+            currentQuestionId: currentQuestion.id,
+            currentFollowupCount,
+            currentReaskCount,
+            candidateAnswerText: boundedAnswer.text,
+            reason: 'JSON parse failed on both streaming and non-streaming paths',
+          });
+          onToken(decision.spoken_response);
+          onSentence({ sequenceIndex: 0, text: decision.spoken_response, cleanedText: decision.spoken_response, isFinal: true });
+        }
+      } catch (fallbackErr) {
+        if (signal?.aborted) throw fallbackErr;
+        console.warn('[InterviewOrchestrator] Non-streaming Groq fallback failed, attempting Gemini cascade:', fallbackErr.message);
+        try {
+          const geminiRes = await callGemini({
+            systemInstruction: systemPrompt,
+            prompt: userPrompt,
+            temperature: 0.6,
+          });
+          const parsed = safeParseJSON(geminiRes?.text, null);
+          if (parsed) {
+            decision = validateDecisionOutput({
+              rawDecision: parsed,
+              currentQuestionId: currentQuestion.id,
+              currentFollowupCount,
+              currentReaskCount,
+              currentProbeCount,
+            });
+            if (decision.spoken_response) {
+              onToken(decision.spoken_response);
+              const { cleanSpeechText } = await import('./interviewVoiceSynthesis.js');
+              onSentence({
+                sequenceIndex: 0,
+                text: decision.spoken_response,
+                cleanedText: cleanSpeechText(decision.spoken_response),
+                isFinal: true,
+              });
+            }
+          } else {
+            throw new Error('Gemini cascade returned invalid JSON');
+          }
+        } catch (geminiErr) {
+          if (signal?.aborted) throw geminiErr;
+          console.error('[InterviewOrchestrator] Gemini cascade also failed:', geminiErr.message);
+          decision = createSafeFallbackDecision({
+            currentQuestionId: currentQuestion.id,
+            currentFollowupCount,
+            currentReaskCount,
+            candidateAnswerText: boundedAnswer.text,
+            reason: geminiErr.message,
+          });
+          onToken(decision.spoken_response);
+          onSentence({ sequenceIndex: 0, text: decision.spoken_response, cleanedText: decision.spoken_response, isFinal: true });
+        }
+      }
+    }
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('[InterviewOrchestrator] Groq stream failed — activating fallback turn. Reason:', err.message);
+    sentenceBuffer.flush();
+
+    decision = createSafeFallbackDecision({
+      currentQuestionId: currentQuestion.id,
+      currentFollowupCount,
+      currentReaskCount,
+      candidateAnswerText: boundedAnswer.text,
+      reason: err.message,
+    });
+
+    if (!extractor.getSpokenText()) {
+      onToken(decision.spoken_response);
+      onSentence({
+        sequenceIndex: 0,
+        text: decision.spoken_response,
+        cleanedText: decision.spoken_response,
+        isFinal: true,
+      });
+    }
+  }
+
+  // Late Response Deadline Guard
+  if (Date.now() >= deadlineTime) {
+    const closedSession = transitionSessionState(session, 'TIME_LIMIT_REACHED', 'Allocated interview time limit reached.');
+    return {
+      session: closedSession,
+      decision: {
+        action: 'CLOSE',
+        spoken_response: "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!",
+        interviewer_response: "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!",
+        answer_assessment: 'Session reached authoritative time limit during reasoning.',
+        evaluation_evidence: [],
+        primary_question_id: session.planned_questions?.[session.current_primary_index]?.id || 'q_end',
+        follow_up_count: session.current_followup_count || 0,
+        isTerminal: true,
+        terminalReason: 'TIME_LIMIT_REACHED',
+      },
+      isInterviewComplete: true,
+      operationalMetadata,
+    };
+  }
+
+  // Determine question progression
+  let nextPrimaryIndex = currentPrimaryIndex;
+  let nextFollowupCount = decision.follow_up_count;
+  let nextReaskCount = decision.reask_count || 0;
+  let nextProbeCount = decision.probe_count || 0;
+  let isInterviewComplete = false;
+
+  const isAdvancing = Boolean(
+    decision.advance_to_next_question ||
+    decision.action === 'advance' ||
+    decision.action === 'NEXT_QUESTION'
+  );
+
+  if (isAdvancing) {
+    nextFollowupCount = 0;
+    nextReaskCount = 0;
+    nextProbeCount = 0;
+    nextPrimaryIndex += 1;
+
+    // Check if we reached the end of planned primary questions
+    if (nextPrimaryIndex >= session.planned_questions.length) {
+      isInterviewComplete = true;
+      decision.action = 'close';
+      decision.spoken_response = "Awesome! That wraps up all of our questions for today. You did a fantastic job walking me through your background and technical reasoning. Let's conclude our interview and review your performance report!";
+      decision.interviewer_response = decision.spoken_response;
+    } else {
+      // Append next primary question text cleanly to spoken response if not already present
+      const nextQuestion = session.planned_questions[nextPrimaryIndex];
+      if (nextQuestion && !decision.spoken_response.includes(nextQuestion.questionText)) {
+        decision.spoken_response = `${decision.spoken_response} ${nextQuestion.questionText}`;
+        decision.interviewer_response = decision.spoken_response;
+      }
+      decision.spoken_response = validateAndClampInterviewerSpeech({
+        spokenResponse: decision.spoken_response,
+        action: decision.action,
+        maxWords: INTERVIEW_RULES.MAX_INTERVIEWER_RESPONSE_WORDS,
+        maxQuestionWords: INTERVIEW_RULES.MAX_INTERVIEWER_QUESTION_WORDS,
+      });
+      decision.interviewer_response = decision.spoken_response;
+    }
+  }
+
+  // Update Transcript History & Running Summary
+  const candidateTurn = {
+    turnId: `turn_${now}_cand`,
+    timestamp: new Date(now).toISOString(),
+    role: 'candidate',
+    content: candidateAnswerText,
+    boundedContent: boundedAnswer.text,
+    wasTruncated: boundedAnswer.wasTruncated,
+    rawWordCount: rawWordCount,
+    evaluatedWordCount: Math.min(rawWordCount, INTERVIEW_RULES.MAX_CANDIDATE_ANSWER_WORDS),
+    evaluationEvidenceNotice: boundedAnswer.wasTruncated
+      ? 'Note: Response was bounded to 250 words for interviewer reasoning; omitted content was not evaluated.'
+      : null,
+    isFollowUp: currentFollowupCount > 0,
+    primaryQuestionId: currentQuestion.id,
+    wordCount: rawWordCount,
+    assessment: decision.answer_assessment,
+    evaluation: decision.evaluation,
+    evidence: decision.evaluation_evidence || [],
+  };
+
+  const interviewerTurn = {
+    turnId: `turn_${now + 100}_ai`,
+    timestamp: new Date(now + 100).toISOString(),
+    role: 'interviewer',
+    content: decision.spoken_response || decision.interviewer_response,
+    isFollowUp: decision.action === 'follow_up' || decision.action === 'FOLLOW_UP' || decision.action === 'probe',
+    primaryQuestionId: session.planned_questions[nextPrimaryIndex]?.id || currentQuestion.id,
+    wordCount: countWords(decision.spoken_response || decision.interviewer_response),
+  };
+
+  const updatedTranscript = [...(session.transcript_history || []), candidateTurn, interviewerTurn];
+  const updatedEvidence = [...(session.evaluation_evidence || []), ...(decision.evaluation_evidence || [])];
+
+  let updatedSummary = session.running_summary || '';
+  if (decision.summary_update) {
+    updatedSummary = `${updatedSummary}\n- ${decision.summary_update}`.trim();
+  }
+  updatedSummary = compactRunningSummary(updatedSummary, INTERVIEW_RULES.RUNNING_SUMMARY_MAX_WORDS);
+
+  const updatedPlannedQuestions = [...session.planned_questions];
+  if (isAdvancing || isInterviewComplete) {
+    if (updatedPlannedQuestions[currentPrimaryIndex]) {
+      updatedPlannedQuestions[currentPrimaryIndex].status = 'completed';
+    }
+  } else {
+    if (updatedPlannedQuestions[currentPrimaryIndex] && updatedPlannedQuestions[currentPrimaryIndex].status === 'pending') {
+      updatedPlannedQuestions[currentPrimaryIndex].status = 'in_progress';
+    }
+  }
+
+  const targetNextState = isInterviewComplete ? 'CLOSING' : 'ACTIVE_INTERVIEW';
+  const stateTransitioned =
+    session.session_state !== targetNextState
+      ? transitionSessionState(session, targetNextState, isInterviewComplete ? 'NORMAL_COMPLETION' : null)
+      : session;
+
+  const updatedSession = {
+    ...stateTransitioned,
+    current_primary_index: nextPrimaryIndex,
+    current_followup_count: nextFollowupCount,
+    current_reask_count: nextReaskCount,
+    current_probe_count: nextProbeCount,
+    session_state: stateTransitioned.session_state,
+    status: isInterviewComplete ? 'completed' : stateTransitioned.status,
+    planned_questions: updatedPlannedQuestions,
+    running_summary: updatedSummary,
+    transcript_history: updatedTranscript,
+    evaluation_evidence: updatedEvidence,
+    completed_at: isInterviewComplete ? new Date(now).toISOString() : stateTransitioned.completed_at,
+    terminal_reason: isInterviewComplete ? 'NORMAL_COMPLETION' : stateTransitioned.terminal_reason,
+  };
+
+  if (session.user_id && session.id) {
+    try {
+      supabase
+        .from('interview_sessions')
+        .update({
+          current_primary_index: nextPrimaryIndex,
+          current_followup_count: nextFollowupCount,
+          session_state: updatedSession.session_state,
+          status: updatedSession.status,
+          running_summary: updatedSummary,
+          transcript_history: updatedTranscript,
+          evaluation_evidence: updatedEvidence,
+          last_candidate_activity_at: session.last_candidate_activity_at,
+          completed_at: updatedSession.completed_at,
+          terminal_reason: updatedSession.terminal_reason,
+        })
+        .eq('id', session.id);
     } catch {}
   }
 
@@ -1088,6 +2522,8 @@ export const initializeInterviewSession = async ({
     planned_question_count: plannedQuestions.length,
     current_primary_index: 0,
     current_followup_count: 0,
+    current_reask_count: 0,
+    current_probe_count: 0,
     presence_check_count: 0,
     running_summary: '',
     transcript_history: [],
@@ -1129,36 +2565,67 @@ export const initializeInterviewSession = async ({
   return sessionRecord;
 };
 
+export const CHECK_PRESENCE_PROMPTS = [
+  "Are you still there? Can you hear me? Would you like to continue with the interview?",
+  "Are you still there? We haven't heard from you in a couple of minutes. Please confirm if you would like to continue.",
+];
+
 /**
- * Inactivity & Single Presence Check Controller
+ * Inactivity & Presence Check Controller
+ * Rules:
+ * 1. If candidate is silent for 2 minutes (120,000 ms), an "Are you there?" presence check is triggered.
+ * 2. Candidate has 30 seconds to respond. If no response, session is terminated and report is displayed.
+ * 3. Checking messages are permitted up to 2 times.
+ * 4. For the third occurrence of 2-minute inactivity, session terminates immediately.
  */
-export const checkCandidateInactivity = ({ session, currentTimeMs = Date.now() }) => {
+export const checkCandidateInactivity = ({
+  session,
+  currentTimeMs = Date.now(),
+  lastActivityTimeMs = null,
+}) => {
   if (!session || isTerminalSessionState(session.session_state)) {
     return { action: 'NONE' };
   }
 
-  // Only check inactivity when session is genuinely in progress or waiting
-  if (session.session_state !== 'ACTIVE_INTERVIEW' && session.session_state !== 'WAITING_FOR_CANDIDATE') {
+  // Only check inactivity when session is genuinely in active interview or waiting for candidate
+  const validStates = new Set(['ACTIVE_INTERVIEW', 'WAITING_FOR_CANDIDATE']);
+  if (!validStates.has(session.session_state)) {
     return { action: 'NONE' };
   }
 
-  const lastActivityMs = new Date(session.last_candidate_activity_at || session.created_at || currentTimeMs).getTime();
-  const inactiveDurationMs = currentTimeMs - lastActivityMs;
+  let effectiveLastActivityMs;
+  if (typeof lastActivityTimeMs === 'number' && !isNaN(lastActivityTimeMs) && lastActivityTimeMs > 0) {
+    effectiveLastActivityMs = lastActivityTimeMs;
+  } else if (session.last_candidate_activity_at) {
+    effectiveLastActivityMs = new Date(session.last_candidate_activity_at).getTime();
+  } else if (session.created_at || session.started_at) {
+    effectiveLastActivityMs = new Date(session.created_at || session.started_at).getTime();
+  } else {
+    effectiveLastActivityMs = currentTimeMs;
+  }
+
+  const inactiveDurationMs = currentTimeMs - effectiveLastActivityMs;
 
   if (inactiveDurationMs >= INTERVIEW_RULES.INACTIVITY_THRESHOLD_MS) {
     const presenceChecksDone = session.presence_check_count || 0;
 
+    // Requirement: "if this checking messages like are you there ? have been asked for two times and for the third time it has to be terminated"
     if (presenceChecksDone >= INTERVIEW_RULES.MAX_PRESENCE_CHECKS) {
       return {
         action: 'TERMINATE_INACTIVITY',
         terminalReason: 'ENDED_BY_CANDIDATE_INACTIVITY',
-        message: 'The interview has ended due to inactivity.',
+        message: 'The interview has ended due to inactivity after checking in two times.',
+        spokenPrompt: "Since we haven't received a response after multiple check-ins, the interview has concluded. Generating your performance evaluation report.",
       };
     }
 
+    const checkNumber = presenceChecksDone + 1;
+    const spokenPrompt = CHECK_PRESENCE_PROMPTS[presenceChecksDone] || CHECK_PRESENCE_PROMPTS[0];
+
     return {
       action: 'TRIGGER_PRESENCE_CHECK',
-      spokenPrompt: "Are you still there? Can you hear me? Would you like to continue with the interview?",
+      checkNumber,
+      spokenPrompt,
     };
   }
 

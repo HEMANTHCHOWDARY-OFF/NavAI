@@ -138,6 +138,7 @@ const HomeRoute = () => {
 };
 
 import StandaloneResumeScreeningReportPage from './components/StandaloneResumeScreeningReportPage.jsx'
+import StandaloneInterviewWorkspacePage from './components/StandaloneInterviewWorkspacePage.jsx'
 
 // Main App component with routing
 const App = () => {
@@ -160,6 +161,16 @@ const App = () => {
         <Route path="/resume-screener/report/:reportId" element={
           <ProtectedRoute>
             <StandaloneResumeScreeningReportPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/interview/session" element={
+          <ProtectedRoute>
+            <StandaloneInterviewWorkspacePage />
+          </ProtectedRoute>
+        } />
+        <Route path="/ai-interview/session" element={
+          <ProtectedRoute>
+            <StandaloneInterviewWorkspacePage />
           </ProtectedRoute>
         } />
         <Route path="/" element={<HomeRoute />} />

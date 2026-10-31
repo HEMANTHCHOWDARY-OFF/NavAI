@@ -23,6 +23,12 @@ import {
   PERSONA_SPECIFICATIONS,
 } from '../utils/interviewQuestionEngine';
 import { initializeInterviewSession } from '../utils/interviewOrchestrator.js';
+import {
+  validateResumeFile,
+  validateResumeText,
+  extractTextFromFile,
+  RESUME_ERROR_MESSAGES,
+} from '../utils/resumeValidator';
 
 const AIInterviewMain = () => {
   const { isCollapsed } = useSidebar();
@@ -46,6 +52,8 @@ const AIInterviewMain = () => {
   });
 
   const [resumeFile, setResumeFile] = useState(null);
+  const [resumeExtractedText, setResumeExtractedText] = useState('');
+  const [resumeError, setResumeError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [activeInterview, setActiveInterview] = useState(null);
   const [evaluationResult, setEvaluationResult] = useState(null);
@@ -112,10 +120,44 @@ const AIInterviewMain = () => {
     }));
   };
 
-  const handleResumeChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setResumeFile(e.target.files[0]);
+  const handleResumeChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Reset error initially
+    setResumeError(null);
+
+    // 1. Validate file format and size
+    const fileCheck = validateResumeFile(file);
+    if (!fileCheck.isValid) {
+      setResumeError(fileCheck.message || fileCheck.error);
+      setResumeFile(null);
+      setResumeExtractedText('');
+      e.target.value = '';
+      return;
     }
+
+    // 2. Extract text & validate content
+    let text = '';
+    try {
+      text = await extractTextFromFile(file);
+    } catch (err) {
+      console.warn('[AIInterview] Resume text extraction warning:', err);
+    }
+
+    const textCheck = validateResumeText(text);
+    if (!textCheck.isValid) {
+      setResumeError(textCheck.message || textCheck.error);
+      setResumeFile(null);
+      setResumeExtractedText('');
+      e.target.value = '';
+      return;
+    }
+
+    // Valid resume
+    setResumeFile(file);
+    setResumeExtractedText(text);
+    setResumeError(null);
   };
 
   const handleStartSetup = () => {
@@ -133,7 +175,8 @@ const AIInterviewMain = () => {
     selectedOptions?.voiceType &&
     selectedOptions?.interviewType &&
     selectedOptions?.difficulty &&
-    resumeFile
+    resumeFile &&
+    !resumeError
   );
 
   const handleProceedToReadiness = () => {
@@ -149,78 +192,110 @@ const AIInterviewMain = () => {
     setCurrentStep(2);
   };
 
+  // Listen for completed evaluation and navigation events from the standalone interview tab
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === 'navai_latest_interview_evaluation' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed?.evaluation) {
+            setEvaluationResult(parsed.evaluation);
+            setCurrentStep(5);
+          }
+        } catch (err) {
+          console.warn('[AIInterviewMain] Error parsing synced evaluation:', err);
+        }
+      }
+      if (e.key === 'navai_interview_retake_trigger') {
+        setCurrentStep(2);
+      }
+    };
+
+    const handleWindowMessage = (e) => {
+      if (e.data?.type === 'NAVAI_INTERVIEW_COMPLETED' && e.data?.evaluation) {
+        setEvaluationResult(e.data.evaluation);
+        setCurrentStep(5);
+      }
+      if (e.data?.type === 'NAVAI_NAVIGATE_SECTION' && e.data?.retake) {
+        setCurrentStep(2);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('message', handleWindowMessage);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('message', handleWindowMessage);
+    };
+  }, []);
+
   /**
-   * Called only when user explicitly confirms and clicks "Start Interview" on the readiness screen
+   * Called when user confirms and clicks "Start Interview" on the readiness screen.
+   * Opens the real-time AI interview and diagnostic report in a dedicated new tab.
    */
   const handleLaunchInterviewSession = async () => {
     stopInterviewSpeech();
     setIsLoading(true);
 
     try {
-      // 1. Server-authoritative credit deduction
-      const deduction = await consume('AI_INTERVIEW', {
-        interviewType: selectedOptions.interviewType,
-        difficulty: selectedOptions.difficulty,
-        fileName: resumeFile?.name || 'General Interview (No Resume)',
-      });
-
-      if (!deduction?.success) {
+      // 1. Strict Resume Validation Safeguard BEFORE opening tab
+      if (!resumeFile) {
+        setResumeError('Please attach a valid resume before starting the interview.');
         setIsLoading(false);
+        setCurrentStep(2);
         return;
       }
 
-      // 2. Extract resume text context
-      let resumeSnippet = '';
-      if (resumeFile) {
-        resumeSnippet = await extractResumeText(resumeFile);
+      const fileCheck = validateResumeFile(resumeFile);
+      if (!fileCheck.isValid) {
+        setResumeError(fileCheck.message || fileCheck.error);
+        setIsLoading(false);
+        setCurrentStep(2);
+        return;
       }
 
-      // 3. Initialize authoritative interview session with 10-15 primary questions & clamped deadline
-      const sessionRecord = await initializeInterviewSession({
-        userId: user?.id,
-        interviewMode: selectedOptions.interviewType,
-        difficulty: selectedOptions.difficulty,
-        targetDurationMinutes: selectedOptions.durationMinutes || 30,
-        voiceType: selectedOptions.voiceType,
-        resumeText: resumeSnippet,
+      const resumeSnippet = resumeExtractedText || (await extractTextFromFile(resumeFile));
+      const textCheck = validateResumeText(resumeSnippet);
+      if (!textCheck.isValid) {
+        setResumeError(textCheck.message || textCheck.error);
+        setIsLoading(false);
+        setCurrentStep(2);
+        return;
+      }
+
+      // 2. Prepare setup payload for standalone tab
+      const setupData = {
+        selectedOptions: {
+          ...selectedOptions,
+          durationMinutes: selectedOptions.durationMinutes || 30,
+        },
         resumeFileName: resumeFile?.name || '',
-      });
-
-      // 4. Generate initial round-specific opening and question
-      const firstQuestion = sessionRecord.planned_questions[0] || {
-        questionText: "Could you walk me through the architecture of a production project you recently built or contributed to?",
-        topicOrSkill: "System Architecture",
+        resumeSnippet: resumeSnippet || '',
+        autoStart: true,
+        timestamp: Date.now(),
       };
-      const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian;
-      const openingResponse = `Hello and welcome! I'm ${persona.name}, and I'll be your interviewer today. We'll explore your background and technical reasoning step by step. Let's begin with our first question: ${firstQuestion.questionText}`;
 
-      setActiveInterview({
-        interviewId: sessionRecord.id,
-        sessionRecord,
-        planned_questions: sessionRecord.planned_questions,
-        planned_question_count: sessionRecord.planned_question_count,
-        session_deadline: sessionRecord.session_deadline,
-        messages: [
-          {
-            role: 'ai',
-            content: openingResponse,
-            responseType: 'primary_question',
-            topicOrSkill: firstQuestion.topicOrSkill,
-          },
-        ],
-        interviewType: selectedOptions.interviewType,
-        difficulty: selectedOptions.difficulty,
-        voiceType: selectedOptions.voiceType,
-        voiceSupport: selectedOptions.voiceSupport,
-        resumeContext: resumeSnippet,
-        resumeFileName: resumeFile?.name,
-      });
+      try {
+        sessionStorage.setItem('navai_active_interview_setup', JSON.stringify(setupData));
+        localStorage.setItem('navai_active_interview_setup', JSON.stringify(setupData));
+      } catch (e) {
+        console.warn('[AIInterviewMain] Error caching setup payload:', e);
+      }
 
-      // Advance to active interview session
+      // 3. Open dedicated interview tab (interview and report take place in this new tab)
+      const targetUrl = '/interview/session';
+      const newTab = window.open(targetUrl, '_blank');
+      if (newTab) {
+        try {
+          newTab.focus();
+        } catch {}
+      }
+
+      // 4. Update parent dashboard state to indicate session active in new tab
       setCurrentStep(4);
     } catch (err) {
-      console.error('Failed to launch interview session:', err);
-      alert('Could not initialize interview engine. Please try again.');
+      console.error('Failed to launch interview session in new tab:', err);
+      alert('Could not open interview tab. Please ensure popups are allowed for this site.');
     } finally {
       setIsLoading(false);
     }
@@ -244,6 +319,8 @@ const AIInterviewMain = () => {
     setEvaluationResult(null);
     setActiveInterview(null);
     setResumeFile(null);
+    setResumeExtractedText('');
+    setResumeError(null);
     setCurrentStep(1);
   };
 
@@ -270,10 +347,7 @@ const AIInterviewMain = () => {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028] animate-pulse" />
-                    <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] dark:text-[#FF7028] font-bold">
-                      REAL-WORLD MOCK SIMULATOR //
-                    </span>
+                    
                   </div>
                   <h2 className="text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] mb-1">Voice-to-Voice Mock Interview</h2>
                   <p className="text-sm text-[#667168] dark:text-[#B2ADA7]">
@@ -439,36 +513,7 @@ const AIInterviewMain = () => {
                                   <span>{voice.age}</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F4F6F4] dark:bg-[#1E1B19] text-[#4A5950] dark:text-[#B2ADA7] border border-[#E0E5E0] dark:border-white/10">
-                                  <svg className="w-3.5 h-2.5 rounded-[1px] inline-block shrink-0 shadow-2xs" viewBox="0 0 7410 3900">
-                                    <rect width="7410" height="3900" fill="#b22234"/>
-                                    <path d="M0,450H7410M0,1050H7410M0,1650H7410M0,2250H7410M0,2850H7410M0,3450H7410" stroke="#fff" strokeWidth="300"/>
-                                    <rect width="2964" height="2100" fill="#3c3b6e"/>
-                                    <g fill="#fff">
-                                      <circle cx="500" cy="400" r="90" />
-                                      <circle cx="1000" cy="400" r="90" />
-                                      <circle cx="1500" cy="400" r="90" />
-                                      <circle cx="2000" cy="400" r="90" />
-                                      <circle cx="2500" cy="400" r="90" />
-                                      <circle cx="750" cy="700" r="90" />
-                                      <circle cx="1250" cy="700" r="90" />
-                                      <circle cx="1750" cy="700" r="90" />
-                                      <circle cx="2250" cy="700" r="90" />
-                                      <circle cx="500" cy="1000" r="90" />
-                                      <circle cx="1000" cy="1000" r="90" />
-                                      <circle cx="1500" cy="1000" r="90" />
-                                      <circle cx="2000" cy="1000" r="90" />
-                                      <circle cx="2500" cy="1000" r="90" />
-                                      <circle cx="750" cy="1300" r="90" />
-                                      <circle cx="1250" cy="1300" r="90" />
-                                      <circle cx="1750" cy="1300" r="90" />
-                                      <circle cx="2250" cy="1300" r="90" />
-                                      <circle cx="500" cy="1600" r="90" />
-                                      <circle cx="1000" cy="1600" r="90" />
-                                      <circle cx="1500" cy="1600" r="90" />
-                                      <circle cx="2000" cy="1600" r="90" />
-                                      <circle cx="2500" cy="1600" r="90" />
-                                    </g>
-                                  </svg>
+                                  <span>🇺🇸</span>
                                   <span>{voice.accent}</span>
                                 </span>
                               </div>
@@ -791,8 +836,12 @@ const AIInterviewMain = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setResumeFile(null)}
-                          className="text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 text-[11px] font-semibold ml-2 transition-colors"
+                          onClick={() => {
+                            setResumeFile(null);
+                            setResumeExtractedText('');
+                            setResumeError(null);
+                          }}
+                          className="text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 text-[11px] font-semibold ml-2 transition-colors cursor-pointer"
                         >
                           ✕ Remove
                         </button>
@@ -815,6 +864,13 @@ const AIInterviewMain = () => {
                         </label>
                       </div>
                     )}
+
+                    {resumeError && (
+                      <div className="mt-2 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-1.5 leading-snug">
+                        <span className="shrink-0 text-xs mt-0.5">⚠️</span>
+                        <span>{resumeError}</span>
+                      </div>
+                    )}
                   </div>
 
                 </div>
@@ -835,13 +891,93 @@ const AIInterviewMain = () => {
           />
         )}
 
-        {/* Step 4: Active Interview Session */}
-        {currentStep === 4 && activeInterview && (
-          <AIInterviewSession
-            interviewData={activeInterview}
-            onEndInterview={handleFullEndInterview}
-            onCompleteWithEvaluation={handleCompleteInterviewWithEvaluation}
-          />
+        {/* Step 4: Live Interview Session Active in New Tab */}
+        {currentStep === 4 && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-full max-w-3xl mx-auto"
+          >
+            <div className="bg-white dark:bg-[#111111] rounded-3xl p-6 sm:p-10 border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgba(23,34,27,0.04)] dark:shadow-none space-y-6">
+              
+              {/* Header Badge */}
+              <div className="flex items-center justify-between flex-wrap gap-3 pb-5 border-b border-[#EEF2EE] dark:border-white/10">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#1B6344] dark:text-[#FF7028]">
+                    Live Workspace Active in New Tab
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#EEF7F1] dark:bg-[#2A1A12] text-[#1B6344] dark:text-[#FF9B32] border border-[#CCE5D5] dark:border-[#FF7028]/30">
+                  {selectedOptions.interviewType} Round • {selectedOptions.difficulty}
+                </span>
+              </div>
+
+              {/* Main Illustration & Text */}
+              <div className="text-center py-4 space-y-3">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EEF7F1] dark:bg-[#1C1613] border border-[#CCE5D5] dark:border-[#FF7028]/30 flex items-center justify-center text-3xl shadow-sm">
+                  🎙️
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#14221A] dark:text-[#F5F3F0] tracking-tight">
+                  Your Interview is Live in the New Tab
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5C6E62] dark:text-[#8E9B91] max-w-lg mx-auto leading-relaxed">
+                  Your real-time voice interview with <strong className="text-[#14221A] dark:text-[#F5F3F0]">{(PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian)?.name || 'Brian'}</strong> and your final diagnostic performance report are hosted in your dedicated workspace tab without sidebar distractions.
+                </p>
+              </div>
+
+              {/* Session Meta Card */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#E0E5E0] dark:border-white/10 text-xs">
+                <div>
+                  <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interviewer</span>
+                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{(PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian)?.name || 'Brian'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interview Track</span>
+                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.interviewType} ({selectedOptions.difficulty})</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Resume Attached</span>
+                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0] truncate block" title={resumeFile?.name}>
+                    {resumeFile?.name || 'General Interview'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Helpful Tips */}
+              <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-[#2A1E14] border border-amber-200 dark:border-[#FF9B32]/30 flex items-start gap-2.5 text-xs text-amber-900 dark:text-[#FFD078]">
+                <span className="text-base leading-none">💡</span>
+                <p className="leading-relaxed">
+                  <strong>Tip:</strong> Keep this dashboard tab open. Complete your dialogue in the dedicated tab. Once concluded, your performance evaluation report will display right there and automatically synchronize here.
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleBackToConfig}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-[#5C6E62] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] border border-[#DDE3DD] dark:border-white/10 hover:bg-[#F7F8F3] hover:dark:bg-[#1E1B19] transition-all cursor-pointer text-center"
+                >
+                  ← Return to Setup & Configuration
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tab = window.open('/interview/session', '_blank');
+                    if (tab) tab.focus();
+                  }}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white hover:bg-[#25563e] dark:hover:opacity-95 shadow-sm dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)] transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>Switch to Interview Tab</span>
+                  <span className="text-base leading-none">↗</span>
+                </button>
+              </div>
+
+            </div>
+          </motion.div>
         )}
 
         {/* Step 5: Post-Interview Evaluation Report */}

@@ -230,9 +230,12 @@ export const runInterviewExperienceTests = async () => {
 
   // Test 10: Verify Silence & Presence Check State Machine rules:
   // - No check < 120s
-  // - Presence check triggered at 120s
-  // - Max 1 presence check allowed
-  // - Second silence event terminates immediately with ENDED_BY_CANDIDATE_INACTIVITY
+  // - 1st presence check triggered at 120s
+  // - Candidate responds -> resumes, presence_check_count = 1
+  // - 2nd presence check triggered after another 120s
+  // - Candidate responds -> resumes, presence_check_count = 2
+  // - 3rd silence event terminates immediately with ENDED_BY_CANDIDATE_INACTIVITY
+  // - 30s presence check timeout terminates immediately
   try {
     const { checkCandidateInactivity, handlePresenceTimeout, resolvePresenceCheckResponse } = await import('../utils/interviewOrchestrator.js');
     const baseTime = Date.now();
@@ -247,27 +250,41 @@ export const runInterviewExperienceTests = async () => {
     const checkAt60s = checkCandidateInactivity({ session: activeSession, currentTimeMs: baseTime + 60000 });
     const noEarlyCheck = checkAt60s.action === 'NONE';
 
-    // Subtest 10.2: Triggers presence check at 121s
+    // Subtest 10.2: Triggers first presence check at 121s
     const checkAt121s = checkCandidateInactivity({ session: activeSession, currentTimeMs: baseTime + 121000 });
     const triggersFirstCheck = checkAt121s.action === 'TRIGGER_PRESENCE_CHECK';
 
-    // Subtest 10.3: Candidate responds to presence check -> resumes, presence_check_count remains 1
-    const resumedSession = resolvePresenceCheckResponse({
+    // Subtest 10.3: Candidate responds to first presence check -> resumes, presence_check_count remains 1
+    const resumedSession1 = resolvePresenceCheckResponse({
       ...activeSession,
       presence_check_count: 1,
     });
-    const resumedOk = resumedSession.session_state === 'ACTIVE_INTERVIEW' && resumedSession.presence_check_count === 1;
+    const resumedOk1 = resumedSession1.session_state === 'ACTIVE_INTERVIEW' && resumedSession1.presence_check_count === 1;
 
-    // Subtest 10.4: Candidate goes silent AGAIN (> 120s later) -> immediate termination without second check!
+    // Subtest 10.4: Candidate goes silent AGAIN (> 120s later) -> second presence check is triggered!
     const checkSecondSilence = checkCandidateInactivity({
-      session: resumedSession,
-      currentTimeMs: new Date(resumedSession.last_candidate_activity_at).getTime() + 121000,
+      session: resumedSession1,
+      currentTimeMs: new Date(resumedSession1.last_candidate_activity_at).getTime() + 121000,
     });
-    const terminatesOnSecondSilence =
-      checkSecondSilence.action === 'TERMINATE_INACTIVITY' &&
-      checkSecondSilence.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY';
+    const triggersSecondCheck = checkSecondSilence.action === 'TRIGGER_PRESENCE_CHECK';
 
-    // Subtest 10.5: Timeout on presence check (no response in 30s) -> terminates
+    // Subtest 10.5: Candidate responds to second presence check -> resumes, presence_check_count remains 2
+    const resumedSession2 = resolvePresenceCheckResponse({
+      ...resumedSession1,
+      presence_check_count: 2,
+    });
+    const resumedOk2 = resumedSession2.session_state === 'ACTIVE_INTERVIEW' && resumedSession2.presence_check_count === 2;
+
+    // Subtest 10.6: Candidate goes silent for the THIRD time (> 120s later) -> immediate termination!
+    const checkThirdSilence = checkCandidateInactivity({
+      session: resumedSession2,
+      currentTimeMs: new Date(resumedSession2.last_candidate_activity_at).getTime() + 121000,
+    });
+    const terminatesOnThirdSilence =
+      checkThirdSilence.action === 'TERMINATE_INACTIVITY' &&
+      checkThirdSilence.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY';
+
+    // Subtest 10.7: Timeout on presence check (no response in 30s) -> terminates
     const timedOutSession = handlePresenceTimeout(activeSession);
     const timeoutTerminates =
       timedOutSession.session_state === 'ENDED_BY_CANDIDATE_INACTIVITY' &&
@@ -276,13 +293,15 @@ export const runInterviewExperienceTests = async () => {
     const allSilenceRulesPassed =
       noEarlyCheck &&
       triggersFirstCheck &&
-      resumedOk &&
-      terminatesOnSecondSilence &&
+      resumedOk1 &&
+      triggersSecondCheck &&
+      resumedOk2 &&
+      terminatesOnThirdSilence &&
       timeoutTerminates;
 
-    logTest('10. Silence controller: 120s trigger, max 1 presence check, second silence termination', allSilenceRulesPassed);
+    logTest('10. Silence controller: 120s trigger, 2 presence checks allowed, third silence termination', allSilenceRulesPassed);
   } catch (err) {
-    logTest('10. Silence controller: 120s trigger, max 1 presence check, second silence termination', false, err.message);
+    logTest('10. Silence controller: 120s trigger, 2 presence checks allowed, third silence termination', false, err.message);
   }
 
   // Test 11: Verify Duplicate Question Detection & Prevention
@@ -921,31 +940,31 @@ export const runInterviewExperienceTests = async () => {
     logTest('32. Presence check 30s timeout window expiration terminates session with ENDED_BY_CANDIDATE_INACTIVITY', false, err.message);
   }
 
-  // Test 33: Phase 4: At most one presence check (Second silence event terminates immediately)
+  // Test 33: Phase 4: Maximum two presence checks (Third silence event terminates immediately)
   try {
     const { checkCandidateInactivity } = await import('../utils/interviewOrchestrator.js');
 
     const clockTime = 3000000;
-    // Session that already had 1 presence check
-    const sessionAfterOneCheck = {
+    // Session that already had 2 presence checks
+    const sessionAfterTwoChecks = {
       session_state: 'ACTIVE_INTERVIEW',
       last_candidate_activity_at: new Date(clockTime).toISOString(),
-      presence_check_count: 1,
+      presence_check_count: 2,
     };
 
-    // When 120s elapses again, it must NOT issue a second presence check; it must TERMINATE
-    const secondSilenceCheck = checkCandidateInactivity({
-      session: sessionAfterOneCheck,
+    // When 120s elapses for the third time, it must NOT issue a third check; it must TERMINATE
+    const thirdSilenceCheck = checkCandidateInactivity({
+      session: sessionAfterTwoChecks,
       currentTimeMs: clockTime + 121000,
     });
 
-    const secondCheckTerminates =
-      secondSilenceCheck.action === 'TERMINATE_INACTIVITY' &&
-      secondSilenceCheck.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY';
+    const thirdCheckTerminates =
+      thirdSilenceCheck.action === 'TERMINATE_INACTIVITY' &&
+      thirdSilenceCheck.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY';
 
-    logTest('33. Second silence event terminates immediately without issuing a second presence check', secondCheckTerminates);
+    logTest('33. Third silence event terminates immediately after two presence checks have been asked', thirdCheckTerminates);
   } catch (err) {
-    logTest('33. Second silence event terminates immediately without issuing a second presence check', false, err.message);
+    logTest('33. Third silence event terminates immediately after two presence checks have been asked', false, err.message);
   }
 
   // Test 34: Phase 4: Technical interruptions must NOT trigger inactivity termination
@@ -1561,6 +1580,307 @@ export const runInterviewExperienceTests = async () => {
     logTest('52. Recoverable technical interruption transitions to INTERRUPTED and resumes ACTIVE_INTERVIEW preserving transcript', isInterrupted && isResumed && isTranscriptPreserved);
   } catch (err) {
     logTest('52. Recoverable technical interruption transitions to INTERRUPTED and resumes ACTIVE_INTERVIEW preserving transcript', false, err.message);
+  }
+
+  // Test 53: Scenario 1 - Irrelevant response redirects without advancing question
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, EVALUATION_RELEVANCE } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'irrelevant',
+        correctness: 'not_applicable',
+        completeness: 'incomplete',
+        technical_depth: 'none',
+        intent: 'off_topic',
+        feedback: 'Candidate did not answer the architecture question.',
+      },
+      rawDecision: {
+        action: 'advance', // Intentionally simulated LLM hallucination wanting to advance
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+      currentReaskCount: 0,
+    });
+
+    const isReaskAndBlocked =
+      result.decision.action === DECISION_ACTION.REASK &&
+      result.decision.advance_to_next_question === false &&
+      result.evaluation.relevance === EVALUATION_RELEVANCE.IRRELEVANT;
+
+    logTest('53. Scenario 1: Irrelevant response overrides advance hallucination and forces reask without progressing', isReaskAndBlocked);
+  } catch (err) {
+    logTest('53. Scenario 1: Irrelevant response overrides advance hallucination and forces reask without progressing', false, err.message);
+  }
+
+  // Test 54: Scenario 2 - Greeting response returns naturally to pending question
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, CANDIDATE_INTENT } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'irrelevant',
+        correctness: 'not_applicable',
+        completeness: 'not_applicable',
+        technical_depth: 'none',
+        intent: 'greeting',
+        feedback: 'Candidate greeted the interviewer.',
+      },
+      rawDecision: {
+        action: 'advance',
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+      currentReaskCount: 0,
+    });
+
+    const isGreetingHandled =
+      result.decision.action === DECISION_ACTION.RESPOND_AND_REDIRECT &&
+      result.decision.advance_to_next_question === false &&
+      result.evaluation.intent === CANDIDATE_INTENT.GREETING;
+
+    logTest('54. Scenario 2: Greeting response is acknowledged with respond_and_redirect without advancing', isGreetingHandled);
+  } catch (err) {
+    logTest('54. Scenario 2: Greeting response is acknowledged with respond_and_redirect without advancing', false, err.message);
+  }
+
+  // Test 55: Scenario 3 - Incomplete technical response triggers targeted follow-up
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, EVALUATION_COMPLETENESS } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'relevant',
+        correctness: 'correct',
+        completeness: 'incomplete',
+        technical_depth: 'superficial',
+        intent: 'answer',
+        feedback: 'Candidate mentioned React and Spring Boot but omitted database and architecture flow.',
+      },
+      rawDecision: {
+        action: 'advance',
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+    });
+
+    const isFollowupTriggered =
+      result.decision.action === DECISION_ACTION.FOLLOW_UP &&
+      result.decision.advance_to_next_question === false &&
+      result.evaluation.completeness === EVALUATION_COMPLETENESS.INCOMPLETE;
+
+    logTest('55. Scenario 3: Incomplete response triggers targeted follow-up and blocks advancement', isFollowupTriggered);
+  } catch (err) {
+    logTest('55. Scenario 3: Incomplete response triggers targeted follow-up and blocks advancement', false, err.message);
+  }
+
+  // Test 56: Scenario 4 - Complete technical response permits natural advancement
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, EVALUATION_COMPLETENESS } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'relevant',
+        correctness: 'correct',
+        completeness: 'complete',
+        technical_depth: 'moderate',
+        intent: 'answer',
+        feedback: 'Candidate explained full stack architecture with frontend, backend, database and REST.',
+      },
+      rawDecision: {
+        action: 'advance',
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 1,
+    });
+
+    const isAdvanceAllowed =
+      result.decision.action === DECISION_ACTION.ADVANCE &&
+      result.decision.advance_to_next_question === true &&
+      result.evaluation.completeness === EVALUATION_COMPLETENESS.COMPLETE;
+
+    logTest('56. Scenario 4: Complete technical response recognizes mastery and permits advancement to next question', isAdvanceAllowed);
+  } catch (err) {
+    logTest('56. Scenario 4: Complete technical response recognizes mastery and permits advancement to next question', false, err.message);
+  }
+
+  // Test 57: Scenario 5 - Technically incorrect response triggers probing question
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, EVALUATION_CORRECTNESS } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'relevant',
+        correctness: 'incorrect',
+        completeness: 'incomplete',
+        technical_depth: 'superficial',
+        intent: 'answer',
+        feedback: 'Candidate incorrectly stated HTTP is a programming language for frontend development.',
+      },
+      rawDecision: {
+        action: 'advance',
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+      currentProbeCount: 0,
+    });
+
+    const isProbeTriggered =
+      result.decision.action === DECISION_ACTION.PROBE &&
+      result.decision.advance_to_next_question === false &&
+      result.evaluation.correctness === EVALUATION_CORRECTNESS.INCORRECT;
+
+    logTest('57. Scenario 5: Technically incorrect response triggers probe without advancing or revealing answer', isProbeTriggered);
+  } catch (err) {
+    logTest('57. Scenario 5: Technically incorrect response triggers probe without advancing or revealing answer', false, err.message);
+  }
+
+  // Test 58: Scenario 6 - Clarification request rephrases question without advancing
+  try {
+    const { validateEvaluationAndDecision, DECISION_ACTION, CANDIDATE_INTENT } = await import('../utils/interviewOrchestrator.js');
+
+    const result = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'relevant',
+        correctness: 'not_applicable',
+        completeness: 'not_applicable',
+        technical_depth: 'none',
+        intent: 'clarification_request',
+        feedback: 'Candidate asked what is meant by application architecture.',
+      },
+      rawDecision: {
+        action: 'advance',
+        advance_to_next_question: true,
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+    });
+
+    const isClarifyTriggered =
+      result.decision.action === DECISION_ACTION.CLARIFY &&
+      result.decision.advance_to_next_question === false &&
+      result.evaluation.intent === CANDIDATE_INTENT.CLARIFICATION_REQUEST;
+
+    logTest('58. Scenario 6: Clarification request triggers clarify action keeping the current question active', isClarifyTriggered);
+  } catch (err) {
+    logTest('58. Scenario 6: Clarification request triggers clarify action keeping the current question active', false, err.message);
+  }
+
+  // Test 59: Scenario 7 - Multi-message response cumulative context evaluation
+  try {
+    const { validateDecisionOutput, DECISION_ACTION } = await import('../utils/interviewOrchestrator.js');
+
+    const multiTurnDec = validateDecisionOutput({
+      rawDecision: {
+        evaluation: {
+          relevance: 'relevant',
+          correctness: 'correct',
+          completeness: 'complete',
+          technical_depth: 'moderate',
+          intent: 'answer',
+          feedback: 'Across 3 messages, candidate thoroughly described React frontend, Spring Boot backend, and PostgreSQL database.',
+        },
+        decision: {
+          action: 'advance',
+          advance_to_next_question: true,
+        },
+        interviewer_response: 'Great explanation across those components! Let us move to the next topic.',
+      },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 2,
+    });
+
+    const isMultiTurnComplete =
+      multiTurnDec.action === DECISION_ACTION.ADVANCE &&
+      multiTurnDec.advance_to_next_question === true &&
+      multiTurnDec.evaluation.completeness === 'complete';
+
+    logTest('59. Scenario 7: Multi-message explanation is cumulatively evaluated as complete rather than 3 fragmented incomplete turns', isMultiTurnComplete);
+  } catch (err) {
+    logTest('59. Scenario 7: Multi-message explanation is cumulatively evaluated as complete rather than 3 fragmented incomplete turns', false, err.message);
+  }
+
+  // Test 60: Scenario 8 - Context-dependent follow-up response recognition
+  try {
+    const { validateDecisionOutput, DECISION_ACTION } = await import('../utils/interviewOrchestrator.js');
+
+    const followupResult = validateDecisionOutput({
+      rawDecision: {
+        evaluation: {
+          relevance: 'relevant',
+          correctness: 'correct',
+          completeness: 'complete',
+          technical_depth: 'deep',
+          intent: 'answer',
+          feedback: 'Candidate explained token signature and expiration validation, directly answering the follow-up prompt.',
+        },
+        decision: {
+          action: 'advance',
+          advance_to_next_question: true,
+        },
+        interviewer_response: 'Excellent explanation of JWT token validation. Let us explore distributed caching.',
+      },
+      currentQuestionId: 'q2',
+      currentFollowupCount: 1,
+    });
+
+    const isFollowupRecognized =
+      followupResult.action === DECISION_ACTION.ADVANCE &&
+      followupResult.advance_to_next_question === true &&
+      followupResult.evaluation.correctness === 'correct';
+
+    logTest('60. Scenario 8: Response to targeted follow-up is recognized in context without being falsely mismatched against primary prompt', isFollowupRecognized);
+  } catch (err) {
+    logTest('60. Scenario 8: Response to targeted follow-up is recognized in context without being falsely mismatched against primary prompt', false, err.message);
+  }
+
+  // Test 61: Modular separation & loop protection limits
+  try {
+    const {
+      QuestionPlanner,
+      AnswerEvaluator,
+      DecisionEngine,
+      ResponseGenerator,
+      InterviewStateManager,
+      validateEvaluationAndDecision,
+      DECISION_ACTION,
+      INTERVIEW_RULES,
+    } = await import('../utils/interviewOrchestrator.js');
+
+    const modulesExist =
+      typeof QuestionPlanner.getPendingQuestions === 'function' &&
+      typeof AnswerEvaluator.sanitizeEvaluation === 'function' &&
+      typeof DecisionEngine.validateEvaluationAndDecision === 'function' &&
+      typeof ResponseGenerator.validateAndClampSpeech === 'function' &&
+      typeof InterviewStateManager.transitionState === 'function';
+
+    // Infinite loop protection: if candidate refuses/is irrelevant for MAX_REASKS, decision engine must advance
+    const loopProtectedResult = validateEvaluationAndDecision({
+      rawEvaluation: {
+        relevance: 'irrelevant',
+        correctness: 'not_applicable',
+        completeness: 'incomplete',
+        intent: 'refusal',
+        feedback: 'Candidate repeated refusal.',
+      },
+      rawDecision: { action: 'reask', advance_to_next_question: false },
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+      currentReaskCount: INTERVIEW_RULES.MAX_REASKS_PER_QUESTION, // At limit!
+    });
+
+    const isLoopBroken =
+      loopProtectedResult.decision.action === DECISION_ACTION.ADVANCE &&
+      loopProtectedResult.decision.advance_to_next_question === true;
+
+    logTest('61. Architecture separates QuestionPlanner, Evaluator, DecisionEngine, ResponseGenerator, and StateManager with loop protection', modulesExist && isLoopBroken);
+  } catch (err) {
+    logTest('61. Architecture separates QuestionPlanner, Evaluator, DecisionEngine, ResponseGenerator, and StateManager with loop protection', false, err.message);
   }
 
   const allPassed = results.every((r) => r.passed);

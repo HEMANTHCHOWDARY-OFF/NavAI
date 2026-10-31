@@ -8,28 +8,34 @@ import { callOpenRouter } from './openrouterService.js';
 import { callGroqChat } from './groqService.js';
 import { supabase } from './supabaseClient.js';
 import { validateJobDescription } from './jobDescriptionValidator.js';
-import { extractAndValidateResume } from './resumeExtractionValidator.js';
+import { extractAndValidateResume, inspectResumeText } from './resumeExtractionValidator.js';
+import {
+  validateResumeFile,
+  validateResumeText,
+  extractTextFromFile,
+  RESUME_ERROR_MESSAGES,
+} from './resumeValidator.js';
 import { buildScreeningReport } from './screeningScoringEngine.js';
 
 export const DEFAULT_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_MODEL) ||
   (typeof process !== 'undefined' && process.env?.VITE_GEMINI_MODEL) ||
-  'gemini-3.5-flash-lite';
+  'gemini-2.5-flash';
 
 /**
  * Priority-Ordered Model Pipeline:
- * 1. gemini-3.5-flash-lite (Google AI Studio)
- * 2. gemini-3.1-flash-lite (Google AI Studio)
- * 3. gemma-4-26b-a4b-it    (Google AI Studio - Gemma 4 26B)
- * 4. gemma-4-31b-it        (Google AI Studio - Gemma 4 31B)
- * 5. openrouter            (OpenRouter Models)
+ * 1. gemini-2.5-flash   (Google AI Studio)
+ * 2. gemini-2.5-pro     (Google AI Studio)
+ * 3. gemini-flash-latest(Google AI Studio)
+ * 4. gemma-4-26b-a4b-it (Google AI Studio - Gemma 4 26B)
+ * 5. openrouter         (OpenRouter Models)
  * Emergency Safety Net: Groq API
  */
 export const ORDERED_MODEL_PIPELINE = [
-  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', provider: 'google', multimodal: true },
-  { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite', provider: 'google', multimodal: true },
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'google', multimodal: true },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'google', multimodal: true },
+  { id: 'gemini-flash-latest', name: 'Gemini Flash Latest', provider: 'google', multimodal: true },
   { id: 'gemma-4-26b-a4b-it', name: 'Gemma 4 26B', provider: 'google', multimodal: false },
-  { id: 'gemma-4-31b-it', name: 'Gemma 4 31B', provider: 'google', multimodal: false },
   { id: 'openrouter', name: 'OpenRouter Models', provider: 'openrouter', multimodal: false },
 ];
 
@@ -127,15 +133,12 @@ export const callGemini = async ({
 
     // Step 1 to 4: Google API Models (Gemini 3.5, Gemini 3.1, Gemma 4 26B, Gemma 4 31B)
     if (candidate.provider === 'google') {
-      // If payload contains binary PDF and model is text-only (Gemma), continue to next multimodal or text fallback
-      if (inlineData && !candidate.multimodal) {
-        console.info(`[ModelCascade] Skipping ${candidate.name} for binary payload (model is text-only).`);
-        continue;
-      }
+      // If payload contains binary PDF and model is text-only (Gemma), omit inlineData and use text prompt
+      const sendInlineData = inlineData && candidate.multimodal;
 
       try {
         const parts = [];
-        if (inlineData && candidate.multimodal) {
+        if (sendInlineData) {
           parts.push({
             inlineData: {
               mimeType: inlineData.mimeType || 'application/pdf',
@@ -254,23 +257,21 @@ export const callGemini = async ({
   }
 
   // Emergency safety net: Groq API
-  if (!inlineData) {
-    try {
-      console.warn('[ModelCascade] All 5 models exhausted. Engaging Groq emergency safety net...');
-      const groqRes = await callGroqChat({
-        messages: [{ role: 'user', content: prompt }],
-        systemPrompt: systemInstruction,
-      });
-      if (groqRes?.content) {
-        return {
-          text: groqRes.content,
-          modelUsed: `Groq Safety Net (${groqRes.modelUsed})`,
-          raw: groqRes,
-        };
-      }
-    } catch (groqErr) {
-      console.warn('[ModelCascade] Groq safety net failed:', groqErr.message);
+  try {
+    console.warn('[ModelCascade] All 5 models exhausted. Engaging Groq emergency safety net...');
+    const groqRes = await callGroqChat({
+      messages: [{ role: 'user', content: prompt }],
+      systemPrompt: systemInstruction,
+    });
+    if (groqRes?.content) {
+      return {
+        text: groqRes.content,
+        modelUsed: `Groq Safety Net (${groqRes.modelUsed})`,
+        raw: groqRes,
+      };
     }
+  } catch (groqErr) {
+    console.warn('[ModelCascade] Groq safety net failed:', groqErr.message);
   }
 
   throw lastError || new Error('All configured AI models in pipeline exhausted.');
@@ -281,22 +282,37 @@ export const callGemini = async ({
  */
 export const cleanAndParseJSON = (rawText) => {
   if (!rawText) return null;
-  let cleaned = rawText.trim();
-  if (cleaned.startsWith('```')) {
-    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '');
+  let cleaned = String(rawText).trim();
+  // Strip reasoning / think scratchpad tags if present
+  cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+  // Check for markdown code blocks anywhere in the output
+  const codeBlockMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (codeBlockMatch && codeBlockMatch[1]) {
+    try {
+      return JSON.parse(codeBlockMatch[1].trim());
+    } catch {
+      // Fall through to object boundary slicing if inner block had formatting issues
+      cleaned = codeBlockMatch[1].trim();
+    }
   }
+
   try {
     return JSON.parse(cleaned);
   } catch {
     const firstBrace = cleaned.indexOf('{');
     const lastBrace = cleaned.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      try {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      } catch {}
     }
     const firstBracket = cleaned.indexOf('[');
     const lastBracket = cleaned.lastIndexOf(']');
     if (firstBracket !== -1 && lastBracket !== -1 && lastBracket > firstBracket) {
-      return JSON.parse(cleaned.slice(firstBracket, lastBracket + 1));
+      try {
+        return JSON.parse(cleaned.slice(firstBracket, lastBracket + 1));
+      } catch {}
     }
     throw new Error('Unable to parse JSON from AI response');
   }
@@ -430,32 +446,47 @@ Structure:
  * Layer 2: AI-assisted evidence extraction (extracts requirements & resume evidence without hallucinating)
  * Layer 3: Deterministic scoring engine (calculates transparent mathematical scores from verified evidence)
  */
-export const screenResumeWithGemini = async (file, jobDescription = '', documentMetadata = null) => {
+export const screenResumeWithGemini = async (file, jobDescription = '', documentMetadata = null, preExtractedText = null) => {
   // Layer 1: Strict Input Validation (Deterministic)
+  // 1a. Strict Job Description Validation
   const jdValidation = validateJobDescription(jobDescription);
   if (!jdValidation.isValid) {
     throw new Error(jdValidation.error);
   }
 
-  const fileValidation = await extractAndValidateResume(file);
-  if (!fileValidation.isValid) {
-    throw new Error(fileValidation.error);
+  // 1b. Strict Resume File Validation
+  const fileCheck = validateResumeFile(file);
+  if (!fileCheck.isValid) {
+    throw new Error(fileCheck.message || fileCheck.error);
+  }
+
+  // 1c. Strict Resume Text Extraction & Validation
+  let extractedResumeText = preExtractedText;
+  if (!extractedResumeText && extractedResumeText !== '') {
+    try {
+      extractedResumeText = await extractTextFromFile(file);
+    } catch (extractErr) {
+      console.warn('[geminiService] Resume extraction warning:', extractErr);
+    }
+  }
+
+  const textValidation = validateResumeText(extractedResumeText);
+  if (!textValidation.isValid) {
+    throw new Error(textValidation.message || textValidation.error);
   }
 
   let inlineData = null;
-  let textFallback = fileValidation.text || '';
+  let textFallback = extractedResumeText || '';
 
-  if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
-    const base64 = await fileToBase64(file);
-    inlineData = {
-      mimeType: 'application/pdf',
-      data: base64,
-    };
-  } else if (!textFallback) {
+  if (file && (file.type === 'application/pdf' || file.name?.endsWith('.pdf'))) {
     try {
-      textFallback = await file.text();
-    } catch {
-      textFallback = `Resume filename: ${file.name}`;
+      const base64 = await fileToBase64(file);
+      inlineData = {
+        mimeType: 'application/pdf',
+        data: base64,
+      };
+    } catch (b64Err) {
+      console.warn('[geminiService] Could not convert PDF to base64 inlineData, falling back to text stream:', b64Err);
     }
   }
 
@@ -465,13 +496,25 @@ CRITICAL OPERATING RULES:
 2. DO NOT INVENT or assume skills, qualifications, certifications, project outcomes, or employers that are not in the resume.
 3. DO NOT INVENT requirements that are not in the job description.
 4. DO NOT ASSIGN FINAL NUMERICAL SCORES. NavAI's deterministic scoring engine computes all scores mathematically from your extracted evidence matrix.
-5. Extract requirements from the job description and evaluate candidate evidence with status:
-   - "demonstrated": Direct explicit resume evidence proves the requirement.
+5. DOCUMENT AUTHENTICITY VALIDATION:
+   First verify whether the uploaded document is genuinely a candidate resume/CV, OR if it is an unrelated document (such as an academic laboratory manual, programming assignment, textbook excerpt, course syllabus, essay, or code dump).
+   - If the document is NOT a genuine resume (e.g., an academic laboratory manual, programming exercise, textbook):
+     Set "is_valid_resume": false
+     Set "document_type": "laboratory_manual" | "academic_assignment" | "unrelated_document"
+     Set "rejection_reason": "The uploaded document is an academic laboratory manual or code assignment, not a candidate resume."
+     Mark ALL requirements as "not_demonstrated" with evidence: null.
+     CRITICAL: NEVER treat textbook questions, lab manual code snippets, or academic problem statements as candidate job experience or demonstrated skills!
+   - If the document IS a genuine resume:
+     Set "is_valid_resume": true
+     Set "document_type": "resume"
+     Set "rejection_reason": null
+6. Extract requirements from the job description and evaluate candidate evidence with status:
+   - "demonstrated": Direct explicit resume evidence proves the requirement in candidate's career/projects.
    - "partially_demonstrated": Relevant evidence exists, but full requirement is unproven or lacks depth.
    - "not_demonstrated": No sufficient supporting evidence in resume.
    - "unclear": Information is ambiguous or unverifiable.
-6. For each requirement, quote exact verbatim text from the resume in "evidence", specify "resume_section", and provide concise rationale.
-7. Return strictly valid JSON with no markdown wrapping or conversational preamble.`;
+7. For each requirement, quote exact verbatim text from the resume in "evidence", specify "resume_section", and provide concise rationale.
+8. Return strictly valid JSON with no markdown wrapping or conversational preamble.`;
 
   const prompt = `Perform structured evidence extraction for this resume against the validated job description.
 
@@ -484,6 +527,9 @@ ${documentMetadata ? `=== DOCUMENT METADATA ===\n${JSON.stringify(documentMetada
 CRITICAL: Return ONLY a valid JSON object matching this schema:
 {
   "document_diagnostics": {
+    "is_valid_resume": true,
+    "document_type": "resume | laboratory_manual | academic_assignment | unrelated_document",
+    "rejection_reason": null,
     "sections_found": ["Experience", "Education", "Skills", "Projects"],
     "has_email": true,
     "has_phone": true,
@@ -525,8 +571,9 @@ CRITICAL: Return ONLY a valid JSON object matching this schema:
   }
 
   // Layer 3: Deterministic Scoring Engine
+  const baseDiagnostics = inspectResumeText(extractedResumeText);
   const diagnostics = {
-    ...fileValidation.diagnostics,
+    ...baseDiagnostics,
     ...(parsed.document_diagnostics || {}),
   };
 
@@ -1020,6 +1067,92 @@ export const playGeminiAudioOrFallback = async (text, onFallback) => {
     onFallback();
   }
   return false;
+};
+
+/**
+ * Real-time Streaming Content Generation via Gemini SSE Gateway
+ */
+export const streamGeminiChat = async ({
+  prompt = '',
+  systemInstruction = '',
+  model = DEFAULT_MODEL,
+  temperature = 0.6,
+  signal = null,
+  onToken = () => {},
+}) => {
+  const contents = [];
+  if (prompt) {
+    contents.push({
+      role: 'user',
+      parts: [{ text: prompt }],
+    });
+  }
+
+  const payload = {
+    model,
+    stream: true,
+    contents,
+    generationConfig: {
+      temperature,
+      maxOutputTokens: 1024,
+    },
+  };
+
+  if (systemInstruction) {
+    payload.systemInstruction = {
+      role: 'system',
+      parts: [{ text: systemInstruction }],
+    };
+  }
+
+  const response = await fetch('/api/ai/gemini', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Gemini stream failed with status ${response.status}: ${errText}`);
+  }
+
+  if (!response.body) {
+    throw new Error('Gemini response body is null');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let lineBuffer = '';
+  let fullText = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    lineBuffer += decoder.decode(value, { stream: true });
+    const lines = lineBuffer.split('\n');
+    lineBuffer = lines.pop() || '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || !line.startsWith('data:')) continue;
+
+      const dataStr = line.slice(5).trim();
+      if (!dataStr) continue;
+
+      try {
+        const parsed = JSON.parse(dataStr);
+        const textChunk = parsed?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (textChunk) {
+          fullText += textChunk;
+          onToken(textChunk);
+        }
+      } catch {}
+    }
+  }
+
+  return { text: fullText };
 };
 
 

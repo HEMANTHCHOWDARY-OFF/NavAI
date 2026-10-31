@@ -35,7 +35,8 @@ export const PhilosophySection = () => {
   ];
 
   return (
-    <section id="pipeline" className="relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
+    <section id="how-it-works" className="relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
+      <span id="pipeline" className="sr-only" />
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-20">

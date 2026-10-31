@@ -50,6 +50,24 @@ const PLACEHOLDER_TERMS = new Set([
   'dummy',
 ]);
 
+// Meta-documentation, developer instructions, code files, or system prompts that are not job postings
+const META_AND_INSTRUCTION_PATTERNS = [
+  /\bhow\s+(?:the\s+)?validation\s+works\b/i,
+  /\b(?:frontend|service-level|backend)\s+safeguard\b/i,
+  /\bresume(?:screener)?main\.(?:jsx?|tsx?)\b/i,
+  /\b(?:geminiservice|jobdescriptionvalidator|resumevalidator)\.(?:jsx?|tsx?)\b/i,
+  /\bwhat\s+it\s+validates\b/i,
+  /\bclear\s+error\s+messaging\b/i,
+  /\bstrictly\s+validated\s+before\s+any\s+screening\b/i,
+  /\bplease\s+enter\s+a\s+valid\s+job\s+description\b/i,
+  /\buser_request\b/i,
+  /\bsystem\s+prompt\b/i,
+  /\blaboratory\s+manual\b/i,
+  /\baim\s*:\s*(?:to\s+write|to\s+implement|to\s+compare)\b/i,
+  /\bthis\s+is\s+the\s+job\s+description\s+that\s+i\s+have\s+provided\b/i,
+  /\bhere\s+is\s+how\s+the\s+validation\s+works\b/i,
+];
+
 // Recognizable job roles / titles keywords
 const ROLE_INDICATORS = [
   'engineer',
@@ -308,10 +326,32 @@ export const validateJobDescription = (text) => {
     };
   }
 
-  // 7. Semantic and structural inspection
-  const rolesFound = ROLE_INDICATORS.filter((role) => lower.includes(role));
-  const responsibilitiesFound = RESPONSIBILITY_INDICATORS.filter((resp) => lower.includes(resp));
-  const requirementsFound = REQUIREMENT_INDICATORS.filter((req) => lower.includes(req));
+  // 7. Check for software meta-documentation, validation instructions, or non-job content
+  for (const pattern of META_AND_INSTRUCTION_PATTERNS) {
+    if (pattern.test(normalized)) {
+      return {
+        isValid: false,
+        error: INVALID_JOB_DESCRIPTION_MESSAGE,
+        reason: 'Input contains software meta-documentation or application instructions, not a job description.',
+      };
+    }
+  }
+
+  // 8. Semantic and structural inspection
+  // Strip parenthetical example lists such as "(e.g., engineer, developer, manager, designer)" so examples don't count as real job roles
+  const textWithoutExamples = lower.replace(/\((?:e\.g\.|such\s+as|for\s+example)[^)]*\)/gi, ' ');
+  const rolesFound = ROLE_INDICATORS.filter((role) => {
+    const roleRegex = new RegExp(`\\b${role}\\b`, 'i');
+    return roleRegex.test(textWithoutExamples);
+  });
+  const responsibilitiesFound = RESPONSIBILITY_INDICATORS.filter((resp) => {
+    const respRegex = new RegExp(`\\b${resp}\\b`, 'i');
+    return respRegex.test(lower);
+  });
+  const requirementsFound = REQUIREMENT_INDICATORS.filter((req) => {
+    const reqRegex = new RegExp(`\\b${req}\\b`, 'i');
+    return reqRegex.test(lower);
+  });
   const skillsFound = DOMAIN_SKILL_INDICATORS.filter((skill) => {
     const regex = new RegExp(`\\b${skill.replace(/[+]/g, '\\+')}\\b`, 'i');
     return regex.test(lower);

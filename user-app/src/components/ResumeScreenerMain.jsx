@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useCredits } from '../contexts/CreditContext';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -10,6 +9,12 @@ import { listUserResumes, BUCKET_NAME } from '../services/storage';
 import { supabase } from '../utils/supabaseClient';
 import { careerMetricsService } from '../services/careerMetricsService';
 import { validateJobDescription, INVALID_JOB_DESCRIPTION_MESSAGE } from '../utils/jobDescriptionValidator';
+import {
+  validateResumeFile,
+  validateResumeText,
+  extractTextFromFile,
+  RESUME_ERROR_MESSAGES,
+} from '../utils/resumeValidator';
 import { saveScreeningReport } from '../services/screeningReportService';
 
 const ResumeScreenerMain = () => {
@@ -33,6 +38,7 @@ const ResumeScreenerMain = () => {
   const [processingState, setProcessingState] = useState('ready'); // ready, validating, extracting, matching, calculating, completed, invalid_input, analysis_failed
   const [processingMessage, setProcessingMessage] = useState('');
   const activeRequestIdRef = useRef(0);
+  const resultsRef = useRef(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -57,6 +63,10 @@ const ResumeScreenerMain = () => {
         fileName: uploadedFile?.name || 'Resume.pdf',
       });
     }
+
+    setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
   };
 
   const handleSelectStoredResume = async (resume) => {
@@ -70,7 +80,26 @@ const ResumeScreenerMain = () => {
       if (dlErr || !blob) throw new Error(dlErr?.message || 'Could not fetch saved resume.');
 
       const file = new File([blob], resume.file_name, { type: resume.file_type });
+      
+      const fileCheck = validateResumeFile(file);
+      if (!fileCheck.isValid) {
+        setError(fileCheck.message || fileCheck.error);
+        setUploadedFile(null);
+        setProcessingState('invalid_input');
+        return;
+      }
+
+      const extractedText = await extractTextFromFile(file);
+      const textCheck = validateResumeText(extractedText);
+      if (!textCheck.isValid) {
+        setError(textCheck.message || textCheck.error);
+        setUploadedFile(null);
+        setProcessingState('invalid_input');
+        return;
+      }
+
       setUploadedFile(file);
+      setProcessingState('ready');
     } catch (err) {
       console.error('Error loading saved resume:', err);
       setError(`Failed to select stored resume: ${err.message}`);
@@ -79,9 +108,33 @@ const ResumeScreenerMain = () => {
     }
   };
 
-  const handleFileUpload = (event) => {
+  const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (file) {
+      const fileCheck = validateResumeFile(file);
+      if (!fileCheck.isValid) {
+        setError(fileCheck.message || fileCheck.error);
+        setUploadedFile(null);
+        if (event.target) event.target.value = '';
+        setProcessingState('invalid_input');
+        return;
+      }
+
+      // Pre-flight content validation on upload
+      try {
+        const extractedText = await extractTextFromFile(file);
+        const textCheck = validateResumeText(extractedText);
+        if (!textCheck.isValid) {
+          setError(textCheck.message || textCheck.error);
+          setUploadedFile(null);
+          if (event.target) event.target.value = '';
+          setProcessingState('invalid_input');
+          return;
+        }
+      } catch (extractErr) {
+        console.warn('[ResumeScreener] Upload pre-check warning:', extractErr);
+      }
+
       setUploadedFile(file);
       setError(null);
       setProcessingState('ready');
@@ -97,7 +150,9 @@ const ResumeScreenerMain = () => {
   };
 
   const handleRunAnalysis = async () => {
-    // Stage 1: Pre-validation checks
+    // Stage 1: Pre-validation checks & duplicate prevention
+    if (loading) return;
+
     if (!uploadedFile) {
       setError('Please upload or select a resume in Step 01.');
       setProcessingState('invalid_input');
@@ -109,7 +164,30 @@ const ResumeScreenerMain = () => {
       return;
     }
 
-    // Stage 2: Strict Job Description Validation (Frontend safeguard)
+    // Stage 2: File-level validation
+    const fileCheck = validateResumeFile(uploadedFile);
+    if (!fileCheck.isValid) {
+      setError(fileCheck.message || fileCheck.error);
+      setProcessingState('invalid_input');
+      return;
+    }
+
+    // Stage 3: Extract resume text & validate resume content BEFORE credit deduction
+    let extractedResumeText = '';
+    try {
+      extractedResumeText = await extractTextFromFile(uploadedFile);
+    } catch (extractErr) {
+      console.warn('[ResumeScreener] Resume extraction error:', extractErr);
+    }
+
+    const resumeCheck = validateResumeText(extractedResumeText);
+    if (!resumeCheck.isValid) {
+      setError(resumeCheck.message || resumeCheck.error);
+      setProcessingState('invalid_input');
+      return;
+    }
+
+    // Stage 4: Strict Job Description Validation (Frontend safeguard)
     const jdCheck = validateJobDescription(jobDescription);
     if (!jdCheck.isValid) {
       setError(jdCheck.error || INVALID_JOB_DESCRIPTION_MESSAGE);
@@ -135,7 +213,7 @@ const ResumeScreenerMain = () => {
     setProcessingMessage('Validating input parameters...');
 
     try {
-      // Server-authoritative credit deduction ONLY after input validation passes
+      // Server-authoritative credit deduction ONLY after ALL input validations (resume & JD) pass
       const deduction = await consume('RESUME_SCREENING', {
         source: 'manual_trigger',
         fileName: uploadedFile.name,
@@ -154,7 +232,7 @@ const ResumeScreenerMain = () => {
       setProcessingMessage('Extracting resume content & structure...');
 
       // Execute 3-layer deterministic screening pipeline
-      const result = await screenResumeWithGemini(uploadedFile, jobDescription.trim());
+      const result = await screenResumeWithGemini(uploadedFile, jobDescription.trim(), null, extractedResumeText);
 
       if (activeRequestIdRef.current !== requestId) return;
 
@@ -438,24 +516,41 @@ const ResumeScreenerMain = () => {
         )}
 
         {/* Step 03: Analyze Action Banner */}
-        <div className="bg-[#FFFFFF] rounded-3xl p-6 sm:p-7 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div ref={resultsRef} className={`rounded-3xl p-6 sm:p-7 border shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4 transition-all ${
+          hasResults 
+            ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] border-[#B7D5C2]' 
+            : 'bg-[#FFFFFF] border-[#DDE3DD]'
+        }`}>
           <div className="flex items-center gap-3.5 w-full md:w-auto">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-colors ${
-              isReadyToAnalyze ? 'bg-[#D8E8DC] text-[#2F6B4F]' : 'bg-[#F0F2EF] text-[#667168]'
+              hasResults
+                ? 'bg-[#2F6B4F] text-white shadow-sm'
+                : isReadyToAnalyze 
+                ? 'bg-[#D8E8DC] text-[#2F6B4F]' 
+                : 'bg-[#F0F2EF] text-[#667168]'
             }`}>
-              {isReadyToAnalyze ? '✓' : '03'}
+              {hasResults ? '✓' : isReadyToAnalyze ? '✓' : '03'}
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-[#17221B]">
+              <h3 className="text-sm sm:text-base font-bold text-[#17221B] flex items-center gap-2">
                 {loading
                   ? (processingMessage || 'Screening in progress...')
+                  : hasResults
+                  ? 'Screening complete!'
                   : isReadyToAnalyze
                   ? 'Ready for screening audit'
                   : 'Complete Steps 01 & 02 to analyze'}
+                {hasResults && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D8E8DC] text-[#2F6B4F] border border-[#2F6B4F]/20">
+                    REPORT READY
+                  </span>
+                )}
               </h3>
               <p className="text-xs text-[#667168]">
                 {loading
                   ? 'Executing 3-layer deterministic screening: validation → structured extraction → mathematical scoring.'
+                  : hasResults
+                  ? 'Your verified audit is ready. Click "View Report" to open the detailed audit report in a new tab.'
                   : !uploadedFile && !jobDescription.trim()
                   ? 'Upload your resume in Step 01 and paste the job description in Step 02.'
                   : !uploadedFile
@@ -468,77 +563,68 @@ const ResumeScreenerMain = () => {
           </div>
 
           <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-            {(uploadedFile || jobDescription) && (
-              <button
-                type="button"
-                onClick={handleNewAnalysis}
-                disabled={loading}
-                className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] text-[#667168] hover:text-[#17221B] hover:bg-[#F7F8F3] text-xs font-medium transition-colors"
-              >
-                Reset All
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleRunAnalysis}
-              disabled={loading || !isReadyToAnalyze}
-              className={`px-7 py-3 rounded-xl text-xs font-semibold tracking-tight transition-all flex items-center justify-center gap-2 shadow-sm ${
-                isReadyToAnalyze && !loading
-                  ? 'bg-[#2F6B4F] hover:bg-[#25563e] text-white shadow-[0_4px_16px_rgba(47,107,79,0.25)] cursor-pointer'
-                  : 'bg-[#E5E9E5] text-[#9BA89E] cursor-not-allowed'
-              }`}
-            >
-              {loading ? (
-                <div className="flex items-center gap-2">
-                  <ThinkingOrbPill state="searching" size={20} text={processingMessage || 'Screening...'} />
-                </div>
-              ) : (
-                <>
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>Analyze Resume</span>
-                  <span>→</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Results Section: Display only the two options without the inline report */}
-        <AnimatePresence>
-          {hasResults && (
-            <motion.div
-              key="screener-results-actions"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35 }}
-              className="flex flex-wrap items-center justify-center gap-3 my-8"
-            >
-              {currentReportId && (
+            {hasResults && currentReportId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleNewAnalysis}
+                  className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] text-[#667168] hover:text-[#17221B] hover:bg-[#F7F8F3] text-xs font-medium transition-colors"
+                >
+                  Analyze Another
+                </button>
                 <button
                   type="button"
                   onClick={() => window.open(`/resume-screener/report/${currentReportId}`, '_blank')}
                   data-cursor="VIEW_REPORT"
-                  className="bg-[#2F6B4F] hover:bg-[#25563e] text-white px-7 py-3 rounded-full text-xs sm:text-sm font-semibold tracking-tight shadow-[0_4px_16px_rgba(47,107,79,0.25)] transition-all inline-flex items-center gap-2 cursor-pointer"
+                  className="bg-[#2F6B4F] hover:bg-[#25563e] text-white px-7 py-3 rounded-xl text-xs sm:text-sm font-semibold tracking-tight shadow-[0_4px_16px_rgba(47,107,79,0.25)] hover:shadow-[0_6px_20px_rgba(47,107,79,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
+                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
                   <span>View Report</span>
                   <span className="text-sm font-bold">↗</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={handleNewAnalysis}
-                data-cursor="RESET"
-                className="bg-white hover:bg-[#F7F8F3] text-[#17221B] border border-[#DDE3DD] px-7 py-3 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm"
-              >
-                <span>Analyze Another Resume</span>
-                <span>→</span>
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </>
+            ) : (
+              <>
+                {(uploadedFile || jobDescription) && (
+                  <button
+                    type="button"
+                    onClick={handleNewAnalysis}
+                    disabled={loading}
+                    className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] text-[#667168] hover:text-[#17221B] hover:bg-[#F7F8F3] text-xs font-medium transition-colors"
+                  >
+                    Reset All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleRunAnalysis}
+                  disabled={loading || !isReadyToAnalyze}
+                  className={`px-7 py-3 rounded-xl text-xs font-semibold tracking-tight transition-all flex items-center justify-center gap-2 shadow-sm ${
+                    isReadyToAnalyze && !loading
+                      ? 'bg-[#2F6B4F] hover:bg-[#25563e] text-white shadow-[0_4px_16px_rgba(47,107,79,0.25)] cursor-pointer'
+                      : 'bg-[#E5E9E5] text-[#9BA89E] cursor-not-allowed'
+                  }`}
+                >
+                  {loading ? (
+                    <div className="flex items-center gap-2">
+                      <ThinkingOrbPill state="searching" size={20} text={processingMessage || 'Screening...'} />
+                    </div>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>Analyze Resume</span>
+                      <span>→</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );

@@ -57,7 +57,9 @@ export const LandingPage = () => {
   }, [prefersReduced]);
 
   const handleNavigateSection = (id) => {
-    const el = document.getElementById(id);
+    let el = document.getElementById(id);
+    if (!el && id === 'how-it-works') el = document.getElementById('pipeline');
+    if (!el && id === 'pipeline') el = document.getElementById('how-it-works');
     if (!el) return;
     if (lenisRef.current) {
       lenisRef.current.scrollTo(el, { offset: -30, duration: 1.4 });

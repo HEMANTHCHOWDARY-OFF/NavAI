@@ -204,9 +204,13 @@ html.dark .bg-gray-800 {
 }
 
 /* Final CTA Section & Big Emerald Banners (#2F6B4F) */
-html.dark section[class*="bg-[#2F6B4F]"] {
+html.dark section[class*="bg-[#2F6B4F]"],
+html.dark section[class*="bg-[#2F6B4F]"]:hover,
+html.dark .final-cta-section,
+html.dark .final-cta-section:hover {
   background: radial-gradient(circle at 50% 90%, rgba(255, 112, 40, 0.28) 0%, rgba(166, 56, 18, 0.22) 35%, #0A0A0A 75%) !important;
   border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
 }
 html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#3d8363]"],
 html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#1b4331]"] {
@@ -241,8 +245,7 @@ html.dark [class*="bg-primary-blue"] {
 html.dark button[class*="bg-[#2F6B4F]"]:hover,
 html.dark button[class*="bg-[#25563e]"]:hover,
 html.dark button[class*="bg-[#23533c]"]:hover,
-html.dark a[class*="bg-[#2F6B4F]"]:hover,
-html.dark [class*="bg-[#2F6B4F]"]:hover {
+html.dark a[class*="bg-[#2F6B4F]"]:hover {
   background: linear-gradient(135deg, #FF9B32 0%, #FF7028 100%) !important;
   box-shadow: 0 6px 26px rgba(255, 112, 40, 0.45) !important;
 }

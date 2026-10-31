@@ -19,6 +19,24 @@ const cleanUrl = (url) => {
   return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 };
 
+const cleanSummary = (text) => {
+  if (!text) return '';
+  return text
+    .split(/\n\s*\n/)
+    .map(p => p.replace(/\r\n/g, '\n').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+const cleanBulletText = (b) => {
+  if (!b) return '';
+  return b
+    .replace(/\r\n/g, '\n')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+};
+
 const hasMeaningfulData = (data) => {
   if (!data || typeof data !== 'object') return false;
 
@@ -419,13 +437,13 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
     const LINK_HEX    = '0b4ea2';
 
     const SZ_NAME     = 44;  // 22pt Bold (Arial)
-    const SZ_ROLE     = 26;  // 13pt Bold (Arial)
-    const SZ_SECTION  = 28;  // 14pt Bold (Arial)
-    const SZ_JOBTITLE = 26;  // 13pt Bold (Arial)
-    const SZ_BODY     = 24;  // 12pt Regular (Arial)
-    const SZ_SKILLS   = 24;  // 12pt (Arial)
-    const SZ_META     = 24;  // 12pt (Arial)
-    const SZ_CONTACT  = 24;  // 12pt (Arial)
+    const SZ_ROLE     = 22;  // 11pt Bold (Arial)
+    const SZ_SECTION  = 25;  // 12.5pt Bold (Arial)
+    const SZ_JOBTITLE = 22;  // 11pt Bold (Arial)
+    const SZ_BODY     = 20;  // 10pt Regular (Arial)
+    const SZ_SKILLS   = 20;  // 10pt (Arial)
+    const SZ_META     = 20;  // 10pt (Arial)
+    const SZ_CONTACT  = 20;  // 10pt (Arial)
 
     // A4 page = 11906 twips wide. Margins 0.65 in ≈ 936 twips
     const MARGIN_H    = 936;
@@ -552,13 +570,14 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
     // ── 2. PROFESSIONAL SUMMARY ──────────────────────────────────────
     if (professionalSummary && professionalSummary.trim()) {
-      body.push(
-        sectionHeading('Professional Summary'),
-        new Paragraph({
-          children: [new TextRun({ text: professionalSummary, size: SZ_BODY, color: BLACK_HEX })],
+      body.push(sectionHeading('Professional Summary'));
+      cleanSummary(professionalSummary).split('\n\n').forEach((para) => {
+        body.push(new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          children: [new TextRun({ text: para, size: SZ_BODY, color: BLACK_HEX })],
           spacing: sp(100),
-        }),
-      );
+        }));
+      });
     }
 
     // ── 3. TECHNICAL SKILLS ──────────────────────────────────────────

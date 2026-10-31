@@ -8,13 +8,20 @@ import { supabase } from './supabaseClient.js';
 const DEFAULT_GROQ_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_MODEL) ||
   (typeof process !== 'undefined' && process.env?.VITE_GROQ_MODEL) ||
-  'openai/gpt-oss-120b';
+  'qwen/qwen3.8-27b';
 
-const CANDIDATE_CHAT_MODELS = [
-  DEFAULT_GROQ_MODEL,
+const KNOWN_GROQ_MODELS = [
   'qwen/qwen3.8-27b',
+  'openai/gpt-oss-120b',
   'openai/gpt-oss-20b',
 ];
+
+const CANDIDATE_CHAT_MODELS = Array.from(
+  new Set([
+    ...(DEFAULT_GROQ_MODEL ? [DEFAULT_GROQ_MODEL] : []),
+    ...KNOWN_GROQ_MODELS,
+  ])
+);
 
 const WHISPER_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_WHISPER_MODEL) ||
@@ -150,6 +157,178 @@ export const callGroqChat = async ({
   }
 
   throw lastError || new Error('Failed to generate response from Groq API across all candidate models.');
+};
+
+/**
+ * Real-time Streaming Chat Completion via Groq SSE Gateway
+ * Calls onToken as tokens stream in, enabling progressive rendering and sentence buffering.
+ */
+export const streamGroqChat = async ({
+  messages = [],
+  systemPrompt = '',
+  temperature = 0.6,
+  maxTokens = 1024,
+  jsonMode = false,
+  timeoutMs = 20000,
+  signal = null,
+  onToken = () => {},
+}) => {
+  const formattedMessages = [];
+  if (systemPrompt) {
+    formattedMessages.push({ role: 'system', content: systemPrompt });
+  }
+
+  formattedMessages.push(
+    ...messages.map((m) => ({
+      role: m.role === 'ai' ? 'assistant' : m.role,
+      content: m.content,
+    }))
+  );
+
+  let lastError = null;
+
+  for (const model of CANDIDATE_CHAT_MODELS) {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const onExternalAbort = () => {
+      controller.abort();
+    };
+    if (signal) {
+      signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+
+    try {
+      const requestBody = {
+        model,
+        messages: formattedMessages,
+        temperature,
+        max_tokens: maxTokens,
+        stream: true,
+      };
+
+      if (jsonMode) {
+        requestBody.response_format = { type: 'json_object' };
+      }
+
+      const response = await fetch('/api/ai/groq/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+      if (signal) {
+        signal.removeEventListener('abort', onExternalAbort);
+      }
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const errMsg = data?.error?.message || response.statusText;
+        console.warn(`Groq stream on model ${model} failed (${response.status}):`, errMsg);
+
+        const isContextError = response.status === 400 && (
+          errMsg.toLowerCase().includes('context_length') ||
+          errMsg.toLowerCase().includes('maximum context length') ||
+          errMsg.toLowerCase().includes('token limit') ||
+          data?.error?.code === 'context_length_exceeded'
+        );
+
+        const err = new Error(errMsg || `Groq HTTP ${response.status}`);
+        err.status = response.status;
+        err.isContextLengthError = isContextError;
+
+        if (isContextError) {
+          err.code = 'context_length_exceeded';
+          throw err;
+        }
+
+        lastError = err;
+        continue;
+      }
+
+      if (!response.body) {
+        throw new Error('Response body is empty or unsupported for streaming');
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let lineBuffer = '';
+      let fullContent = '';
+      let hasReceivedAnyToken = false;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split('\n');
+        lineBuffer = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || !line.startsWith('data:')) continue;
+
+          const dataStr = line.slice(5).trim();
+          if (dataStr === '[DONE]') {
+            break;
+          }
+
+          try {
+            const parsed = JSON.parse(dataStr);
+            const delta = parsed?.choices?.[0]?.delta?.content;
+            if (delta) {
+              hasReceivedAnyToken = true;
+              fullContent += delta;
+              onToken(delta);
+            }
+          } catch {
+            // Ignore partial JSON chunk line parsing
+          }
+        }
+      }
+
+      // Process any trailing line in buffer
+      if (lineBuffer.trim().startsWith('data:')) {
+        const dataStr = lineBuffer.trim().slice(5).trim();
+        if (dataStr && dataStr !== '[DONE]') {
+          try {
+            const parsed = JSON.parse(dataStr);
+            const delta = parsed?.choices?.[0]?.delta?.content;
+            if (delta) {
+              fullContent += delta;
+              onToken(delta);
+            }
+          } catch {}
+        }
+      }
+
+      return { content: fullContent, modelUsed: model };
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (signal) {
+        signal.removeEventListener('abort', onExternalAbort);
+      }
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      if (err.isContextLengthError || err.code === 'context_length_exceeded') {
+        throw err;
+      }
+      console.warn(`Groq stream model ${model} exception:`, err.message);
+      lastError = err;
+      continue;
+    }
+  }
+
+  throw lastError || new Error('Failed to stream response from Groq API across candidate models.');
 };
 
 export const isContextLengthError = (err) => {

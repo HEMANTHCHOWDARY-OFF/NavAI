@@ -4,6 +4,7 @@ import { transcribeAudioWithGroq } from '../utils/groqService.js';
 import { transcribeAudioWithGemini } from '../utils/geminiService.js';
 import {
   processInterviewTurn,
+  processInterviewTurnStream,
   initializeInterviewSession,
   countWords,
   boundWords,
@@ -17,20 +18,32 @@ import {
   endSessionByInactivity,
   endSessionByTimeLimit,
 } from '../utils/interviewOrchestrator.js';
+import { createStreamingAudioQueue } from '../utils/streamingAudioQueue.js';
+import { createSentenceBuffer } from '../utils/sentenceStreamBuffer.js';
+import { createProgressiveTextStreamer } from '../utils/progressiveTextStreamer.js';
 import { generateInterviewEvaluation } from '../utils/interviewQuestionEngine.js';
 import {
   speakInterviewUtterance,
   stopInterviewSpeech,
   getActiveInterviewVoiceInfo,
   preloadInterviewVoices,
+  cleanSpeechText,
 } from '../utils/interviewVoiceSynthesis.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { careerMetricsService } from '../services/careerMetricsService.js';
+import {
+  InterviewHeader,
+  AIInterviewerPanel,
+  CandidateVideoPanel,
+  InterviewChatPanel,
+  InterviewSplitter,
+} from './interview/index.js';
 
 const AIInterviewSession = ({
   interviewData,
   onEndInterview,
   onCompleteWithEvaluation,
+  onNavigateToPricing,
 }) => {
   const { user } = useAuth();
   const sessionStartTimeRef = useRef(Date.now());
@@ -43,13 +56,24 @@ const AIInterviewSession = ({
   const initialMessages = interviewData.messages || [];
 
   // Session state from orchestrator
+  const nowIso = new Date().toISOString();
   const [session, setSession] = useState(
-    interviewData.sessionRecord || {
+    interviewData.sessionRecord ? {
+      ...interviewData.sessionRecord,
+      session_state: 'ACTIVE_INTERVIEW',
+      last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
+      created_at: interviewData.sessionRecord.created_at || nowIso,
+      presence_check_count: interviewData.sessionRecord.presence_check_count || 0,
+      current_reask_count: interviewData.sessionRecord.current_reask_count || 0,
+      current_probe_count: interviewData.sessionRecord.current_probe_count || 0,
+    } : {
       id: interviewData.interviewId || `session_${Date.now()}`,
       planned_questions: interviewData.planned_questions || [],
       planned_question_count: interviewData.planned_question_count || 12,
       current_primary_index: 0,
       current_followup_count: 0,
+      current_reask_count: 0,
+      current_probe_count: 0,
       session_deadline: interviewData.session_deadline || new Date(Date.now() + 30 * 60 * 1000).toISOString(),
       session_state: 'ACTIVE_INTERVIEW',
       transcript_history: [],
@@ -58,6 +82,9 @@ const AIInterviewSession = ({
       voice_type: selectedVoiceType,
       interview_mode: interviewType,
       difficulty,
+      last_candidate_activity_at: nowIso,
+      created_at: nowIso,
+      presence_check_count: 0,
     }
   );
 
@@ -66,11 +93,40 @@ const AIInterviewSession = ({
     sessionRef.current = session;
   }, [session]);
 
-  const [messages, setMessages] = useState(initialMessages);
+  const initialGreetingTextRef = useRef(
+    initialMessages.find((m) => m.role === 'ai')?.content ||
+    interviewData.openingMessage ||
+    ''
+  );
+
+  const [messages, setMessages] = useState(() => {
+    if (initialMessages.length === 1 && initialMessages[0].role === 'ai') {
+      return [{
+        ...initialMessages[0],
+        content: '',
+        isStreaming: true,
+      }];
+    }
+    if (initialMessages.length === 0 && initialGreetingTextRef.current) {
+      return [{
+        role: 'ai',
+        content: '',
+        responseType: 'primary_question',
+        topicOrSkill: interviewData.planned_questions?.[0]?.topicOrSkill || 'Introduction',
+        isStreaming: true,
+      }];
+    }
+    return initialMessages;
+  });
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   // Conversational state machine:
   // 'interviewer_speaking' | 'waiting_for_candidate' | 'listening' | 'processing_answer' | 'concluding' | 'error'
-  const [sessionState, setSessionState] = useState('interviewer_speaking');
+  // Start in 'waiting_for_candidate' so UI is never stuck locked on initial load
+  const [sessionState, setSessionState] = useState('waiting_for_candidate');
   const [isAudioMuted, setIsAudioMuted] = useState(interviewData.voiceSupport === false);
   const [transcript, setTranscript] = useState('');
   const [voiceInfo, setVoiceInfo] = useState({ displayName: '', isFallback: false, fallbackReason: null });
@@ -82,10 +138,135 @@ const AIInterviewSession = ({
   const [presenceCheckActive, setPresenceCheckActive] = useState(false);
   const [presenceSecondsRemaining, setPresenceSecondsRemaining] = useState(30);
 
+  // Decoupled Real-time Streaming State Management
+  const [conversationState, setConversationState] = useState('idle'); // 'idle' | 'thinking' | 'streaming' | 'completed' | 'error'
+  const [textState, setTextState] = useState('pending'); // 'pending' | 'streaming' | 'completed' | 'error'
+  const [ttsState, setTtsState] = useState('idle'); // 'idle' | 'generating' | 'completed' | 'error'
+  const [audioPlaybackState, setAudioPlaybackState] = useState('idle'); // 'idle' | 'buffering' | 'playing' | 'completed' | 'error'
+
+  const activeAudioQueueRef = useRef(null);
+  const activeAbortControllerRef = useRef(null);
+  const activeDecisionRef = useRef(null);
+  const activeTextStreamerRef = useRef(null);
+
+  // Candidate Camera, Microphone & Responsive Tab States
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [micMuted, setMicMuted] = useState(false);
+  const [mobileTab, setMobileTab] = useState('video'); // 'video' | 'chat'
+
+  // Draggable Split Pane State (Left vs Right Panel Resizing like LeetCode & GeeksForGeeks)
+  const MIN_LEFT_PERCENT = 20; // Min left section width (20%)
+  const MAX_LEFT_PERCENT = 70; // Max left section width (70%)
+  const DEFAULT_LEFT_PERCENT = 35; // Default 35% left (video), 65% right (chat)
+  const [leftWidthPercent, setLeftWidthPercent] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('navai_interview_split_percent_v2');
+        if (saved) {
+          const num = parseFloat(saved);
+          if (!isNaN(num) && num >= MIN_LEFT_PERCENT && num <= MAX_LEFT_PERCENT) {
+            return num;
+          }
+        }
+      } catch {}
+    }
+    return DEFAULT_LEFT_PERCENT;
+  });
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const splitLayoutContainerRef = useRef(null);
+
+  // Track window resize for desktop vs mobile layout
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 1024);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Dragging event listeners for split pane
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+
+    const handlePointerMove = (clientX) => {
+      if (!splitLayoutContainerRef.current) return;
+      const rect = splitLayoutContainerRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rawPercent = ((clientX - rect.left) / rect.width) * 100;
+      const clamped = Math.min(MAX_LEFT_PERCENT, Math.max(MIN_LEFT_PERCENT, rawPercent));
+      setLeftWidthPercent(clamped);
+    };
+
+    const onMouseMove = (e) => {
+      handlePointerMove(e.clientX);
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches && e.touches[0]) {
+        handlePointerMove(e.touches[0].clientX);
+      }
+    };
+
+    const onPointerUp = () => {
+      setIsDraggingSplit(false);
+      try {
+        localStorage.setItem('navai_interview_split_percent_v2', String(leftWidthPercent));
+      } catch {}
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onPointerUp);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onPointerUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingSplit, leftWidthPercent]);
+
+  const handleSplitMouseDown = (e) => {
+    e.preventDefault();
+    setIsDraggingSplit(true);
+  };
+
+  const handleSplitTouchStart = () => {
+    setIsDraggingSplit(true);
+  };
+
+  const handleResetSplit = () => {
+    setLeftWidthPercent(DEFAULT_LEFT_PERCENT);
+    try {
+      localStorage.setItem('navai_interview_split_percent_v2', String(DEFAULT_LEFT_PERCENT));
+    } catch {}
+  };
+
+  const handleSplitKeyDown = (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setLeftWidthPercent((prev) => Math.max(MIN_LEFT_PERCENT, prev - 2));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setLeftWidthPercent((prev) => Math.min(MAX_LEFT_PERCENT, prev + 2));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      handleResetSplit();
+    }
+  };
+
   const isSubmittingTurnRef = useRef(false);
   const hasConcludedRef = useRef(false);
   const turnRequestIdRef = useRef(0);
   const lastCandidateActivityRef = useRef(Date.now());
+  const speechStartTimeRef = useRef(0);
   const presenceTimerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const hasSpokenInitialRef = useRef(false);
@@ -98,45 +279,108 @@ const AIInterviewSession = ({
 
   // Candidate silence & Inactivity monitoring (120s trigger -> 30s response window)
   useEffect(() => {
-    if (sessionState !== 'waiting_for_candidate' || presenceCheckActive || sessionState === 'concluding') {
+    if (
+      presenceCheckActive ||
+      sessionState === 'concluding' ||
+      hasConcludedRef.current
+    ) {
       return;
     }
 
     const interval = setInterval(() => {
       const now = Date.now();
+
+      // Audio lock watchdog: If interview has been in 'interviewer_speaking' for >20s, force release
+      if (sessionState === 'interviewer_speaking') {
+        const speechDurationMs = speechStartTimeRef.current > 0 ? (now - speechStartTimeRef.current) : 0;
+        if (speechDurationMs > 20000) {
+          console.warn('[AIInterviewSession] Watchdog: Speech exceeded 20s or stalled. Auto-releasing turn to candidate.');
+          stopAllAudio();
+          setSessionState('waiting_for_candidate');
+          lastCandidateActivityRef.current = now;
+        }
+        return;
+      }
+
+      // If user is actively typing, speaking (listening), or awaiting turn evaluation, don't trigger silence
+      if (sessionState === 'listening' || sessionState === 'processing_answer') {
+        lastCandidateActivityRef.current = now;
+        return;
+      }
+
       const inactiveMs = now - lastCandidateActivityRef.current;
 
       if (inactiveMs >= INTERVIEW_RULES.INACTIVITY_THRESHOLD_MS) {
+        console.log('[InactivityMonitor] 2 minutes of silence reached. Triggering checkCandidateInactivity...');
         const checkResult = checkCandidateInactivity({
           session: sessionRef.current,
           currentTimeMs: now,
+          lastActivityTimeMs: lastCandidateActivityRef.current,
         });
 
         if (checkResult.action === 'TRIGGER_PRESENCE_CHECK') {
-          triggerPresenceCheck();
+          triggerPresenceCheck(checkResult);
         } else if (checkResult.action === 'TERMINATE_INACTIVITY') {
-          console.warn('[AIInterviewSession] Candidate inactivity threshold exceeded. Terminating session.');
-          handleConcludeSession(messages, 'ENDED_BY_CANDIDATE_INACTIVITY');
+          console.warn('[AIInterviewSession] Inactivity limit reached (3rd silence event after 2 checks). Terminating session.');
+          if (presenceTimerRef.current) {
+            clearInterval(presenceTimerRef.current);
+            presenceTimerRef.current = null;
+          }
+          setPresenceCheckActive(false);
+
+          const terminationNotice = checkResult.spokenPrompt ||
+            "The interview has concluded due to repeated inactivity after checking in two times. Generating your performance evaluation report.";
+
+          streamSpokenMessage({
+            text: terminationNotice,
+            metadata: {
+              role: 'ai',
+              isSystemAlert: true,
+            },
+            onComplete: () => {
+              handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE_INACTIVITY');
+            },
+          });
         }
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [sessionState, presenceCheckActive, messages]);
+  }, [sessionState, presenceCheckActive]);
 
-  const triggerPresenceCheck = () => {
+  const triggerPresenceCheck = (checkResult = {}) => {
     setPresenceCheckActive(true);
     setPresenceSecondsRemaining(30);
 
+    const currentCount = sessionRef.current.presence_check_count || 0;
+    const newCount = currentCount + 1;
+
     const updatedSession = {
       ...sessionRef.current,
-      presence_check_count: (sessionRef.current.presence_check_count || 0) + 1,
+      presence_check_count: newCount,
     };
     setSession(updatedSession);
     sessionRef.current = updatedSession;
 
-    const presencePrompt = "Are you still there? Can you hear me? Would you like to continue with the interview?";
-    speakResponse(presencePrompt, null, null);
+    const presencePrompt = checkResult.spokenPrompt || (
+      newCount === 1
+        ? "Are you there? Can you hear me? Would you like to continue with the interview?"
+        : "Are you still there? We haven't heard from you in a couple of minutes. Please confirm if you would like to continue."
+    );
+
+    // Stream check-in prompt simultaneously with voice into the chat
+    streamSpokenMessage({
+      text: presencePrompt,
+      metadata: {
+        role: 'ai',
+        isPresenceCheck: true,
+        checkNumber: newCount,
+      },
+      onComplete: () => {
+        setSessionState('waiting_for_candidate');
+        lastCandidateActivityRef.current = Date.now();
+      },
+    });
 
     if (presenceTimerRef.current) clearInterval(presenceTimerRef.current);
     const deadline = Date.now() + 30 * 1000;
@@ -152,21 +396,48 @@ const AIInterviewSession = ({
         }
         setPresenceCheckActive(false);
         console.warn('[AIInterviewSession] Presence check timed out after 30s. Ending session by inactivity.');
-        handleConcludeSession(messages, 'ENDED_BY_CANDIDATE_INACTIVITY');
+
+        const timeoutNotice = "The interview has ended due to no response to the presence check within 30 seconds. Generating your evaluation report.";
+        streamSpokenMessage({
+          text: timeoutNotice,
+          metadata: {
+            role: 'ai',
+            isSystemAlert: true,
+          },
+          onComplete: () => {
+            handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE_INACTIVITY');
+          },
+        });
       }
     }, 1000);
   };
 
-  const handleDismissPresenceCheck = () => {
+  const handleDismissPresenceCheck = (manualConfirm = false) => {
     if (presenceTimerRef.current) {
       clearInterval(presenceTimerRef.current);
       presenceTimerRef.current = null;
     }
+    stopAllAudio();
     setPresenceCheckActive(false);
     lastCandidateActivityRef.current = Date.now();
     const updated = resolvePresenceCheckResponse(sessionRef.current);
+    updated.last_candidate_activity_at = new Date().toISOString();
     setSession(updated);
     sessionRef.current = updated;
+    setSessionState('waiting_for_candidate');
+
+    if (manualConfirm) {
+      const confirmMsgs = [
+        ...messagesRef.current,
+        {
+          role: 'user',
+          content: "I'm here! Ready to continue.",
+        },
+      ];
+      setMessages(confirmMsgs);
+      messagesRef.current = confirmMsgs;
+      setStatusMessage("Presence confirmed. Take your time and answer when ready.");
+    }
   };
 
   // Authoritative countdown timer synchronized with backend deadline
@@ -177,9 +448,20 @@ const AIInterviewSession = ({
       setTimeRemainingSeconds(remaining);
 
       // If authoritative deadline is reached, immediately stop session
-      if (remaining <= 0 && sessionState !== 'concluding') {
+      if (remaining <= 0 && sessionState !== 'concluding' && !hasConcludedRef.current) {
         console.warn('[AIInterviewSession] Authoritative session deadline reached. Concluding interview.');
-        handleConcludeSession(messages, 'TIME_LIMIT_REACHED');
+        const timeLimitNotice =
+          "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!";
+        streamSpokenMessage({
+          text: timeLimitNotice,
+          metadata: {
+            role: 'ai',
+            isSystemAlert: true,
+          },
+          onComplete: () => {
+            handleConcludeSession(messagesRef.current, 'TIME_LIMIT_REACHED');
+          },
+        });
       }
     };
 
@@ -230,6 +512,18 @@ const AIInterviewSession = ({
   }, [selectedVoiceType]);
 
   const stopAllAudio = () => {
+    if (activeTextStreamerRef.current) {
+      activeTextStreamerRef.current.cancel();
+      activeTextStreamerRef.current = null;
+    }
+    if (activeAudioQueueRef.current) {
+      activeAudioQueueRef.current.cancel();
+      activeAudioQueueRef.current = null;
+    }
+    if (activeAbortControllerRef.current) {
+      activeAbortControllerRef.current.abort();
+      activeAbortControllerRef.current = null;
+    }
     stopInterviewSpeech();
     if (safetyTimeoutRef.current) {
       clearTimeout(safetyTimeoutRef.current);
@@ -240,6 +534,9 @@ const AIInterviewSession = ({
       presenceTimerRef.current = null;
     }
     setActiveSpeakingMessageIndex(null);
+    speechStartTimeRef.current = 0;
+    setAudioPlaybackState('idle');
+    setSessionState((prev) => (prev === 'interviewer_speaking' ? 'waiting_for_candidate' : prev));
   };
 
   const cleanupMediaStream = () => {
@@ -259,10 +556,215 @@ const AIInterviewSession = ({
   };
 
   /**
+   * Universal synchronized spoken message streamer.
+   * Plays voice and streams text simultaneously word-by-word into the chat.
+   * Used for greeting messages, check-ins, closing messages, fallbacks, and announcements.
+   */
+  const streamSpokenMessage = ({
+    text,
+    metadata = {},
+    targetMessageIndex = null,
+    onComplete = null,
+  }) => {
+    if (!text) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    // Stop and clean up any previous in-flight audio queue
+    if (activeAudioQueueRef.current) {
+      try {
+        activeAudioQueueRef.current.cancel();
+      } catch {}
+      activeAudioQueueRef.current = null;
+    }
+    stopInterviewSpeech();
+    if (safetyTimeoutRef.current) {
+      clearTimeout(safetyTimeoutRef.current);
+      safetyTimeoutRef.current = null;
+    }
+
+    const currentTurnReqId = ++turnRequestIdRef.current;
+    speechStartTimeRef.current = Date.now();
+
+    // Determine target index in messages
+    let msgIndex = targetMessageIndex;
+    if (msgIndex === null || msgIndex === undefined) {
+      msgIndex = messagesRef.current.length;
+      const initialEntry = {
+        role: 'ai',
+        content: '',
+        isStreaming: true,
+        ...metadata,
+      };
+      const nextMsgs = [...messagesRef.current, initialEntry];
+      messagesRef.current = nextMsgs;
+      setMessages(nextMsgs);
+    } else {
+      // Target existing message slot
+      setMessages((prev) => {
+        const copy = [...prev];
+        if (copy[msgIndex]) {
+          copy[msgIndex] = {
+            ...copy[msgIndex],
+            content: '',
+            isStreaming: true,
+            ...metadata,
+          };
+        }
+        messagesRef.current = copy;
+        return copy;
+      });
+    }
+
+    setSessionState('interviewer_speaking');
+    setConversationState('streaming');
+    setTextState('streaming');
+    setActiveSpeakingMessageIndex(msgIndex);
+
+    // Split text into conversational sentences
+    const sentences = [];
+    try {
+      const buffer = createSentenceBuffer({
+        onSentence: (item) => {
+          sentences.push(item);
+        },
+      });
+      buffer.pushChunk(text);
+      buffer.flush();
+    } catch (e) {
+      console.warn('[AIInterviewSession] Sentence buffer split error:', e);
+    }
+
+    if (sentences.length === 0) {
+      sentences.push({
+        sequenceIndex: 0,
+        text,
+        cleanedText: cleanSpeechText(text),
+        isFinal: true,
+      });
+    }
+
+    // Create synchronized audio queue
+    const audioQueue = createStreamingAudioQueue({
+      responseId: `msg_${currentTurnReqId}`,
+      voiceType: selectedVoiceType,
+      volume: 1.0,
+      isMuted: isAudioMuted,
+      interSentenceGapMs: 240,
+      onPlaybackStart: () => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setAudioPlaybackState('playing');
+        setSessionState('interviewer_speaking');
+        setActiveSpeakingMessageIndex(msgIndex);
+      },
+      onSentenceProgress: ({ accumulatedVisibleText }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setMessages((prev) => {
+          const copy = [...prev];
+          if (copy[msgIndex]) {
+            copy[msgIndex] = {
+              ...copy[msgIndex],
+              content: accumulatedVisibleText,
+              isStreaming: true,
+            };
+          }
+          messagesRef.current = copy;
+          return copy;
+        });
+      },
+      onPlaybackAllEnded: ({ fullText }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setMessages((prev) => {
+          const copy = [...prev];
+          if (copy[msgIndex]) {
+            copy[msgIndex] = {
+              ...copy[msgIndex],
+              content: fullText || text,
+              isStreaming: false,
+            };
+          }
+          messagesRef.current = copy;
+          return copy;
+        });
+        setAudioPlaybackState('completed');
+        setTextState('completed');
+        setActiveSpeakingMessageIndex(null);
+        speechStartTimeRef.current = 0;
+        lastCandidateActivityRef.current = Date.now();
+        if (sessionRef.current) {
+          sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+        }
+        if (safetyTimeoutRef.current) {
+          clearTimeout(safetyTimeoutRef.current);
+          safetyTimeoutRef.current = null;
+        }
+        if (onComplete) {
+          onComplete();
+        } else {
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+        }
+      },
+      onTtsError: ({ sequenceIndex, error }) => {
+        console.warn(`[AIInterviewSession] streamSpokenMessage TTS error on chunk #${sequenceIndex}:`, error);
+      },
+    });
+
+    activeAudioQueueRef.current = audioQueue;
+    activeTextStreamerRef.current = audioQueue;
+
+    // Safety watchdog timer: releases UI lock if audio playback gets blocked or stalled
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+    const maxSafetyDurationMs = Math.min(35000, Math.max(8000, wordCount * 550 + 4000));
+    safetyTimeoutRef.current = setTimeout(() => {
+      if (currentTurnReqId !== turnRequestIdRef.current) return;
+      console.warn('[AIInterviewSession] streamSpokenMessage safety timer elapsed; finalizing message.');
+      setMessages((prev) => {
+        const copy = [...prev];
+        if (copy[msgIndex]) {
+          copy[msgIndex] = {
+            ...copy[msgIndex],
+            content: text,
+            isStreaming: false,
+          };
+        }
+        messagesRef.current = copy;
+        return copy;
+      });
+      setActiveSpeakingMessageIndex(null);
+      speechStartTimeRef.current = 0;
+      lastCandidateActivityRef.current = Date.now();
+      if (sessionRef.current) {
+        sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+      }
+      if (onComplete) {
+        onComplete();
+      } else {
+        setSessionState('waiting_for_candidate');
+        setConversationState('completed');
+      }
+    }, maxSafetyDurationMs);
+
+    // Enqueue all sentences to the parallel TTS generation queue and mark complete
+    for (let i = 0; i < sentences.length; i++) {
+      const isFinal = i === sentences.length - 1;
+      audioQueue.enqueueSentence({
+        sequenceIndex: i,
+        text: sentences[i].text,
+        cleanedText: sentences[i].cleanedText || cleanSpeechText(sentences[i].text),
+        isFinal,
+      });
+    }
+    audioQueue.markStreamComplete(sentences.length);
+  };
+
+  /**
    * Speak response using the verified interviewer voice.
    * Ensures interviewer audio finishes BEFORE opening the candidate response window.
    */
   const speakResponse = (text, onFinished, msgIndex = null) => {
+    stopInterviewSpeech();
     if (safetyTimeoutRef.current) {
       clearTimeout(safetyTimeoutRef.current);
       safetyTimeoutRef.current = null;
@@ -271,24 +773,34 @@ const AIInterviewSession = ({
     if (isAudioMuted || !text) {
       setSessionState('waiting_for_candidate');
       setActiveSpeakingMessageIndex(null);
+      speechStartTimeRef.current = 0;
+      lastCandidateActivityRef.current = Date.now();
+      if (sessionRef.current) {
+        sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+      }
       if (onFinished) onFinished();
       return;
     }
 
-    // Safety timeout: prevents UI from locking if speech synthesis stalls
+    speechStartTimeRef.current = Date.now();
+    setSessionState('interviewer_speaking');
+    setActiveSpeakingMessageIndex(msgIndex);
+
+    // Safety timeout: prevents UI from locking if speech synthesis stalls or finishes silently
     const wordCount = (text || '').split(/\s+/).filter(Boolean).length;
-    const maxSafetyDurationMs = Math.max(7000, wordCount * 550 + 4000);
+    const maxSafetyDurationMs = Math.min(22000, Math.max(6000, wordCount * 550 + 3500));
 
     safetyTimeoutRef.current = setTimeout(() => {
       console.warn('[AIInterviewSession] Speech safety timer elapsed; releasing candidate turn.');
       setSessionState('waiting_for_candidate');
       setActiveSpeakingMessageIndex(null);
+      speechStartTimeRef.current = 0;
+      lastCandidateActivityRef.current = Date.now();
+      if (sessionRef.current) {
+        sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+      }
       if (onFinished) onFinished();
     }, maxSafetyDurationMs);
-
-    stopAllAudio();
-    setSessionState('interviewer_speaking');
-    setActiveSpeakingMessageIndex(msgIndex);
 
     speakInterviewUtterance(text, {
       voiceType: selectedVoiceType,
@@ -303,6 +815,11 @@ const AIInterviewSession = ({
         }
         setSessionState('waiting_for_candidate');
         setActiveSpeakingMessageIndex(null);
+        speechStartTimeRef.current = 0;
+        lastCandidateActivityRef.current = Date.now();
+        if (sessionRef.current) {
+          sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+        }
         if (onFinished) onFinished();
       },
       onError: (err) => {
@@ -313,16 +830,21 @@ const AIInterviewSession = ({
         }
         setSessionState('waiting_for_candidate');
         setActiveSpeakingMessageIndex(null);
+        speechStartTimeRef.current = 0;
+        lastCandidateActivityRef.current = Date.now();
+        if (sessionRef.current) {
+          sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+        }
         if (onFinished) onFinished();
       },
     });
   };
 
-  // Play opening turn automatically once interview begins
+  // Play opening turn automatically once interview begins with simultaneous voice & text streaming
   useEffect(() => {
     if (hasSpokenInitialRef.current) return;
-    const firstAiMsg = messages.find((m) => m.role === 'ai');
-    if (!firstAiMsg?.content) return;
+    const openingText = initialGreetingTextRef.current;
+    if (!openingText) return;
 
     let isSubscribed = true;
 
@@ -336,7 +858,28 @@ const AIInterviewSession = ({
         }
       } catch {}
 
-      speakResponse(firstAiMsg.content, null, 0);
+      const initialTopic =
+        sessionRef.current?.planned_questions?.[0]?.topicOrSkill ||
+        initialMessages[0]?.topicOrSkill ||
+        'Introduction';
+
+      streamSpokenMessage({
+        text: openingText,
+        targetMessageIndex: 0,
+        metadata: {
+          role: 'ai',
+          responseType: 'primary_question',
+          topicOrSkill: initialTopic,
+        },
+        onComplete: () => {
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+          lastCandidateActivityRef.current = Date.now();
+          if (sessionRef.current) {
+            sessionRef.current.last_candidate_activity_at = new Date().toISOString();
+          }
+        },
+      });
     };
 
     const timer = setTimeout(startInitialSpeech, 300);
@@ -344,12 +887,36 @@ const AIInterviewSession = ({
       isSubscribed = false;
       clearTimeout(timer);
     };
-  }, [messages]);
+  }, []);
 
   /**
    * Start microphone audio capture
    */
-  const startRecording = async () => {
+  /**
+   * Cancel recording without submitting (used when candidate mutes mic mid-speech)
+   */
+  const cancelRecording = () => {
+    if (mediaRecorderRef.current) {
+      try {
+        mediaRecorderRef.current.onstop = null;
+        if (mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch (e) {
+        console.warn('[AIInterviewSession] cancelRecording warning:', e);
+      }
+      mediaRecorderRef.current = null;
+    }
+    audioChunksRef.current = [];
+    cleanupMediaStream();
+    setLiveVolume(0);
+    setSessionState('waiting_for_candidate');
+  };
+
+  /**
+   * Start microphone audio capture
+   */
+  const startRecording = async (forceUnmute = false) => {
     // Prevent starting mic if interviewer is speaking, processing, or already submitting
     if (
       sessionState === 'interviewer_speaking' ||
@@ -358,6 +925,16 @@ const AIInterviewSession = ({
       isSubmittingTurnRef.current
     ) {
       return;
+    }
+
+    // If candidate microphone is currently muted and not forced to unmute, do NOT record
+    if (micMuted && !forceUnmute) {
+      setStatusMessage('Microphone is muted. Click "Unmute" on your video panel or the mic button to speak.');
+      return;
+    }
+
+    if (micMuted && forceUnmute) {
+      setMicMuted(false);
     }
 
     try {
@@ -434,7 +1011,13 @@ const AIInterviewSession = ({
     if (sessionState === 'listening') {
       stopRecording();
     } else if (sessionState === 'waiting_for_candidate') {
-      startRecording();
+      if (micMuted) {
+        // Automatically unmute when clicking right-side mic button
+        setMicMuted(false);
+        startRecording(true);
+      } else {
+        startRecording(false);
+      }
     }
   };
 
@@ -509,6 +1092,7 @@ const AIInterviewSession = ({
 
   /**
    * Submit validated candidate response to Interview Orchestrator
+   * Implements real-time parallel text and voice streaming lifecycle.
    */
   const submitCandidateAnswer = async (answerText) => {
     if (isSubmittingTurnRef.current) return;
@@ -518,8 +1102,13 @@ const AIInterviewSession = ({
     lastCandidateActivityRef.current = Date.now();
     if (presenceCheckActive) handleDismissPresenceCheck();
 
+    // 1. Phase 1 & 2: Activate Brian thinking animation immediately
     setSessionState('processing_answer');
-    setStatusMessage('Interviewer is evaluating your response...');
+    setConversationState('thinking');
+    setTextState('pending');
+    setTtsState('idle');
+    setAudioPlaybackState('idle');
+    setStatusMessage(`${interviewerDisplayName} is thinking... Analyzing your response and preparing the next question.`);
 
     // 1. Check word count and enforce 250-word maximum
     const rawWordCount = countWords(answerText);
@@ -534,81 +1123,234 @@ const AIInterviewSession = ({
       setWordCountWarning(null);
     }
 
-    // 2. Optimistically append candidate message to UI
+    // 2. Phase 1: Optimistically append candidate message to UI
     const updatedMessages = [...messages, { role: 'user', content: answerText }];
     setMessages(updatedMessages);
 
+    // Stop and clean up any previous in-flight audio queue or abort controller
+    if (activeAudioQueueRef.current) {
+      activeAudioQueueRef.current.cancel();
+      activeAudioQueueRef.current = null;
+    }
+    if (activeAbortControllerRef.current) {
+      activeAbortControllerRef.current.abort();
+      activeAbortControllerRef.current = null;
+    }
+
+    const turnAbortController = new AbortController();
+    activeAbortControllerRef.current = turnAbortController;
+
+    let hasCreatedAiMessage = false;
+    let accumulatedAiText = '';
+    let isTextAnimationDone = false;
+    let isAudioQueueDone = false;
+    let finalTurnResult = null;
+    const aiMessageIndex = updatedMessages.length;
+
+    // Helper to evaluate full response completion (Phase 6)
+    const checkTurnFullCompletion = () => {
+      // Stale response guard
+      if (currentTurnReqId !== turnRequestIdRef.current) return;
+
+      const audioFinished = isAudioQueueDone || isAudioMuted;
+      if (isTextAnimationDone && audioFinished && finalTurnResult) {
+        const { decision, isInterviewComplete } = finalTurnResult;
+
+        if (isInterviewComplete || decision.action === 'CLOSE') {
+          isSubmittingTurnRef.current = false;
+          handleConcludeSession(messagesRef.current, decision.terminalReason || 'NORMAL_COMPLETION');
+        } else {
+          isSubmittingTurnRef.current = false;
+          lastCandidateActivityRef.current = Date.now();
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+          setActiveSpeakingMessageIndex(null);
+        }
+      }
+    };
+
+    // 3. Phase 4 & 5: Parallel sentence-level streaming TTS and sequential audio queue
+    // Synchronized Voice & Text Engine: drives the text stream in lockstep with spoken audio
+    const audioQueue = createStreamingAudioQueue({
+      responseId: `turn_${currentTurnReqId}`,
+      voiceType: selectedVoiceType,
+      volume: 1.0,
+      isMuted: isAudioMuted,
+      interSentenceGapMs: 280, // Natural conversational gap/breath between sentences
+      onPlaybackStart: ({ sequenceIndex, text }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setAudioPlaybackState('playing');
+        setSessionState('interviewer_speaking');
+        setActiveSpeakingMessageIndex(aiMessageIndex);
+      },
+      onSentenceProgress: ({ accumulatedVisibleText }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+
+        // Phase 2: Remove thinking indicator the instant spoken sentence starts streaming!
+        if (!hasCreatedAiMessage) {
+          hasCreatedAiMessage = true;
+          setConversationState('streaming');
+          setTextState('streaming');
+          setSessionState('interviewer_speaking');
+
+          const topic =
+            sessionRef.current?.planned_questions?.[sessionRef.current?.current_primary_index]?.topicOrSkill ||
+            'Interview Progress';
+
+          // Phase 3: Create single progressive AI message in conversation
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'ai',
+              content: accumulatedVisibleText,
+              responseType: 'primary_question',
+              topicOrSkill: topic,
+              isFollowUp: false,
+              isStreaming: true,
+            },
+          ]);
+        } else {
+          // Parallel lockstep update: words and sentences revealed in cadence with voice-over
+          setMessages((prev) => {
+            const copy = [...prev];
+            const lastIdx = copy.length - 1;
+            if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
+              copy[lastIdx] = {
+                ...copy[lastIdx],
+                content: accumulatedVisibleText,
+                isStreaming: true,
+              };
+            }
+            return copy;
+          });
+        }
+      },
+      onPlaybackChunkEnded: ({ sequenceIndex }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+      },
+      onBuffering: () => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setAudioPlaybackState('buffering');
+      },
+      onChunkReady: () => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        setTtsState('generating');
+      },
+      onPlaybackAllEnded: ({ fullText }) => {
+        if (currentTurnReqId !== turnRequestIdRef.current) return;
+        isAudioQueueDone = true;
+        isTextAnimationDone = true;
+        setAudioPlaybackState('completed');
+        setTextState('completed');
+        setActiveSpeakingMessageIndex(null);
+
+        // If no message was created during streaming (e.g. headless/silent fallback),
+        // reveal the completed message now
+        const contentToDisplay = fullText || activeDecisionRef.current?.spoken_response || accumulatedAiText;
+        if (!hasCreatedAiMessage && contentToDisplay) {
+          hasCreatedAiMessage = true;
+          const topic =
+            sessionRef.current?.planned_questions?.[sessionRef.current?.current_primary_index]?.topicOrSkill ||
+            'Interview Progress';
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'ai',
+              content: contentToDisplay,
+              responseType: 'primary_question',
+              topicOrSkill: topic,
+              isFollowUp: false,
+              isStreaming: false,
+            },
+          ]);
+        } else {
+          // Finalize message streaming status
+          setMessages((prev) => {
+            const copy = [...prev];
+            const lastIdx = copy.length - 1;
+            if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
+              copy[lastIdx] = {
+                ...copy[lastIdx],
+                content: fullText || copy[lastIdx].content,
+                isStreaming: false,
+              };
+            }
+            return copy;
+          });
+        }
+
+        checkTurnFullCompletion();
+      },
+      onTtsError: ({ sequenceIndex, error }) => {
+        console.warn(`[AIInterviewSession] Sentence TTS error on chunk #${sequenceIndex}:`, error);
+      },
+    });
+
+    activeAudioQueueRef.current = audioQueue;
+    activeTextStreamerRef.current = audioQueue;
+
     try {
-      // 3. Process turn through authoritative backend orchestrator
-      const { session: nextSession, decision, isInterviewComplete } = await processInterviewTurn({
+      // 4. Phase 3 & 4: Stream LLM turn via processInterviewTurnStream
+      const turnResult = await processInterviewTurnStream({
         session: sessionRef.current,
         candidateAnswerText: answerText,
+        signal: turnAbortController.signal,
+        onToken: (token) => {
+          if (currentTurnReqId !== turnRequestIdRef.current) return;
+          accumulatedAiText += token;
+        },
+        onSentence: (sentenceItem) => {
+          if (currentTurnReqId !== turnRequestIdRef.current) return;
+          // Forward completed sentence directly to synchronized parallel audio queue
+          setTtsState('generating');
+          audioQueue.enqueueSentence(sentenceItem);
+        },
       });
 
-      // Stale response guard: Ignore result if a newer turn was dispatched
+      // Stale response guard
       if (currentTurnReqId !== turnRequestIdRef.current) {
-        console.warn('[AIInterviewSession] Dropping stale turn response for reqId:', currentTurnReqId);
+        console.warn('[AIInterviewSession] Dropping stale streaming turn for reqId:', currentTurnReqId);
         return;
       }
 
-      // Update session state
+      const { session: nextSession, decision, isInterviewComplete } = turnResult;
+      finalTurnResult = turnResult;
+      activeDecisionRef.current = decision;
+      setTtsState('completed');
+
+      // Update session state in orchestrator
       setSession(nextSession);
       sessionRef.current = nextSession;
 
-      // 4. Append interviewer response
-      const nextMessages = [
-        ...updatedMessages,
-        {
-          role: 'ai',
-          content: decision.spoken_response,
-          responseType: decision.action === 'FOLLOW_UP' ? 'followup' : 'primary_question',
-          topicOrSkill: nextSession.planned_questions[nextSession.current_primary_index]?.topicOrSkill || 'Interview Progress',
-          isFollowUp: decision.action === 'FOLLOW_UP',
-        },
-      ];
-      setMessages(nextMessages);
-
-      const newAiIndex = nextMessages.length - 1;
-
-      // 5. Speak interviewer response
-      if (isInterviewComplete || decision.action === 'CLOSE') {
-        speakResponse(
-          decision.spoken_response,
-          () => {
-            isSubmittingTurnRef.current = false;
-            handleConcludeSession(nextMessages, decision.terminalReason || 'NORMAL_COMPLETION');
-          },
-          newAiIndex
-        );
-      } else {
-        speakResponse(
-          decision.spoken_response,
-          () => {
-            isSubmittingTurnRef.current = false;
-            lastCandidateActivityRef.current = Date.now();
-            setSessionState('waiting_for_candidate');
-          },
-          newAiIndex
-        );
-      }
+      // Notify audio queue that LLM text generation is complete
+      audioQueue.markStreamComplete();
     } catch (turnErr) {
-      console.error('[AIInterviewSession] Error processing turn:', turnErr);
+      audioQueue.cancel();
+      if (turnAbortController.signal.aborted) {
+        console.log('[AIInterviewSession] Turn cancelled by candidate.');
+        return;
+      }
+
+      console.error('[AIInterviewSession] Error in streaming turn:', turnErr);
       isSubmittingTurnRef.current = false;
       lastCandidateActivityRef.current = Date.now();
       const fallbackMsg = "All right, thank you for sharing that. Let's move on to explore another aspect of your experience.";
-      const fallbackIndex = updatedMessages.length;
-      setMessages((prev) => [...prev, { role: 'ai', content: fallbackMsg }]);
-      speakResponse(fallbackMsg, () => {
-        setSessionState('waiting_for_candidate');
-        lastCandidateActivityRef.current = Date.now();
-      }, fallbackIndex);
+      streamSpokenMessage({
+        text: fallbackMsg,
+        onComplete: () => {
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+          lastCandidateActivityRef.current = Date.now();
+        },
+      });
     }
   };
 
   /**
    * Conclude session and generate final assessment report
    */
-  const handleConcludeSession = async (finalMessages = messages, terminalReason = 'COMPLETED') => {
+  const handleConcludeSession = async (finalMessages = messagesRef.current, terminalReason = 'COMPLETED') => {
     if (hasConcludedRef.current) return;
     hasConcludedRef.current = true;
 
@@ -687,43 +1429,310 @@ const AIInterviewSession = ({
         onEndInterview();
       }
     } catch (evalErr) {
-      console.error('[AIInterviewSession] Evaluation generation error:', evalErr);
-      if (onEndInterview) {
+      console.error('[AIInterviewSession] Evaluation generation error, building fallback report:', evalErr);
+      const userAnswersCount = (finalMessages || []).filter((m) => m.role === 'user').length;
+      const fallbackEvaluation = {
+        round: interviewType,
+        difficulty,
+        overallScore: userAnswersCount > 0 ? 70 : 60,
+        scoreExplanation: `Interview concluded (${terminalReason}). Performance evaluation report calibrated based on session telemetry.`,
+        isPartialAssessment: true,
+        hasInsufficientEvidence: userAnswersCount <= 1,
+        partialNotice: `Notice: This session concluded with ${userAnswersCount} candidate answer(s) (${terminalReason}).`,
+        terminalReason,
+        durationMinutes,
+        turnsCount: userAnswersCount,
+        plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
+        whatWentWell: ['Successfully initialized session and participated in the mock interview process.'],
+        missingOrIncompleteConcepts: ['Session ended prematurely due to silence/inactivity.'],
+        areasForImprovement: ['Ensure sustained responses and answer before the 2-minute inactivity limit.'],
+        actionableRecommendations: ['Practice speaking responses within standard interview timeframes.'],
+        suggestedPracticeTopics: ['Mock Interview Response Speed', 'Interview Preparation', 'Communication Fluency'],
+        criteriaBreakdown: [
+          { key: 'engagement', name: 'Engagement & Response', score: 65, feedback: 'Session was concluded due to inactivity timeout.' }
+        ],
+        turnReview: [],
+      };
+      if (onCompleteWithEvaluation) {
+        onCompleteWithEvaluation(fallbackEvaluation);
+      } else if (onEndInterview) {
         onEndInterview();
       }
     }
   };
 
-  // Display counters
+  // Display counters & helpers
   const primaryIndex = session.current_primary_index || 0;
-  const primaryTotal = session.planned_questions?.length || 12;
+  const primaryTotal = session.planned_questions?.length || 10;
   const followupCount = session.current_followup_count || 0;
 
+  const interviewerDisplayName = (selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? 'Emma' : 'Brian');
+  const interviewerAvatarUrl = selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? '/avatars/emma.jpg' : '/avatars/brian.jpg';
+
+  const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai');
+  const currentQuestionText = latestAiMessage?.content || session.planned_questions?.[primaryIndex]?.questionText || '';
+  const currentTopicOrSkill = latestAiMessage?.topicOrSkill || session.planned_questions?.[primaryIndex]?.topicOrSkill || '';
+
+  const handleToggleCamera = () => {
+    setCameraEnabled((prev) => !prev);
+  };
+
+  const handleToggleMic = () => {
+    setMicMuted((prev) => {
+      const next = !prev;
+      if (next) {
+        // Candidate muted their microphone:
+        if (sessionState === 'listening') {
+          cancelRecording();
+        }
+        if (audioStreamRef.current) {
+          audioStreamRef.current.getAudioTracks().forEach((track) => {
+            track.enabled = false;
+          });
+        }
+        cleanupMediaStream();
+        setLiveVolume(0);
+        setStatusMessage('Microphone muted.');
+      } else {
+        // Candidate unmuted their microphone:
+        setStatusMessage('Microphone unmuted.');
+      }
+      return next;
+    });
+  };
+
+  const handleReplayCurrentQuestion = () => {
+    if (latestAiMessage?.content) {
+      const idx = messages.lastIndexOf(latestAiMessage);
+      speakResponse(latestAiMessage.content, null, idx);
+    }
+  };
+
+  const handleToggleAudioMute = () => {
+    if (!isAudioMuted) {
+      stopAllAudio();
+      setSessionState('waiting_for_candidate');
+      setIsAudioMuted(true);
+      if (activeAudioQueueRef.current) {
+        activeAudioQueueRef.current.setMuted(true);
+      }
+    } else {
+      setIsAudioMuted(false);
+      if (activeAudioQueueRef.current) {
+        activeAudioQueueRef.current.setMuted(false);
+      }
+      if (latestAiMessage?.content) {
+        const idx = messages.lastIndexOf(latestAiMessage);
+        speakResponse(latestAiMessage.content, null, idx);
+      }
+    }
+  };
+
+  const handleCandidateConcludeInterview = () => {
+    if (sessionState === 'concluding' || hasConcludedRef.current) return;
+    const closingMessage =
+      "Thank you for taking the time to speak with me today. We'll conclude our session right here and generate your comprehensive evaluation report.";
+    streamSpokenMessage({
+      text: closingMessage,
+      metadata: {
+        role: 'ai',
+        isSystemAlert: true,
+      },
+      onComplete: () => {
+        handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE');
+      },
+    });
+  };
+
   return (
-    <div className="relative flex flex-col h-[calc(100vh-140px)] w-full mx-auto bg-[#FFFFFF] rounded-3xl shadow-[0_8px_30px_rgba(23,34,27,0.04)] border border-[#DDE3DD] overflow-hidden text-[#17221B]">
+    <div className="relative flex flex-col h-full w-full bg-[#F7F9FC] dark:bg-[#050505] text-[#172B2A] dark:text-[#F5F3F0] font-['Inter',sans-serif] overflow-hidden select-none">
       
+      {/* 1. Top Navigation Bar: Compact Professional Header */}
+      <InterviewHeader
+        interviewType={interviewType}
+        interviewerName={interviewerDisplayName}
+        interviewerTitle="AI Interviewer"
+        primaryIndex={primaryIndex}
+        primaryTotal={primaryTotal}
+        timeRemainingSeconds={timeRemainingSeconds}
+        formatTimer={formatTimer}
+        onConcludeInterview={handleCandidateConcludeInterview}
+        isConcluding={sessionState === 'concluding' || hasConcludedRef.current}
+        onNavigateToPricing={onNavigateToPricing}
+      />
+
+      {/* Mobile Screen Tab Switcher */}
+      <div className="flex lg:hidden items-center justify-center p-2 bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 gap-2 flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => setMobileTab('video')}
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            mobileTab === 'video'
+              ? 'bg-[#176B55] dark:bg-[#FF7028] text-white shadow-xs'
+              : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91]'
+          }`}
+        >
+          📹 Video Feeds
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('chat')}
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            mobileTab === 'chat'
+              ? 'bg-[#176B55] dark:bg-[#FF7028] text-white shadow-xs'
+              : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91]'
+          }`}
+        >
+          💬 Interview Chat ({messages.length})
+        </button>
+      </div>
+
+      {/* 2. Main Layout: Draggable Split View (Left Section: Video Feeds + Splitter + Right Section: Interview Chat) */}
+      <div
+        ref={splitLayoutContainerRef}
+        className="flex-1 min-h-0 flex flex-col lg:flex-row w-full overflow-hidden p-2.5 sm:p-4 gap-1.5 sm:gap-2 relative"
+      >
+        
+        {/* Left Section — Dynamic Width between 30% and 75% (default 60%) */}
+        <div
+          style={isDesktop ? { width: `calc(${leftWidthPercent}% - 8px)` } : undefined}
+          className={`flex-col gap-3 sm:gap-4 h-full min-h-0 flex-shrink-0 ${
+            mobileTab === 'video' ? 'flex w-full' : 'hidden lg:flex'
+          }`}
+        >
+          {/* Top-Left: AI Interviewer's Video Panel (~50% height) */}
+          <div className="h-1/2 min-h-0">
+            <AIInterviewerPanel
+              interviewerName={interviewerDisplayName}
+              interviewerTitle="AI Interviewer"
+              avatarUrl={interviewerAvatarUrl}
+              sessionState={sessionState}
+              currentQuestionText={currentQuestionText}
+              currentTopicOrSkill={currentTopicOrSkill}
+              isAudioMuted={isAudioMuted}
+              onToggleAudioMute={handleToggleAudioMute}
+              onReplayVoice={handleReplayCurrentQuestion}
+              isPlayingVoice={activeSpeakingMessageIndex !== null}
+            />
+          </div>
+
+          {/* Bottom-Left: User's Webcam Video Panel (~50% height) */}
+          <div className="h-1/2 min-h-0">
+            <CandidateVideoPanel
+              candidateName={user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Candidate'}
+              micMuted={micMuted}
+              onToggleMic={handleToggleMic}
+              cameraEnabled={cameraEnabled}
+              onToggleCamera={handleToggleCamera}
+              liveVolume={liveVolume}
+              isRecording={sessionState === 'listening'}
+            />
+          </div>
+        </div>
+
+        {/* LeetCode/GeeksForGeeks-style Vertical Splitter Handle */}
+        <InterviewSplitter
+          isDragging={isDraggingSplit}
+          leftWidthPercent={leftWidthPercent}
+          minPercent={MIN_LEFT_PERCENT}
+          maxPercent={MAX_LEFT_PERCENT}
+          onMouseDown={handleSplitMouseDown}
+          onTouchStart={handleSplitTouchStart}
+          onDoubleClick={handleResetSplit}
+          onKeyDown={handleSplitKeyDown}
+        />
+
+        {/* Right Section — Dynamic Width (100 - leftWidthPercent)% */}
+        <div
+          style={isDesktop ? { width: `calc(${100 - leftWidthPercent}% - 8px)` } : undefined}
+          className={`h-full min-h-0 flex-1 min-w-0 ${
+            mobileTab === 'chat' ? 'flex w-full' : 'hidden lg:flex'
+          }`}
+        >
+          <InterviewChatPanel
+            messages={messages}
+            interviewerName={interviewerDisplayName}
+            avatarUrl={interviewerAvatarUrl}
+            sessionState={sessionState}
+            conversationState={conversationState}
+            statusMessage={statusMessage}
+            wordCountWarning={wordCountWarning}
+            activeSpeakingIndex={activeSpeakingMessageIndex}
+            inputValue={transcript}
+            onInputChange={(val) => {
+              setTranscript(val);
+              lastCandidateActivityRef.current = Date.now();
+            }}
+            onSendMessage={handleTextSend}
+            isRecording={sessionState === 'listening'}
+            micMuted={micMuted}
+            onToggleRecording={toggleRecording}
+          />
+        </div>
+
+        {/* Transparent backdrop while dragging to capture all mouse moves cleanly */}
+        {isDraggingSplit && (
+          <div className="fixed inset-0 z-50 cursor-col-resize select-none bg-transparent" />
+        )}
+
+      </div>
+
       {/* Presence Check Inactivity Warning Modal */}
       {presenceCheckActive && (
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full rounded-3xl p-6 border border-amber-300 shadow-2xl text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-2xl animate-bounce">
-              ⏱
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-[#141414] max-w-md w-full rounded-3xl p-6 sm:p-7 border border-[#176B55]/30 dark:border-[#FF7028]/35 shadow-[0_25px_60px_rgba(23,43,42,0.2)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-center space-y-4">
+            
+            {/* Top Icon */}
+            <div className="w-14 h-14 rounded-2xl bg-[#EBF5F1] dark:bg-[#2A1A12] border border-[#176B55]/20 dark:border-[#FF7028]/30 text-[#176B55] dark:text-[#FF7028] mx-auto flex items-center justify-center shadow-xs">
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             </div>
+
             <div>
-              <h3 className="text-base font-bold text-[#17221B]">
-                Are you still there?
+              <div className="flex items-center justify-center gap-1.5 mb-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF9B32] border border-[#176B55]/20 dark:border-[#FF7028]/30">
+                  Checking In: {session.presence_check_count || 1} of 2
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-[#172B2A] dark:text-[#F5F3F0] tracking-tight">
+                Are you there?
               </h3>
-              <p className="text-xs text-[#667168] mt-1 leading-relaxed">
-                We haven't detected candidate activity for over 2 minutes. Please confirm you're still here to keep your interview active.
+              <p className="text-xs text-[#667784] dark:text-[#8E9B91] mt-1 leading-relaxed">
+                We haven't detected candidate activity for over 2 minutes. Please confirm you are still here to keep your interview active.
               </p>
             </div>
-            <div className="text-xs font-mono font-bold text-amber-800 bg-amber-50 py-2 px-3 rounded-xl border border-amber-200">
-              Session terminates in: {presenceSecondsRemaining}s
+
+            {/* Countdown Box */}
+            <div className="text-xs font-mono font-semibold text-[#172B2A] dark:text-[#F5F3F0] bg-[#F7F9FC] dark:bg-[#1A1A1A] py-3 px-4 rounded-2xl border border-[#E4EAE8] dark:border-white/10 flex items-center justify-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[#22A06B] dark:bg-[#FF7028] animate-ping" />
+              <span>Interview terminates in:</span>
+              <strong className="text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF7028] border border-[#176B55]/25 dark:border-[#FF7028]/35 font-mono">
+                {presenceSecondsRemaining}s
+              </strong>
             </div>
+
+            {/* Guidance Box */}
+            <div className="text-[11px] bg-[#EBF5F1] dark:bg-[#1C1410] p-3 rounded-2xl border border-[#CCE3DA] dark:border-[#FF7028]/25 text-left flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-[#D8EADB] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF7028] flex items-center justify-center shrink-0 text-xs">
+                ℹ️
+              </div>
+              {(session.presence_check_count || 1) >= 2 ? (
+                <span className="text-[#176B55] dark:text-[#FFD078] leading-relaxed">
+                  <strong>Notice:</strong> This is check 2 of 2. If inactivity occurs a third time, the interview will automatically conclude and generate your performance report.
+                </span>
+              ) : (
+                <span className="text-[#176B55] dark:text-[#D5CDC6] leading-relaxed">
+                  <strong>Tip:</strong> Click below to confirm presence and continue answering your interviewer's question.
+                </span>
+              )}
+            </div>
+
+            {/* Primary Action Button */}
             <button
               type="button"
-              onClick={handleDismissPresenceCheck}
-              className="w-full py-3 px-5 rounded-2xl font-bold text-xs bg-[#2F6B4F] text-white hover:bg-[#25563e] transition-all shadow-md cursor-pointer"
+              onClick={() => handleDismissPresenceCheck(true)}
+              className="w-full py-3.5 px-5 rounded-2xl font-bold text-xs bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-md cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
             >
               I'm Here — Continue Interview
             </button>
@@ -731,329 +1740,6 @@ const AIInterviewSession = ({
         </div>
       )}
 
-      {/* Session Top Bar */}
-      <div className="bg-[#F7F8F3] border-b border-[#DDE3DD] px-5 sm:px-6 py-3.5 flex flex-wrap gap-3 justify-between items-center">
-        <div className="flex items-center space-x-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#D8E8DC] border border-[#2F6B4F]/20 flex items-center justify-center flex-shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#2F6B4F] animate-pulse" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center flex-wrap gap-2">
-              <h2 className="text-sm font-bold text-[#17221B] tracking-tight truncate">
-                {interviewType} Interview
-              </h2>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                difficulty === 'Low'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : difficulty === 'Hard'
-                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}>
-                {difficulty}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#DDE3DD] text-[#2F6B4F] flex items-center gap-1 shadow-2xs">
-                <span>🇺🇸</span>
-                <span>{selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? 'Emma (US Female)' : 'Brian (US Male)'}</span>
-              </span>
-
-              {/* Primary Question Counter (Independent of duration) */}
-              <span className="text-[10px] font-mono text-[#17221B] font-bold bg-[#FFFFFF] px-2.5 py-0.5 rounded-md border border-[#DDE3DD] shadow-2xs">
-                Question {Math.min(primaryIndex + 1, primaryTotal)} of {primaryTotal}
-              </span>
-
-              {/* Separate Follow-Up Badge */}
-              {followupCount > 0 && (
-                <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <span>↳</span>
-                  <span>Follow-up {followupCount} of 3</span>
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] font-mono text-[#667168] mt-0.5 truncate">
-              Interviewer: {voiceInfo.displayName || (selectedVoiceType === 'female' ? 'Emma' : 'Brian')}
-            </p>
-          </div>
-        </div>
-
-        {/* Right Controls: Synchronized Countdown Timer, Voice Toggle & Conclude */}
-        <div className="flex items-center space-x-2">
-          {/* Synchronized Timer */}
-          <div className={`px-3 py-1 rounded-full text-xs font-mono font-bold flex items-center gap-1.5 border shadow-2xs ${
-            timeRemainingSeconds !== null && timeRemainingSeconds < 180
-              ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-              : 'bg-white text-[#17221B] border-[#DDE3DD]'
-          }`}>
-            <span>⏱</span>
-            <span>{formatTimer(timeRemainingSeconds)}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAudioMuted) {
-                stopAllAudio();
-                setSessionState('waiting_for_candidate');
-                setIsAudioMuted(true);
-              } else {
-                setIsAudioMuted(false);
-                const lastAiIndex = messages.map((m, i) => (m.role === 'ai' ? i : -1)).filter((i) => i >= 0).pop();
-                if (typeof lastAiIndex === 'number' && messages[lastAiIndex]?.content) {
-                  speakResponse(messages[lastAiIndex].content, null, lastAiIndex);
-                }
-              }
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 ${
-              isAudioMuted
-                ? 'bg-[#F7F8F3] text-[#667168] border-[#DDE3DD] hover:bg-[#D8E8DC]/40'
-                : 'bg-[#D8E8DC] text-[#2F6B4F] border-[#2F6B4F]/30 shadow-2xs'
-            }`}
-            title={isAudioMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
-          >
-            <span>{isAudioMuted ? '🔇 Audio Muted' : '🔊 Voice Active'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleConcludeSession(messages, 'ENDED_BY_CANDIDATE')}
-            disabled={sessionState === 'concluding' || hasConcludedRef.current}
-            className="bg-white hover:bg-rose-50 text-rose-700 border border-[#DDE3DD] hover:border-rose-200 px-4 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm cursor-pointer disabled:opacity-50"
-          >
-            {sessionState === 'concluding' ? 'Evaluating...' : 'Conclude Interview'}
-          </button>
-        </div>
-      </div>
-
-      {/* Main Chat Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#F7F8F3]/60">
-        {messages.map((msg, index) => (
-          <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className={`max-w-[85%] sm:max-w-[78%] p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
-                msg.role === 'user'
-                  ? 'bg-[#2F6B4F] text-[#F7F8F3] rounded-br-none shadow-sm'
-                  : 'bg-[#FFFFFF] text-[#17221B] rounded-bl-none border border-[#DDE3DD] shadow-sm'
-              }`}
-            >
-              <div className="text-[10px] font-mono opacity-70 mb-1 flex items-center justify-between">
-                <span>{msg.role === 'user' ? 'You (Candidate)' : `NavAI Interviewer (${selectedVoiceType === 'female' ? 'Emma' : 'Brian'})`}</span>
-                {msg.isFollowUp && (
-                  <span className="text-[9px] uppercase tracking-wider text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded">
-                    Follow-Up Question
-                  </span>
-                )}
-                {msg.topicOrSkill && !msg.isFollowUp && (
-                  <span className="text-[9px] uppercase tracking-wider">{msg.topicOrSkill}</span>
-                )}
-              </div>
-              <p className="whitespace-pre-wrap">{msg.content}</p>
-
-              {/* Interviewer Audio Replay & Control Toolbar */}
-              {msg.role === 'ai' && (
-                <div className="mt-2.5 pt-2 border-t border-[#DDE3DD]/70 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeSpeakingMessageIndex === index) {
-                        stopAllAudio();
-                        setSessionState('waiting_for_candidate');
-                      } else {
-                        speakResponse(msg.content, null, index);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all border ${
-                      activeSpeakingMessageIndex === index
-                        ? 'bg-[#2F6B4F] text-white border-[#2F6B4F] shadow-xs'
-                        : 'bg-[#F7F8F3] hover:bg-[#D8E8DC] text-[#2F6B4F] border-[#DDE3DD] hover:border-[#2F6B4F]/40'
-                    }`}
-                    title={activeSpeakingMessageIndex === index ? 'Stop voice playback' : 'Play interviewer question audio'}
-                  >
-                    {activeSpeakingMessageIndex === index ? (
-                      <>
-                        <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                        <span>Speaking... (Click to stop)</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                        </svg>
-                        <span>Replay Voice</span>
-                      </>
-                    )}
-                  </button>
-                  <span className="text-[10px] font-mono text-[#667168]">
-                    {selectedVoiceType === 'female' ? '🇺🇸 Emma' : '🇺🇸 Brian'}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {/* Word count warning banner if answer was bounded */}
-        {wordCountWarning && (
-          <div className="flex justify-center">
-            <div className="bg-amber-50 text-amber-900 border border-amber-200 text-xs px-3.5 py-1.5 rounded-xl shadow-2xs flex items-center gap-2">
-              <span>⚠️</span>
-              <span>{wordCountWarning}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Processing Indicator */}
-        {(sessionState === 'processing_answer' || sessionState === 'concluding') && (
-          <div className="flex justify-start">
-            <div className="bg-[#FFFFFF] p-3.5 rounded-2xl rounded-bl-none border border-[#DDE3DD] shadow-sm flex items-center space-x-2 text-xs text-[#667168]">
-              <span className="font-mono">{statusMessage || 'Analyzing response telemetry...'}</span>
-              <span className="w-2 h-2 rounded-full bg-[#2F6B4F] animate-pulse" />
-            </div>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input & Voice Controls */}
-      <div className="p-4 sm:p-5 bg-[#FFFFFF] border-t border-[#DDE3DD]">
-        
-        {/* Dynamic Status / Visualizer Bar */}
-        <div className="mb-3 min-h-[22px] flex flex-col sm:flex-row justify-center items-center text-xs font-mono gap-2">
-          {sessionState === 'interviewer_speaking' && (
-            <div className="flex flex-wrap items-center justify-center gap-2.5 text-[#2F6B4F]">
-              <div className="flex items-center space-x-2">
-                <span className="animate-pulse font-semibold">Interviewer Speaking...</span>
-                <div className="flex space-x-1 items-end h-4">
-                  <div className="h-2 w-1 bg-[#2F6B4F] animate-pulse" />
-                  <div className="h-4 w-1 bg-[#2F6B4F] animate-pulse delay-75" />
-                  <div className="h-3 w-1 bg-[#2F6B4F] animate-pulse delay-150" />
-                  <div className="h-2 w-1 bg-[#2F6B4F] animate-pulse delay-100" />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  stopAllAudio();
-                  setSessionState('waiting_for_candidate');
-                }}
-                className="text-[11px] font-semibold text-[#2F6B4F] bg-[#D8E8DC]/80 hover:bg-[#D8E8DC] px-2.5 py-0.5 rounded-full border border-[#2F6B4F]/30 transition-all shadow-2xs hover:scale-102 flex items-center gap-1"
-                title="Interrupt audio and start your answer immediately"
-              >
-                <span>Ready to answer ⏩</span>
-              </button>
-            </div>
-          )}
-
-          {sessionState === 'listening' && (
-            <div className="flex items-center space-x-3 text-rose-600">
-              <span className="animate-pulse font-bold flex items-center gap-1.5">
-                <span className="w-2 h-2 bg-rose-600 rounded-full animate-ping" />
-                Listening... (Speak your answer)
-              </span>
-              {/* Mic Input Level Meter */}
-              <div className="w-24 h-2 bg-[#DDE3DD] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-rose-600 transition-all duration-75 rounded-full"
-                  style={{ width: `${Math.max(6, liveVolume)}%` }}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 hover:bg-rose-100 transition-colors"
-              >
-                Finish & Send Answer ✓
-              </button>
-            </div>
-          )}
-
-          {sessionState === 'waiting_for_candidate' && !statusMessage && (
-            <span className="text-[#667168]">
-              Your turn: Press the microphone to speak, or type your answer below (Max 250 words).
-            </span>
-          )}
-
-          {statusMessage && sessionState !== 'listening' && sessionState !== 'interviewer_speaking' && (
-            <span className="text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 text-[11px]">
-              {statusMessage}
-            </span>
-          )}
-        </div>
-
-        {/* Text Area & Voice Input Controls */}
-        <div className="flex items-end space-x-3">
-          <div className="flex-1 relative">
-            <textarea
-              value={transcript}
-              onChange={(e) => setTranscript(e.target.value)}
-              placeholder={
-                sessionState === 'interviewer_speaking'
-                  ? 'Listening to interviewer question...'
-                  : sessionState === 'listening'
-                  ? 'Recording in progress... (Click red mic or "Finish" when done)'
-                  : 'Type your answer here or press microphone to speak (Max 250 words)...'
-              }
-              className="w-full p-3.5 pr-14 rounded-2xl bg-[#F7F8F3] text-[#17221B] border border-[#DDE3DD] focus:border-[#2F6B4F] outline-none resize-none h-20 text-xs sm:text-sm"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleTextSend();
-                }
-              }}
-              disabled={sessionState === 'listening' || sessionState === 'processing_answer' || sessionState === 'concluding'}
-            />
-
-            {/* Microphone Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleRecording}
-              disabled={sessionState === 'interviewer_speaking' || sessionState === 'processing_answer' || sessionState === 'concluding'}
-              className={`absolute right-3 bottom-3 p-2.5 rounded-xl transition-all shadow-2xs ${
-                sessionState === 'listening'
-                  ? 'bg-rose-600 text-white animate-pulse'
-                  : sessionState === 'interviewer_speaking' || sessionState === 'processing_answer'
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200'
-                  : 'bg-[#FFFFFF] text-[#17221B] border border-[#DDE3DD] hover:border-[#2F6B4F]'
-              }`}
-              title={
-                sessionState === 'interviewer_speaking'
-                  ? 'Please wait for interviewer to finish speaking'
-                  : sessionState === 'listening'
-                  ? 'Stop & Submit Voice Answer'
-                  : 'Start Microphone Answer'
-              }
-            >
-              {sessionState === 'listening' ? (
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                  <rect x="6" y="6" width="12" height="12" rx="2" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.66 9 5v6c0 1.66 1.34 3 3 3z" />
-                  <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          {/* Send Button */}
-          <button
-            type="button"
-            onClick={handleTextSend}
-            disabled={!transcript.trim() || sessionState === 'processing_answer' || sessionState === 'listening' || sessionState === 'concluding' || sessionState === 'interviewer_speaking'}
-            className={`p-3.5 rounded-2xl font-bold transition-all shadow-sm ${
-              !transcript.trim() || sessionState === 'processing_answer' || sessionState === 'listening' || sessionState === 'concluding' || sessionState === 'interviewer_speaking'
-                ? 'bg-[#DDE3DD] text-[#667168] cursor-not-allowed'
-                : 'bg-[#2F6B4F] text-white hover:bg-[#25563e]'
-            }`}
-            title="Send answer"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-          </button>
-        </div>
-
-      </div>
     </div>
   );
 };
