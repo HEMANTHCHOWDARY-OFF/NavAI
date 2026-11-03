@@ -1035,16 +1035,17 @@ const AIInterviewSession = ({
     setStatusMessage('Transcribing speech with Groq Whisper Large v3...');
 
     try {
-      // 1. Speech-to-Text Pipeline (Groq Whisper primary -> Gemini STT fallback)
+      // 1. Speech-to-Text Pipeline (Groq Whisper Large v3 primary -> Gemini 3.5 Transcribe Live fallback)
       let userTranscript = '';
       try {
         userTranscript = await transcribeAudioWithGroq(blob);
       } catch (whisperErr) {
-        console.warn('[AIInterviewSession] Groq Whisper failed, trying Gemini STT:', whisperErr?.message);
+        console.warn('[AIInterviewSession] Groq Whisper failed, engaging Gemini 3.5 Transcribe Live fallback:', whisperErr?.message);
+        setStatusMessage('Groq Whisper unavailable. Transcribing with Gemini 3.5 Transcribe Live fallback...');
         try {
           userTranscript = await transcribeAudioWithGemini(blob);
         } catch (geminiSttErr) {
-          console.warn('[AIInterviewSession] Both STT providers failed:', geminiSttErr?.message);
+          console.warn('[AIInterviewSession] Both STT providers failed (Groq Whisper & Gemini 3.5 Transcribe Live):', geminiSttErr?.message);
           setSessionState('waiting_for_candidate');
           lastCandidateActivityRef.current = Date.now();
           setStatusMessage('Transcription was temporarily interrupted. Please type your response below to continue.');

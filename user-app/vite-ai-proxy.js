@@ -97,6 +97,14 @@ export function aiProxyPlugin(env = {}) {
             const rawBody = Buffer.concat(chunks).toString('utf-8');
             const { model = 'gemini-3.5-flash-lite', stream = false, ...requestPayload } = JSON.parse(rawBody);
 
+            // Hard Firewall: Block any Gemini TTS models to prevent quota drain
+            if (typeof model === 'string' && (model.includes('-tts') || model.endsWith('tts'))) {
+              res.statusCode = 400;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ error: 'Gemini TTS model requests are blocked to protect API quotas. Use /api/tts instead.' }));
+              return;
+            }
+
             // Authoritative Server-side Screening Safeguard:
             // If the incoming prompt contains a Job Description section, enforce strict backend validation
             const allText = (requestPayload.contents || [])

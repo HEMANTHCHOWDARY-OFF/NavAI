@@ -39,9 +39,12 @@ export const ORDERED_MODEL_PIPELINE = [
   { id: 'openrouter', name: 'OpenRouter Models', provider: 'openrouter', multimodal: false },
 ];
 
-// Session-level memory for quota-exhausted models (auto-resets after 10 mins)
+// Session-level memory for quota-exhausted models with RPM-aware recovery
+// - RPM (Requests Per Minute) rate limits reset every 60 seconds (1 minute).
+// - Daily RPD / quota exhaustions cool down for 10 minutes.
 const quotaExhaustedModels = new Map();
-const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
+const RPM_COOLDOWN_MS = 60 * 1000; // 1 minute (exact 60s RPM window)
+const RPD_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes for extended daily quotas
 
 /**
  * Helper to clean chain-of-thought scratchpad notes produced by Gemma reasoning models
@@ -117,6 +120,16 @@ export const callGemini = async ({
     const specific = pipeline.find((m) => m.id === model);
     if (specific) {
       pipeline = [specific, ...pipeline.filter((m) => m.id !== model)];
+    } else {
+      pipeline = [
+        {
+          id: model,
+          name: model,
+          provider: 'google',
+          multimodal: !model.toLowerCase().includes('gemma'),
+        },
+        ...pipeline,
+      ];
     }
   }
 
@@ -124,11 +137,21 @@ export const callGemini = async ({
   let lastError = null;
 
   for (const candidate of pipeline) {
-    // Check if model has hit quota exhaustion in this session
-    const exhaustedAt = quotaExhaustedModels.get(candidate.id);
-    if (exhaustedAt && now - exhaustedAt < QUOTA_COOLDOWN_MS) {
-      console.info(`[ModelCascade] Skipping ${candidate.name} (quota exhausted in this session).`);
-      continue;
+    // Check if model has hit quota/RPM exhaustion in this session
+    const quotaRecord = quotaExhaustedModels.get(candidate.id);
+    if (quotaRecord) {
+      const exhaustedAt = typeof quotaRecord === 'number' ? quotaRecord : quotaRecord.timestamp;
+      const cooldownDuration =
+        typeof quotaRecord === 'object' && quotaRecord.cooldown ? quotaRecord.cooldown : RPM_COOLDOWN_MS;
+      if (now - exhaustedAt < cooldownDuration) {
+        const remainingSec = Math.ceil((cooldownDuration - (now - exhaustedAt)) / 1000);
+        console.info(`[ModelCascade] Skipping ${candidate.name} (cooldown active, ${remainingSec}s remaining).`);
+        continue;
+      } else {
+        // Cooldown has elapsed! Clear from memory and probe the primary model again
+        quotaExhaustedModels.delete(candidate.id);
+        console.info(`[ModelCascade] Cooldown expired for ${candidate.name}. Returning to probe model.`);
+      }
     }
 
     // Step 1 to 4: Google API Models (Gemini 3.5, Gemini 3.1, Gemma 4 26B, Gemma 4 31B)
@@ -203,10 +226,12 @@ export const callGemini = async ({
             errorMsg.toLowerCase().includes('resource_exhausted');
 
           if (isQuota) {
+            const isDaily = errorMsg.toLowerCase().includes('daily') || errorMsg.toLowerCase().includes('per day');
+            const cooldown = isDaily ? RPD_COOLDOWN_MS : RPM_COOLDOWN_MS;
             console.warn(
-              `[ModelCascade] Quota finished for ${candidate.name} (${response.status}: ${errorMsg}). Immediately advancing to next model in order...`
+              `[ModelCascade] Quota/RPM hit for ${candidate.name} (${response.status}: ${errorMsg}). Cooling down for ${cooldown / 1000}s, advancing to next model in order...`
             );
-            quotaExhaustedModels.set(candidate.id, Date.now());
+            quotaExhaustedModels.set(candidate.id, { timestamp: Date.now(), cooldown });
             continue;
           }
 
@@ -947,11 +972,21 @@ Calibration Rules:
 };
 
 /**
- * 9. Gemini 3.8 Audio Speech-to-Text (STT Fallback for AI Interview)
+ * 9. Gemini 3.5 Transcribe Live Audio Speech-to-Text (STT Fallback for AI Interview)
+ * Serves as the primary fallback when Groq Whisper Large v3 is unavailable or rate limited.
  */
+export const GEMINI_TRANSCRIBE_MODELS = [
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_TRANSCRIBE_MODEL) ||
+  (typeof process !== 'undefined' && process.env?.VITE_GEMINI_TRANSCRIBE_MODEL) ||
+  'gemini-3.5-transcribe-live',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+];
+
 export const transcribeAudioWithGemini = async (audioBlob) => {
-  if (!GEMINI_API_KEY) {
-    throw new Error('Gemini API key is not configured.');
+  if (!audioBlob) {
+    throw new Error('No audio blob provided for Gemini 3.5 Transcribe Live.');
   }
 
   const base64 = await fileToBase64(audioBlob);
@@ -963,106 +998,98 @@ export const transcribeAudioWithGemini = async (audioBlob) => {
     ? 'audio/ogg'
     : 'audio/webm';
 
-  const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-  for (const model of modelsToTry) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-        GEMINI_API_KEY
-      )}`;
+  const promptText =
+    'Transcribe this candidate audio response verbatim in English. Return ONLY the transcribed words with zero commentary, formatting, or quotation marks.';
 
-      const response = await fetch(url, {
+  let lastError = null;
+
+  for (const model of GEMINI_TRANSCRIBE_MODELS) {
+    try {
+      const requestPayload = {
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType,
+                  data: base64,
+                },
+              },
+              {
+                text: promptText,
+              },
+            ],
+          },
+        ],
+      };
+
+      // 1. Primary path: Secure server proxy (Zero API keys in browser)
+      let response = await fetch('/api/ai/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  inlineData: {
-                    mimeType,
-                    data: base64,
-                  },
-                },
-                {
-                  text: 'Transcribe this candidate audio response verbatim. Return ONLY the transcribed words with zero commentary or quotation marks.',
-                },
-              ],
-            },
-          ],
-        }),
+        body: JSON.stringify(requestPayload),
       });
 
-      const data = await response.json();
+      // 2. Secondary path: Supabase Edge Function fallback if static deploy or 404
+      if (!response.ok && response.status === 404) {
+        try {
+          const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
+            body: {
+              provider: 'gemini',
+              model,
+              prompt: promptText,
+              inlineData: {
+                mimeType,
+                data: base64,
+              },
+            },
+          });
+          if (!edgeErr && edgeData?.data?.text) {
+            return edgeData.data.text.replace(/^["']|["']$/g, '').trim();
+          }
+        } catch (edgeCatchErr) {
+          console.warn('[Gemini 3.5 Transcribe Live] Supabase Edge fallback error:', edgeCatchErr.message);
+        }
+      }
+
       if (response.ok) {
+        const data = await response.json();
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
         if (text) {
           return text.replace(/^["']|["']$/g, '').trim();
         }
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        const errMsg = errData?.error?.message || response.statusText;
+        console.warn(`[Gemini 3.5 Transcribe Live] ${model} returned ${response.status}: ${errMsg}. Advancing fallback...`);
+        lastError = new Error(`Gemini ${model} transcription failed (${response.status}): ${errMsg}`);
       }
     } catch (err) {
-      console.warn(`[Gemini STT] ${model} transcription error:`, err.message);
+      console.warn(`[Gemini 3.5 Transcribe Live] ${model} exception:`, err.message);
+      lastError = err;
     }
   }
 
-  throw new Error('Gemini audio transcription failed.');
+  throw lastError || new Error('Gemini 3.5 Transcribe Live failed across all candidate models.');
 };
 
 /**
- * 10. Gemini 3.8 Audio Text-to-Speech (TTS Fallback for AI Interview)
+ * 10. Gemini Audio Text-to-Speech (Explicitly Disabled)
+ * NavAI uses Microsoft Edge Neural TTS (/api/tts) and browser Web Speech API.
+ * Any Gemini TTS requests are prevented to protect Google Gemini API quotas.
  */
-export const synthesizeSpeechWithGemini = async (text) => {
-  if (!GEMINI_API_KEY || !text) return null;
-
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=${encodeURIComponent(
-      GEMINI_API_KEY
-    )}`;
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: text.slice(0, 1000) }],
-          },
-        ],
-      }),
-    });
-
-    const data = await response.json();
-    if (response.ok) {
-      const part = data.candidates?.[0]?.content?.parts?.[0];
-      if (part?.inlineData?.data) {
-        return {
-          audioBase64: part.inlineData.data,
-          mimeType: part.inlineData.mimeType || 'audio/wav',
-        };
-      }
-    }
-  } catch (err) {
-    console.warn('[Gemini TTS] Speech synthesis error:', err.message);
-  }
-
+export const synthesizeSpeechWithGemini = async () => {
+  // Completely disabled - zero requests sent to Google Gemini TTS
   return null;
 };
 
 /**
  * Play synthesized Gemini audio in browser, with fallback callback
+ * Immediately delegates to onFallback to avoid any Gemini API consumption.
  */
 export const playGeminiAudioOrFallback = async (text, onFallback) => {
-  try {
-    const res = await synthesizeSpeechWithGemini(text);
-    if (res?.audioBase64) {
-      const audioUrl = `data:${res.mimeType};base64,${res.audioBase64}`;
-      const audio = new Audio(audioUrl);
-      await audio.play();
-      return true;
-    }
-  } catch (err) {
-    console.warn('[Gemini Audio Playback] Failed, using voice synthesis fallback:', err);
-  }
-
   if (typeof onFallback === 'function') {
     onFallback();
   }
