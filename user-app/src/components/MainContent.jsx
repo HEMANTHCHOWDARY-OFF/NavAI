@@ -41,6 +41,16 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'netbanking'
   const [upiId, setUpiId] = useState('');
 
+  // Toast Notification State
+  const [toastMessage, setToastMessage] = useState('');
+
+  const showToast = (message) => {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage('');
+    }, 3500);
+  };
+
   // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState(null);
 
@@ -384,7 +394,13 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   // SUB-SECTION 2: Pricing & Billing
   if (activeSection === 'pricing' || activeSection === 'billing') {
     return (
-      <main className={`flex-1 pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24`}>
+      <main className={`flex-1 pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
+        {/* Floating Toast Notification */}
+        {toastMessage && (
+          <div className="fixed bottom-6 right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+            <span>{toastMessage}</span>
+          </div>
+        )}
         <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-10">
           
           {/* Header */}
@@ -1550,6 +1566,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   // DEFAULT VIEW: Clean dashboard home
   return (
     <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-16 relative`}>
+      {/* Floating Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
 
       <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">

@@ -1883,6 +1883,183 @@ export const runInterviewExperienceTests = async () => {
     logTest('61. Architecture separates QuestionPlanner, Evaluator, DecisionEngine, ResponseGenerator, and StateManager with loop protection', false, err.message);
   }
 
+  // Test 62: Profanity / Abusive Language Interception
+  try {
+    const {
+      isProfaneOrInappropriate,
+      createSafeFallbackDecision,
+      processInterviewTurn,
+      initializeInterviewSession,
+      CANDIDATE_INTENT,
+      DECISION_ACTION,
+    } = await import('../utils/interviewOrchestrator.js');
+
+    // 62.1 Verify regex detection on profanities
+    const detectedProfanity = isProfaneOrInappropriate("Hey Brian, just fuck yourself.");
+    const cleanTechnical = isProfaneOrInappropriate("We used a microservice to assist with transaction routing and distributed locks.");
+
+    // 62.2 Fallback decision returns professional redirection, never treats profanity as technical answer
+    const fallbackInappropriate = createSafeFallbackDecision({
+      currentQuestionId: 'q1',
+      currentFollowupCount: 0,
+      candidateAnswerText: "Hey Brian, just fuck yourself.",
+    });
+
+    const isFallbackSafe =
+      fallbackInappropriate.action === DECISION_ACTION.RESPOND_AND_REDIRECT &&
+      fallbackInappropriate.advance_to_next_question === false &&
+      fallbackInappropriate.evaluation.intent === CANDIDATE_INTENT.INAPPROPRIATE &&
+      fallbackInappropriate.evaluation.relevance === 'irrelevant' &&
+      !fallbackInappropriate.spoken_response.includes("Understood. Could you elaborate") &&
+      fallbackInappropriate.spoken_response.toLowerCase().includes("professional");
+
+    // 62.3 processInterviewTurn rejects profanity and maintains the current question
+    const testSession = await initializeInterviewSession({
+      candidateId: 'test_cand_profanity',
+      interviewMode: 'Technical',
+      difficulty: 'Medium',
+      durationMinutes: 10,
+    });
+
+    const turnResult = await processInterviewTurn({
+      session: testSession,
+      candidateAnswerText: "Hey Brian, just fuck yourself.",
+    });
+
+    const isTurnHandled =
+      turnResult.decision.action === DECISION_ACTION.RESPOND_AND_REDIRECT &&
+      turnResult.decision.advance_to_next_question === false &&
+      turnResult.decision.evaluation.intent === CANDIDATE_INTENT.INAPPROPRIATE &&
+      turnResult.session.current_primary_index === 0 &&
+      turnResult.decision.spoken_response.toLowerCase().includes("professional");
+
+    logTest(
+      '62. Profanity and abusive language are rejected, flagged inappropriate, and redirected professionally',
+      detectedProfanity && !cleanTechnical && isFallbackSafe && isTurnHandled
+    );
+  } catch (err) {
+    logTest(
+      '62. Profanity and abusive language are rejected, flagged inappropriate, and redirected professionally',
+      false,
+      err.message
+    );
+  }
+
+  // Test 63: Meaningless / Gibberish Answer Rejection & Retry Policy
+  try {
+    const {
+      isMeaninglessResponse,
+      createMeaninglessResponseDecision,
+      DECISION_ACTION,
+    } = await import('../utils/interviewOrchestrator.js');
+
+    const gibberishMatches = [
+      isMeaninglessResponse('bhbhbhbhb'),
+      isMeaninglessResponse('asdfghjkl'),
+      isMeaninglessResponse('qwertyuiop'),
+      isMeaninglessResponse('.......'),
+      isMeaninglessResponse('    '),
+    ].every(Boolean);
+
+    const validMatches = [
+      !isMeaninglessResponse('I used React with Vite and Tailwind.'),
+      !isMeaninglessResponse('REST APIs with JSON Web Tokens for auth.'),
+    ].every(Boolean);
+
+    const d0 = createMeaninglessResponseDecision({
+      currentQuestionId: 'q1',
+      currentReaskCount: 0,
+      candidateAnswerText: 'bhbhbhbhb',
+    });
+    const d1 = createMeaninglessResponseDecision({
+      currentQuestionId: 'q1',
+      currentReaskCount: 1,
+      candidateAnswerText: 'asdfghjkl',
+    });
+    const d2 = createMeaninglessResponseDecision({
+      currentQuestionId: 'q1',
+      currentReaskCount: 2,
+      candidateAnswerText: 'qwertyuiop',
+    });
+
+    const isRetryEscalationCorrect =
+      d0.action === DECISION_ACTION.REASK &&
+      d0.advance_to_next_question === false &&
+      d1.action === DECISION_ACTION.REASK &&
+      d1.advance_to_next_question === false &&
+      d2.action === DECISION_ACTION.ADVANCE &&
+      d2.advance_to_next_question === true;
+
+    logTest(
+      '63. Meaningless responses (bhbhbhbhb, asdfghjkl) are rejected with escalating retry prompts and question lock',
+      gibberishMatches && validMatches && isRetryEscalationCorrect
+    );
+  } catch (err) {
+    logTest(
+      '63. Meaningless responses (bhbhbhbhb, asdfghjkl) are rejected with escalating retry prompts and question lock',
+      false,
+      err.message
+    );
+  }
+
+  // Test 64: Dynamic Difficulty Adaptation & 10-Dimension Evaluation
+  try {
+    const { adaptDifficulty } = await import('../utils/interviewOrchestrator.js');
+    const { generateInterviewEvaluation } = await import('../utils/interviewQuestionEngine.js');
+
+    const testSession = {
+      current_difficulty_level: 'Medium',
+      difficulty: 'Medium',
+      consecutive_strong_answers: 0,
+      consecutive_weak_answers: 0,
+    };
+
+    const strongTurn = { correctness: 'correct', technical_depth: 'deep', relevance: 'relevant' };
+    adaptDifficulty(testSession, strongTurn);
+    adaptDifficulty(testSession, strongTurn);
+    const upgraded = testSession.current_difficulty_level === 'Hard';
+
+    const evalReport = await generateInterviewEvaluation({
+      round: 'Technical',
+      difficulty: 'Medium',
+      messages: [
+        { role: 'ai', content: 'Explain REST APIs.' },
+        { role: 'user', content: 'REST uses HTTP verbs like GET and POST for stateless communication.' },
+      ],
+      resumeAnalysis: {
+        technicalSkills: ['React', 'Python'],
+        projects: [{ name: 'NavAI', technologies: ['React', 'Node.js'] }],
+      },
+      durationMinutes: 5,
+      terminalReason: 'COMPLETED',
+    });
+
+    const requiredDimensions = [
+      'overallScore',
+      'technicalKnowledge',
+      'resumeKnowledgeValidation',
+      'problemSolvingAbility',
+      'communicationSkills',
+      'conceptualUnderstanding',
+      'strengths',
+      'weaknesses',
+      'knowledgeGaps',
+      'performanceByQuestion',
+    ];
+    const hasAllDimensions = requiredDimensions.every((k) => evalReport && evalReport[k] !== undefined);
+
+    logTest(
+      '64. Dynamic difficulty adapts based on answer streaks and final evaluation produces 10 structured dimensions',
+      upgraded && hasAllDimensions
+    );
+  } catch (err) {
+    logTest(
+      '64. Dynamic difficulty adapts based on answer streaks and final evaluation produces 10 structured dimensions',
+      false,
+      err.message
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   console.log(`\nTEST RUN COMPLETE: ${results.filter((r) => r.passed).length}/${results.length} PASSED`);
   return { allPassed, results };

@@ -7,7 +7,7 @@ import AIInterviewSession from './AIInterviewSession.jsx';
 import AIInterviewEvaluation from './AIInterviewEvaluation.jsx';
 import AIDisclaimer from './AIDisclaimer.jsx';
 import { initializeInterviewSession } from '../utils/interviewOrchestrator.js';
-import { PERSONA_SPECIFICATIONS } from '../utils/interviewQuestionEngine.js';
+import { PERSONA_SPECIFICATIONS, analyzeResume } from '../utils/interviewQuestionEngine.js';
 import { stopInterviewSpeech } from '../utils/interviewVoiceSynthesis.js';
 import InsufficientCreditsModal from './InsufficientCreditsModal.jsx';
 import HeaderCreditPill from './HeaderCreditPill.jsx';
@@ -185,7 +185,17 @@ const StandaloneInterviewWorkspacePage = () => {
         return;
       }
 
-      // 2. Initialize authoritative interview session
+      // 2. Perform deep resume analysis if resume context is present
+      let resumeAnalysis = null;
+      if (resumeSnippet && resumeSnippet.trim().length > 20) {
+        try {
+          resumeAnalysis = await analyzeResume(resumeSnippet);
+        } catch (resErr) {
+          console.warn('[StandaloneInterview] Resume analysis warning (proceeding with raw text):', resErr);
+        }
+      }
+
+      // 3. Initialize authoritative interview session with resume grounding
       const sessionRecord = await initializeInterviewSession({
         userId: user?.id,
         interviewMode: selectedOptions.interviewType,
@@ -193,10 +203,11 @@ const StandaloneInterviewWorkspacePage = () => {
         targetDurationMinutes: selectedOptions.durationMinutes || 30,
         voiceType: selectedOptions.voiceType,
         resumeText: resumeSnippet,
+        resumeAnalysis,
         resumeFileName: resumeFileName,
       });
 
-      // 3. Generate initial question & persona opening
+      // 4. Generate initial question & persona opening
       const firstQuestion = sessionRecord.planned_questions?.[0] || {
         questionText: "Walk me through the architecture of a production service you recently built or contributed to.",
         topicOrSkill: "System Architecture",
@@ -213,6 +224,9 @@ const StandaloneInterviewWorkspacePage = () => {
         last_candidate_activity_at: initialActivityTime,
         created_at: sessionRecord.created_at || initialActivityTime,
         presence_check_count: 0,
+        current_difficulty_level: sessionRecord.current_difficulty_level || selectedOptions.difficulty,
+        consecutive_strong_answers: 0,
+        consecutive_weak_answers: 0,
       };
 
       setActiveInterview({
@@ -234,6 +248,7 @@ const StandaloneInterviewWorkspacePage = () => {
         voiceType: selectedOptions.voiceType,
         voiceSupport: selectedOptions.voiceSupport,
         resumeContext: resumeSnippet,
+        resumeAnalysis,
         resumeFileName,
       });
 

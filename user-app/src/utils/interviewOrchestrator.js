@@ -82,6 +82,322 @@ export const CANDIDATE_INTENT = {
   CONFUSION: 'confusion',
   REFUSAL: 'refusal',
   OFF_TOPIC: 'off_topic',
+  INAPPROPRIATE: 'inappropriate',
+};
+
+export const PROFANITY_REGEX =
+  /\b(fuck|fucking|fucked|fucker|fuckers|fucks|fuckoff|fuckyou|fck|f\*ck|f\*\*k|shit|shits|shitty|bullshit|sh\*t|dipshit|bitch|bitches|bitching|b\*tch|bastard|bastards|asshole|assholes|arsehole|arseholes|dumbass|dumbasses|jackass|jackasses|cunt|cunts|dick|dicks|dickhead|dickheads|pussy|pussies|motherfucker|motherfuckers|motherfucking|cock|cocks|cocksucker|cocksuckers|whore|whores|slut|sluts|nigger|nigga|faggot|fag|stfu|piss off|screw you|screw yourself|go to hell|eat shit|bite me)\b/i;
+
+export const HOSTILE_PHRASE_REGEX =
+  /\b(shut up|fuck you|fuck off|fuck yourself|bite me|hate you|kill yourself|get lost)\b/i;
+
+export const isProfaneOrInappropriate = (text) => {
+  if (!text || typeof text !== 'string') return false;
+  const normalized = text.toLowerCase().trim();
+  return PROFANITY_REGEX.test(normalized) || HOSTILE_PHRASE_REGEX.test(normalized);
+};
+
+/**
+ * Meaningless, gibberish, or invalid response detector.
+ * Catches random character strings ("bhbhbhbhb", "asdfghjkl"), keyboard mashes,
+ * repeated syllables, zero/low vowel ratios, and empty/trivial non-answers.
+ */
+export const isMeaninglessResponse = (text) => {
+  if (!text || typeof text !== 'string') return true;
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return true;
+
+  // Strip non-alphabetic chars to inspect alpha ratio
+  const alphaOnly = trimmed.replace(/[^a-zA-Z]/g, '');
+  if (alphaOnly.length === 0) return true; // only punctuation or digits
+
+  // Extremely short answers with fewer than 2 alphabetic characters
+  if (alphaOnly.length < 2) return true;
+
+  const nonSpace = trimmed.replace(/\s+/g, '');
+  // If alpha characters make up less than 40% of non-whitespace characters
+  if (alphaOnly.length / nonSpace.length < 0.4) return true;
+
+  const vowels = /[aeiouyAEIOUY]/;
+
+  // Short string (< 8 chars) with zero vowels (e.g. "bhbh", "dfgh", "zzz", "qwr")
+  if (trimmed.length < 8 && !vowels.test(trimmed)) return true;
+
+  // Check keyboard mash pattern (5+ consecutive consonants)
+  const mashPattern = /[bcdfghjklmnpqrstvwxz]{5,}/i;
+
+  // Check single repeated character or repeated 2-3 char syllable (e.g. "aaaaa", "bhbhbh", "blahblahblah")
+  const isRepeatedCharOrSyllable = (w) => {
+    if (w.length >= 4 && /^(.)\1+$/.test(w)) return true; // "aaaa"
+    if (w.length >= 4 && /^(.{2,3})\1+$/i.test(w)) return true; // "bhbhbh", "asdfasdf"
+    return false;
+  };
+
+  // Check keyboard row sequence mash
+  const keyboardSequences = ['qwerty', 'asdfgh', 'zxcvbn', 'dfghjk', 'ertyui', 'sdfghj'];
+  const lowerAlpha = alphaOnly.toLowerCase();
+  for (const seq of keyboardSequences) {
+    if (lowerAlpha.includes(seq)) return true;
+  }
+
+  // Split into tokens
+  const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+
+  const commonVowellessWords = new Set([
+    'by', 'my', 'why', 'cry', 'dry', 'fly', 'fry', 'gym', 'ply', 'pry', 'shy', 'sky',
+    'sly', 'spy', 'try', 'wry', 'sync', 'lynx', 'myth', 'crypt', 'glyph', 'n/a', 'ok',
+    'sql', 'css', 'xml', 'api', 'sdk', 'cli', 'db', 'ui', 'ux', 'ai', 'ml', 'io'
+  ]);
+
+  let meaninglessTokenCount = 0;
+  for (const word of words) {
+    const cleanWord = word.replace(/[^a-z]/g, '');
+    if (!cleanWord) {
+      meaninglessTokenCount++;
+      continue;
+    }
+
+    const hasVowel = vowels.test(cleanWord);
+    const isKnownWord = commonVowellessWords.has(cleanWord);
+
+    if (!hasVowel && !isKnownWord && cleanWord.length >= 3) {
+      meaninglessTokenCount++;
+    } else if (mashPattern.test(cleanWord) && !isKnownWord) {
+      meaninglessTokenCount++;
+    } else if (isRepeatedCharOrSyllable(cleanWord)) {
+      meaninglessTokenCount++;
+    }
+  }
+
+  // If > 70% of tokens are meaningless
+  if (meaninglessTokenCount / words.length >= 0.7) return true;
+
+  // Whole string repeated pattern like "bhbhbhbhb" or "asdfasdf"
+  if (isRepeatedCharOrSyllable(alphaOnly.toLowerCase())) return true;
+
+  return false;
+};
+
+/**
+ * Generates an authoritative decision for invalid / meaningless answers.
+ * Implements escalating retry policy:
+ * Reask 1: Politely explain response was not identified and ask to retry without changing question.
+ * Reask 2: Rephrase question and simplify what is being asked.
+ * Reask 3 (Max): Note knowledge gap and move forward gracefully.
+ */
+export const createMeaninglessResponseDecision = ({
+  currentQuestionId,
+  currentReaskCount = 0,
+  currentFollowupCount = 0,
+  currentQuestion = null,
+  candidateAnswerText = '',
+}) => {
+  const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
+  const questionTopic = currentQuestion?.topicOrSkill || 'the topic at hand';
+
+  let spokenResponse = '';
+  if (isMaxReasks) {
+    spokenResponse = `That's completely fine if this topic isn't familiar right now — we'll make a note and move forward to the next area.`;
+  } else if (currentReaskCount === 1) {
+    spokenResponse = `It seems like that response didn't address the question. Let me rephrase: we're looking to understand ${questionTopic}. Could you walk me through your understanding or approach to this? Take your time.`;
+  } else {
+    spokenResponse = `I couldn't identify a meaningful answer from that response. Could you try explaining your approach to ${questionTopic}? Take your time.`;
+  }
+
+  const action = isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.REASK;
+
+  return {
+    action,
+    advance_to_next_question: isMaxReasks,
+    spoken_response: spokenResponse,
+    interviewer_response: spokenResponse,
+    evaluation: {
+      relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+      correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+      completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+      clarity: EVALUATION_CLARITY.CONFUSING,
+      intent: CANDIDATE_INTENT.OFF_TOPIC,
+      quality: 'INVALID',
+      feedback: 'Candidate provided an invalid or meaningless response rather than answering the technical question.',
+    },
+    answer_assessment: 'Candidate provided an invalid or meaningless response.',
+    evaluation_evidence: [
+      `Invalid response detected ("${candidateAnswerText.slice(0, 40)}..."). Prompted candidate to retry on ${questionTopic}.`,
+    ],
+    primary_question_id: currentQuestionId,
+    follow_up_count: isMaxReasks ? 0 : currentFollowupCount,
+    reask_count: isMaxReasks ? 0 : currentReaskCount + 1,
+    probe_count: 0,
+    topic_coverage: [],
+    summary_update: isMaxReasks
+      ? `Skipped question ${currentQuestionId} (${questionTopic}) after repeated invalid responses.`
+      : `Prompted candidate to retry question ${currentQuestionId} (${questionTopic}) after invalid/meaningless response (attempt ${currentReaskCount + 1}).`,
+  };
+};
+
+/**
+ * Detects if a candidate explicitly requests to conclude, stop, or leave the interview.
+ */
+export const isCandidateRequestingToConclude = (text) => {
+  if (!text || typeof text !== 'string') return false;
+  const trimmed = text.toLowerCase().trim();
+  if (/^(no|nope|no thanks|stop|end|quit|exit|cancel|done|i'm done|im done|bye|goodbye|conclude)$/i.test(trimmed)) {
+    return true;
+  }
+  return (
+    /\b(end (the |this )?interview|stop (the |this )?interview|conclude (the |this )?interview|terminate (the |this )?interview|quit (the |this )?interview)\b/i.test(trimmed) ||
+    /\b(i want to (stop|end|quit|conclude|leave|exit|finish|wrap up))\b/i.test(trimmed) ||
+    /\b(i (would like|d like) to (stop|end|quit|conclude|leave|exit|finish|wrap up))\b/i.test(trimmed) ||
+    /\b(let('s|s) (stop|end|conclude|finish|wrap up))\b/i.test(trimmed) ||
+    /\b(please (stop|end|conclude|finish|let me out))\b/i.test(trimmed) ||
+    /\b(don't want to continue|do not want to continue|cannot continue|can't continue|won't continue)\b/i.test(trimmed) ||
+    /\b(not interested in continuing|ready to finish|ready to stop|that is all|that's all for today|wrap up here)\b/i.test(trimmed) ||
+    /\b(prefer to conclude|would prefer to conclude|want to conclude|like to conclude)\b/i.test(trimmed) ||
+    /\b(fuck (off|you|yourself)|screw (this|you)|get lost|shut up)\b/i.test(trimmed)
+  );
+};
+
+/**
+ * Detects if a candidate is confirming their active presence / requesting to keep going.
+ */
+export const isCandidateConfirmingPresence = (text) => {
+  if (!text || typeof text !== 'string') return false;
+  const trimmed = text.toLowerCase().trim();
+  if (/^(yes|yeah|yep|yup|sure|continue|keep going|ready|proceed|i'm here|im here|here|still here|i'm still here|im still here)$/i.test(trimmed)) {
+    return true;
+  }
+  return (
+    /\b(i'm here|im here|still here|i am here|i am still here|can hear you|want to continue|ready to continue|let's keep going|let's continue|would like to continue|prefer to continue)\b/i.test(trimmed)
+  );
+};
+
+/**
+ * Generates an authoritative decision to gracefully conclude the interview on candidate request.
+ */
+export const createConcludeDecision = ({
+  currentQuestionId,
+  currentFollowupCount = 0,
+  currentReaskCount = 0,
+  reason = 'ENDED_BY_CANDIDATE',
+}) => {
+  const closingSpeech = "Understood. Thank you for taking the time to speak with me and share your thoughts today. We'll conclude the interview right here and review your performance report!";
+  return {
+    action: DECISION_ACTION.CLOSE,
+    advance_to_next_question: false,
+    spoken_response: closingSpeech,
+    interviewer_response: closingSpeech,
+    evaluation: {
+      relevance: EVALUATION_RELEVANCE.RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+      completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: 'candidate_conclude_request',
+      feedback: 'Candidate requested to conclude the interview.',
+    },
+    answer_assessment: 'Candidate requested to conclude the interview.',
+    evaluation_evidence: ['Candidate confirmed request to conclude the interview.'],
+    primary_question_id: currentQuestionId,
+    follow_up_count: currentFollowupCount,
+    reask_count: currentReaskCount,
+    probe_count: 0,
+    topic_coverage: [],
+    summary_update: `Interview concluded at candidate request on question ${currentQuestionId}.`,
+    isTerminal: true,
+    terminalReason: reason,
+  };
+};
+
+/**
+ * Generates decision when candidate confirms presence to continue the interview.
+ */
+export const createPresenceConfirmationDecision = ({
+  currentQuestionId,
+  currentQuestion,
+  currentFollowupCount = 0,
+  currentReaskCount = 0,
+}) => {
+  const topic = currentQuestion?.topicOrSkill || 'our active question';
+  const speech = currentQuestion?.questionText
+    ? `Glad to have you with us! Let's return to our question: ${currentQuestion.questionText}`
+    : "Glad to have you with us! Let's continue with our interview.";
+  return {
+    action: DECISION_ACTION.RESPOND_AND_REDIRECT,
+    advance_to_next_question: false,
+    spoken_response: speech,
+    interviewer_response: speech,
+    evaluation: {
+      relevance: EVALUATION_RELEVANCE.RELEVANT,
+      correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+      completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+      technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+      clarity: EVALUATION_CLARITY.CLEAR,
+      intent: CANDIDATE_INTENT.GREETING,
+      feedback: 'Candidate confirmed active presence to continue the interview.',
+    },
+    answer_assessment: 'Candidate confirmed presence to continue the interview.',
+    evaluation_evidence: ['Candidate confirmed presence, returning to active question.'],
+    primary_question_id: currentQuestionId,
+    follow_up_count: currentFollowupCount,
+    reask_count: currentReaskCount,
+    probe_count: 0,
+    topic_coverage: [],
+    summary_update: `Candidate confirmed presence on question ${currentQuestionId} (${topic}).`,
+  };
+};
+
+/**
+ * Dynamic difficulty adaptation based on candidate performance.
+ * - 2 consecutive strong answers -> increase difficulty (Low -> Medium -> Hard)
+ * - 2 consecutive weak answers -> reduce difficulty (Hard -> Medium -> Low)
+ */
+export const adaptDifficulty = (session, evaluation) => {
+  if (!session || !evaluation) return session?.current_difficulty_level || session?.difficulty || 'Medium';
+
+  const currentLevel = session.current_difficulty_level || session.difficulty || 'Medium';
+  const levels = ['Low', 'Medium', 'Hard'];
+  const currentIndex = levels.indexOf(currentLevel) >= 0 ? levels.indexOf(currentLevel) : 1;
+
+  const isCorrect = evaluation.correctness === EVALUATION_CORRECTNESS.CORRECT;
+  const isDepth = evaluation.technical_depth === EVALUATION_TECHNICAL_DEPTH.DEEP || evaluation.technical_depth === EVALUATION_TECHNICAL_DEPTH.MODERATE;
+  const isRelevant = evaluation.relevance === EVALUATION_RELEVANCE.RELEVANT || evaluation.relevance === EVALUATION_RELEVANCE.HIGHLY_RELEVANT;
+  const isStrong = isCorrect && isDepth && isRelevant;
+
+  const isIncorrect = evaluation.correctness === EVALUATION_CORRECTNESS.INCORRECT;
+  const isSuperficial = evaluation.technical_depth === EVALUATION_TECHNICAL_DEPTH.SUPERFICIAL || evaluation.technical_depth === EVALUATION_TECHNICAL_DEPTH.NONE;
+  const isIrrelevant = evaluation.relevance === EVALUATION_RELEVANCE.IRRELEVANT;
+  const isWeak = isIncorrect || (isIrrelevant && evaluation.intent !== CANDIDATE_INTENT.CLARIFICATION_REQUEST) || (evaluation.completeness === EVALUATION_COMPLETENESS.INCOMPLETE && isSuperficial);
+
+  let strongCount = session.consecutive_strong_answers || 0;
+  let weakCount = session.consecutive_weak_answers || 0;
+  let newLevel = currentLevel;
+
+  if (isStrong) {
+    strongCount += 1;
+    weakCount = 0;
+    if (strongCount >= 2 && currentIndex < levels.length - 1) {
+      newLevel = levels[currentIndex + 1];
+      strongCount = 0;
+    }
+  } else if (isWeak) {
+    weakCount += 1;
+    strongCount = 0;
+    if (weakCount >= 2 && currentIndex > 0) {
+      newLevel = levels[currentIndex - 1];
+      weakCount = 0;
+    }
+  } else {
+    strongCount = 0;
+    weakCount = 0;
+  }
+
+  session.current_difficulty_level = newLevel;
+  session.consecutive_strong_answers = strongCount;
+  session.consecutive_weak_answers = weakCount;
+
+  return newLevel;
 };
 
 export const DECISION_ACTION = {
@@ -278,8 +594,8 @@ export const validateAndClampInterviewerSpeech = ({
 }) => {
   if (!spokenResponse || typeof spokenResponse !== 'string') {
     return action === 'FOLLOW_UP'
-      ? "Makes sense. Could you share a bit more detail on that?"
-      : "Got it, that makes sense. Let's move on to our next question.";
+      ? "Could you dive deeper into the practical implementation specifics and any trade-offs you considered?"
+      : "That provides clear context on that area. Let's transition to our next topic.";
   }
 
   let cleaned = spokenResponse.trim();
@@ -502,6 +818,7 @@ export const planInterviewQuestions = async ({
   interviewMode = 'Technical',
   difficulty = 'Medium',
   resumeText = '',
+  resumeAnalysis = null,
   jobDescription = '',
   targetRole = 'Software Engineer',
   experienceLevel = 'Mid-Level',
@@ -515,16 +832,39 @@ export const planInterviewQuestions = async ({
     Combined: `Generate a balanced 50/50 blend of technical deep-dive questions (6 questions) and behavioral/leadership scenario questions (6 questions).`
   };
 
+  const skillsList = resumeAnalysis
+    ? [
+        ...(resumeAnalysis.technicalSkills || []),
+        ...(resumeAnalysis.programmingLanguages || []),
+        ...(resumeAnalysis.frameworks || []),
+      ]
+    : [];
+  const projectsList = (resumeAnalysis?.projects || [])
+    .map((p) => `${p.name} (Tech: ${(p.technologies || []).join(', ')}; Description: ${p.description || ''})`)
+    .join('\n');
+
+  const resumeGroundingRules = `
+MANDATORY RESUME-GROUNDING RULES:
+1. NEVER use the same fixed question sequence for every candidate.
+2. At least 6 of the 12 questions MUST be directly grounded in the candidate's uploaded resume.
+3. Specifically ask questions about projects and technologies actually mentioned in the candidate's resume:
+   - Projects: ${projectsList || 'Extracted from resume text'}
+   - Skills/Frameworks: ${skillsList.join(', ') || 'Extracted from resume text'}
+4. Explore the candidate's specific architectural contributions and design decisions in these projects.
+5. Validate whether the candidate genuinely understands the skills claimed in their resume.
+6. AVOID asking questions about technologies not mentioned in the resume unless they are standard prerequisite concepts.
+7. For each question grounded in resume evidence, populate "relatedResumeEvidence" with the exact project name or skill.`;
+
   const systemPrompt = `You are an expert Lead Interview Architect.
 Create a structured interview plan of EXACTLY ${targetCount} primary interview questions for a ${interviewMode} interview (${difficulty} difficulty, ${experienceLevel}) for the role of ${targetRole}.
 
 RULES:
 1. Generate between 10 and 15 primary questions (strictly target: ${targetCount}).
 2. Do NOT duplicate topics or rephrase the same primary question.
-3. If resume context or job description is provided, ground questions directly in candidate experiences and role requirements.
-4. Each primary question must assess a distinct, important competency.
-5. ${modeInstructions[interviewMode] || modeInstructions.Technical}
-6. Return STRICTLY a JSON object matching this schema:
+3. Each primary question must assess a distinct, important competency.
+4. ${modeInstructions[interviewMode] || modeInstructions.Technical}
+${(resumeText || resumeAnalysis) ? resumeGroundingRules : '5. If resume context or job description is provided, ground questions directly in candidate experiences.'}
+5. Return STRICTLY a JSON object matching this schema:
 {
   "plannedQuestions": [
     {
@@ -547,7 +887,8 @@ Experience Level: ${experienceLevel}
 Difficulty: ${difficulty}
 Interview Track: ${interviewMode}
 ${jobDescription ? `Job Description:\n${jobDescription.slice(0, 1500)}\n` : ''}
-${resumeText ? `Candidate Resume Evidence:\n${resumeText.slice(0, 2000)}\n` : ''}
+${resumeAnalysis ? `Candidate Structured Resume Analysis:\n- Skills: ${skillsList.join(', ')}\n- Projects:\n${projectsList}\n- Experience: ${(resumeAnalysis.experience || []).map(e => `${e.role} at ${e.company}`).join(', ')}\n` : ''}
+${resumeText ? `Candidate Raw Resume Text:\n${resumeText.slice(0, 2000)}\n` : ''}
 ${Array.isArray(existingQuestions) && existingQuestions.length > 0 ? `Incorporate relevant concepts from previously generated questions:\n${JSON.stringify(existingQuestions.slice(0, 5))}` : ''}`;
 
   let plannedList = [];
@@ -581,7 +922,7 @@ ${Array.isArray(existingQuestions) && existingQuestions.length > 0 ? `Incorporat
 
   // If planning returned fewer than 10 questions or failed, merge with deterministic fallback
   if (plannedList.length < INTERVIEW_RULES.MIN_PRIMARY_QUESTIONS) {
-    const fallbackPool = generateFallbackQuestionPlan({ interviewMode, difficulty, targetRole });
+    const fallbackPool = generateFallbackQuestionPlan({ interviewMode, difficulty, targetRole, resumeAnalysis });
     for (const fb of fallbackPool) {
       if (!isDuplicateQuestion(fb.questionText, plannedList)) {
         plannedList.push(fb);
@@ -608,8 +949,66 @@ ${Array.isArray(existingQuestions) && existingQuestions.length > 0 ? `Incorporat
 
 /**
  * Deterministic Fallback Question Plan (12 distinct primary questions)
+ * Grounded in candidate resume when available.
  */
-export const generateFallbackQuestionPlan = ({ interviewMode = 'Technical', difficulty = 'Medium', targetRole = 'Software Engineer' }) => {
+export const generateFallbackQuestionPlan = ({
+  interviewMode = 'Technical',
+  difficulty = 'Medium',
+  targetRole = 'Software Engineer',
+  resumeAnalysis = null,
+}) => {
+  const resumeCustomQuestions = [];
+  if (resumeAnalysis) {
+    const projects = resumeAnalysis.projects || [];
+    const skills = [
+      ...(resumeAnalysis.technicalSkills || []),
+      ...(resumeAnalysis.frameworks || []),
+      ...(resumeAnalysis.programmingLanguages || []),
+    ];
+
+    if (projects.length > 0) {
+      const p1 = projects[0];
+      const p1Tech = (p1.technologies || []).join(', ') || 'its core tech stack';
+      resumeCustomQuestions.push({
+        text: `In your resume you mentioned working on ${p1.name}. Could you walk me through the overall system architecture and how you chose ${p1Tech}?`,
+        topic: `${p1.name} Architecture`,
+        evidence: `Resume Project: ${p1.name}`,
+      });
+      resumeCustomQuestions.push({
+        text: `In ${p1.name}, how did you handle data flow, error handling, and API communication between the services?`,
+        topic: `${p1.name} Communication & Resilience`,
+        evidence: `Resume Project: ${p1.name}`,
+      });
+    }
+
+    if (projects.length > 1) {
+      const p2 = projects[1];
+      resumeCustomQuestions.push({
+        text: `You also highlighted ${p2.name} on your resume. What was the most challenging technical hurdle or bug you encountered while building it, and how did you resolve it?`,
+        topic: `${p2.name} Problem Solving`,
+        evidence: `Resume Project: ${p2.name}`,
+      });
+    }
+
+    if (skills.length > 0) {
+      const topSkill = skills[0];
+      resumeCustomQuestions.push({
+        text: `Your resume emphasizes experience with ${topSkill}. How do you approach performance optimization, memory management, and testing in ${topSkill}?`,
+        topic: `${topSkill} Deep Dive`,
+        evidence: `Resume Skill: ${topSkill}`,
+      });
+    }
+
+    if (skills.length > 1) {
+      const secondSkill = skills[1];
+      resumeCustomQuestions.push({
+        text: `Can you explain how you utilized ${secondSkill} in a production environment, and what architectural trade-offs you considered?`,
+        topic: `${secondSkill} Implementation`,
+        evidence: `Resume Skill: ${secondSkill}`,
+      });
+    }
+  }
+
   const technicalQuestions = [
     { text: "Walk me through the architecture of a production service you recently built or contributed to.", topic: "System Architecture" },
     { text: "How do you design database schemas and manage indexing for high-read vs high-write workloads?", topic: "Data Modeling & Storage" },
@@ -650,7 +1049,15 @@ export const generateFallbackQuestionPlan = ({ interviewMode = 'Technical', diff
     ];
   }
 
-  return rawList.map((item, idx) => ({
+  // If resume custom questions exist, prioritize them at the front
+  const combined = [...resumeCustomQuestions];
+  for (const q of rawList) {
+    if (!combined.some(c => c.topic === q.topic)) {
+      combined.push(q);
+    }
+  }
+
+  return combined.slice(0, 12).map((item, idx) => ({
     id: `q_${idx + 1}`,
     order: idx + 1,
     questionText: item.text,
@@ -658,7 +1065,7 @@ export const generateFallbackQuestionPlan = ({ interviewMode = 'Technical', diff
     difficulty,
     questionType: 'primary',
     expectedEvaluationCriteria: `Demonstrates clear reasoning, concrete examples, and practical mastery of ${item.topic}.`,
-    relatedResumeEvidence: 'General industry baseline',
+    relatedResumeEvidence: item.evidence || 'General industry baseline',
     status: 'pending',
   }));
 };
@@ -735,6 +1142,8 @@ export const sanitizeEvaluation = (rawEvaluation = {}) => {
   const rawIntent = String(rawEvaluation.intent || '').toLowerCase().trim();
   const intent = Object.values(CANDIDATE_INTENT).includes(rawIntent)
     ? rawIntent
+    : (rawIntent.includes('inappropriate') || rawIntent.includes('profan') || rawIntent.includes('abus') || rawIntent.includes('vulgar'))
+    ? CANDIDATE_INTENT.INAPPROPRIATE
     : rawIntent.includes('greet')
     ? CANDIDATE_INTENT.GREETING
     : rawIntent.includes('clarif')
@@ -805,8 +1214,18 @@ export const validateEvaluationAndDecision = ({
   let finalAction = requestedAction;
 
   // Authoritative Progression State Machine Rules (Section 8):
+  // Rule 0: Inappropriate or abusive language -> ALWAYS respond_and_redirect, NEVER advance unless max reasks reached
+  if (evaluation.intent === CANDIDATE_INTENT.INAPPROPRIATE) {
+    if (currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION) {
+      finalAction = DECISION_ACTION.ADVANCE;
+      advance = true;
+    } else {
+      finalAction = DECISION_ACTION.RESPOND_AND_REDIRECT;
+      advance = false;
+    }
+  }
   // Rule 1: Greeting -> ALWAYS respond_and_redirect, NEVER advance
-  if (evaluation.intent === CANDIDATE_INTENT.GREETING) {
+  else if (evaluation.intent === CANDIDATE_INTENT.GREETING) {
     finalAction = DECISION_ACTION.RESPOND_AND_REDIRECT;
     advance = false;
   }
@@ -1098,7 +1517,7 @@ export const validateDecisionOutput = ({
 
   if (!spokenResponse) {
     if (advance || action === 'NEXT_QUESTION' || action === DECISION_ACTION.ADVANCE) {
-      spokenResponse = "Got it, that makes sense! Let's move on to our next question.";
+      spokenResponse = "That gives a solid foundation on that area. Let's transition ahead to our next topic.";
     } else if (action === DECISION_ACTION.PROBE) {
       spokenResponse = "Could you elaborate a bit more on your reasoning behind that specific technical point?";
     } else if (action === DECISION_ACTION.CLARIFY) {
@@ -1106,9 +1525,9 @@ export const validateDecisionOutput = ({
     } else if (action === DECISION_ACTION.RESPOND_AND_REDIRECT) {
       spokenResponse = "Thanks! Let's return to the pending question to keep our interview on track.";
     } else if (action === DECISION_ACTION.REASK) {
-      spokenResponse = "Let's make sure we address the core question. Could you share your approach to it?";
+      spokenResponse = "Let's make sure we directly explore the core question. Could you walk me through your technical approach?";
     } else {
-      spokenResponse = "Makes sense. Could you share a bit more detail on that?";
+      spokenResponse = "You've highlighted key aspects here. Could you go deeper on the implementation specifics and any trade-offs you considered?";
     }
   }
 
@@ -1155,10 +1574,42 @@ export const createSafeFallbackDecision = ({
   currentQuestionId = 'q1',
   currentFollowupCount = 0,
   currentReaskCount = 0,
+  currentQuestion = null,
   candidateAnswerText = '',
   reason = 'Fallback applied',
 }) => {
   const trimmed = (candidateAnswerText || '').trim().toLowerCase();
+
+  // 0. Detect meaningless, gibberish, or invalid response
+  if (isMeaninglessResponse(candidateAnswerText)) {
+    return createMeaninglessResponseDecision({
+      currentQuestionId,
+      currentReaskCount,
+      currentFollowupCount,
+      currentQuestion,
+      candidateAnswerText,
+    });
+  }
+
+  // 0a. Detect if candidate requests to conclude, stop, or exit
+  if (isCandidateRequestingToConclude(candidateAnswerText)) {
+    return createConcludeDecision({
+      currentQuestionId,
+      currentFollowupCount,
+      currentReaskCount,
+      reason: 'ENDED_BY_CANDIDATE',
+    });
+  }
+
+  // 0b. Detect if candidate confirms presence or readiness to continue
+  if (isCandidateConfirmingPresence(candidateAnswerText)) {
+    return createPresenceConfirmationDecision({
+      currentQuestionId,
+      currentQuestion,
+      currentFollowupCount,
+      currentReaskCount,
+    });
+  }
 
   // If no candidate text was supplied (e.g. synthetic provider error or null model payload in unit tests),
   // fallback safely to standard progression
@@ -1169,11 +1620,11 @@ export const createSafeFallbackDecision = ({
       action,
       advance_to_next_question: shouldAdvance,
       spoken_response: shouldAdvance
-        ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
-        : "Understood. Could you elaborate a bit more on how you practically handled that?",
+        ? "That gives a clear sense of your background. Let's move ahead to explore our next topic."
+        : "You've outlined the foundational direction. Could you dive a bit deeper into the practical implementation specifics?",
       interviewer_response: shouldAdvance
-        ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
-        : "Understood. Could you elaborate a bit more on how you practically handled that?",
+        ? "That gives a clear sense of your background. Let's move ahead to explore our next topic."
+        : "You've outlined the foundational direction. Could you dive a bit deeper into the practical implementation specifics?",
       evaluation: {
         relevance: EVALUATION_RELEVANCE.RELEVANT,
         correctness: EVALUATION_CORRECTNESS.CORRECT,
@@ -1194,7 +1645,40 @@ export const createSafeFallbackDecision = ({
     };
   }
 
-  // 1. Detect clarification request (candidate asks to repeat, clarify, or rephrase the interview question)
+  // 1. Detect profanity, abusive, or inappropriate language
+  const isProfane = isProfaneOrInappropriate(trimmed);
+  if (isProfane) {
+    const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
+    const inappropriateResponse = isMaxReasks
+      ? "Let's move ahead to our next topic."
+      : "Let's keep our conversation professional and focused on the technical evaluation. Could you walk me through your technical approach to the question?";
+
+    return {
+      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: isMaxReasks,
+      spoken_response: inappropriateResponse,
+      interviewer_response: inappropriateResponse,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.INAPPROPRIATE,
+        feedback: 'Candidate used unprofessional or inappropriate language rather than answering the technical question.',
+      },
+      answer_assessment: 'Candidate used inappropriate language.',
+      evaluation_evidence: ['Inappropriate language detected. Prompted candidate to maintain interview professionalism.'],
+      primary_question_id: currentQuestionId,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Prompted candidate to maintain professionalism after inappropriate language on question ${currentQuestionId}.`,
+    };
+  }
+
+  // 2. Detect clarification request (candidate asks to repeat, clarify, or rephrase the interview question)
   const isClarification = /(repeat|rephrase|pardon|clarify|didn't catch|didn't understand|what was the question|come again)/i.test(trimmed);
   if (isClarification) {
     return {
@@ -1222,7 +1706,7 @@ export const createSafeFallbackDecision = ({
     };
   }
 
-  // 2. Candidate asks about resume, CV, or past experience
+  // 3. Candidate asks about resume, CV, or past experience
   const isResumeOrExperienceInquiry = /(resume|cv|experience|work history|background|projects in my resume)/i.test(trimmed);
   if (isResumeOrExperienceInquiry) {
     const resumeRedirect = "I understand you'd like to discuss the experience on your resume, but during this interview session our objective is to evaluate your live problem-solving and architectural approach. Let's return to our technical question: could you walk me through your solution?";
@@ -1251,7 +1735,7 @@ export const createSafeFallbackDecision = ({
     };
   }
 
-  // 3. Detect pure greeting or casual pleasantry ONLY if it is truly a brief greeting
+  // 4. Detect pure greeting or casual pleasantry ONLY if it is truly a brief greeting
   const words = trimmed.split(/\s+/).filter(Boolean);
   const hasGreetingHeader = /^(hi|hello|hey|howdy|greetings|good (morning|afternoon|evening))\b/i.test(trimmed);
   const isWellBeing = /(how are you|how're you|how do you do|how's it going|doing well|how is your day)/i.test(trimmed);
@@ -1284,7 +1768,7 @@ export const createSafeFallbackDecision = ({
     };
   }
 
-  // 4. Candidate asks a question or asks about a technical concept
+  // 5. Candidate asks a question or asks about a technical concept
   const isAskingConceptOrTechnicalQuestion =
     /(what is|what are|what's|explain|define|tell me about|teach me|how does|why does|what does|meaning of|do you know|know about|what about)/i.test(trimmed) ||
     (/(can you|could you|would you)\s+(explain|tell|clarify what|define|answer|describe)/i.test(trimmed)) ||
@@ -1318,43 +1802,43 @@ export const createSafeFallbackDecision = ({
     };
   }
 
-  // 5. Evaluate if the candidate provided a technical answer or a brief / non-technical response
-  const isTooBriefOrNonAnswer = words.length < 5 || (
-    /(don't know|no idea|skip|pass|cannot answer|can't answer|not sure|whatever|none)/i.test(trimmed)
-  );
-
-  if (isTooBriefOrNonAnswer) {
+  // 6. Refusal / Candidate indicates they do not know or wants to skip
+  const isRefusal = /(don't know|no idea|skip|pass|cannot answer|can't answer|not sure|i am not sure|have no idea)/i.test(trimmed);
+  if (isRefusal) {
     const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
     return {
-      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.REASK,
+      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.PROBE,
       advance_to_next_question: isMaxReasks,
       spoken_response: isMaxReasks
-        ? "No problem, let's move on to our next question."
-        : "Let's make sure we address the core question. Could you walk me through your technical approach?",
+        ? "That is completely fine if this topic is unfamiliar right now — let's note that and move forward to the next area."
+        : "No problem at all if you're uncertain of the full solution. Could you share your thoughts on the basic fundamentals or any related concepts you're familiar with?",
       interviewer_response: isMaxReasks
-        ? "No problem, let's move on to our next question."
-        : "Let's make sure we address the core question. Could you walk me through your technical approach?",
+        ? "That is completely fine if this topic is unfamiliar right now — let's note that and move forward to the next area."
+        : "No worries at all if you're uncertain of the full solution. Could you share your thoughts on the basic fundamentals or any related concepts you're familiar with?",
       evaluation: {
-        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        relevance: EVALUATION_RELEVANCE.RELEVANT,
         correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
         completeness: EVALUATION_COMPLETENESS.INCOMPLETE,
         technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
-        clarity: EVALUATION_CLARITY.VAGUE,
+        clarity: EVALUATION_CLARITY.CLEAR,
         intent: CANDIDATE_INTENT.REFUSAL,
-        feedback: 'Candidate did not provide a technical answer to the question.',
+        quality: 'POOR',
+        feedback: 'Candidate indicated they do not know the answer or requested to skip.',
       },
-      answer_assessment: 'Candidate did not address the technical question.',
-      evaluation_evidence: ['Non-substantive response recorded, prompted candidate to address the technical question.'],
+      answer_assessment: 'Candidate expressed uncertainty or requested to skip.',
+      evaluation_evidence: ['Candidate indicated uncertainty. Prompted for fundamentals or recorded knowledge gap.'],
       primary_question_id: currentQuestionId,
-      follow_up_count: currentFollowupCount,
-      reask_count: currentReaskCount + 1,
-      probe_count: 0,
+      follow_up_count: isMaxReasks ? 0 : currentFollowupCount,
+      reask_count: isMaxReasks ? 0 : currentReaskCount + 1,
+      probe_count: isMaxReasks ? 0 : 1,
       topic_coverage: [],
-      summary_update: `Candidate did not provide a technical answer for question ${currentQuestionId}.`,
+      summary_update: isMaxReasks
+        ? `Noted knowledge gap on question ${currentQuestionId} and advanced.`
+        : `Candidate indicated uncertainty on question ${currentQuestionId}. Prompted for fundamentals.`,
     };
   }
 
-  // 6. Technical answer progression
+  // 7. Technical answer progression
   const shouldAdvance = currentFollowupCount >= 1;
   const action = shouldAdvance ? 'NEXT_QUESTION' : 'FOLLOW_UP';
 
@@ -1362,11 +1846,11 @@ export const createSafeFallbackDecision = ({
     action,
     advance_to_next_question: shouldAdvance,
     spoken_response: shouldAdvance
-      ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
-      : "Understood. Could you elaborate a bit more on how you practically handled that?",
+      ? "That gives me a solid overview of your approach there. Let's move ahead to explore our next topic."
+      : "You've outlined the foundational direction. Could you dive a bit deeper into the practical implementation specifics and any trade-offs you considered?",
     interviewer_response: shouldAdvance
-      ? "Got it, thank you for explaining that. Let's move ahead to our next topic."
-      : "Understood. Could you elaborate a bit more on how you practically handled that?",
+      ? "That gives me a solid overview of your approach there. Let's move ahead to explore our next topic."
+      : "You've outlined the foundational direction. Could you dive a bit deeper into the practical implementation specifics and any trade-offs you considered?",
     evaluation: {
       relevance: EVALUATION_RELEVANCE.RELEVANT,
       correctness: EVALUATION_CORRECTNESS.CORRECT,
@@ -1457,6 +1941,41 @@ export const processInterviewTurn = async ({
   const currentProbeCount = session.current_probe_count || 0;
   const nextPlannedQuestion = session.planned_questions?.[currentPrimaryIndex + 1] || null;
 
+  // 4a. Candidate requests to conclude, stop, or exit
+  if (isCandidateRequestingToConclude(boundedAnswer.text)) {
+    const concludeDecision = createConcludeDecision({
+      currentQuestionId: currentQuestion.id,
+      currentFollowupCount,
+      currentReaskCount,
+      reason: 'ENDED_BY_CANDIDATE',
+    });
+    const closedSession = transitionSessionState(session, 'ENDED_BY_CANDIDATE', 'Candidate requested to conclude the interview.');
+    if (typeof onToken === 'function') onToken(concludeDecision.spoken_response);
+    if (typeof onSentence === 'function') onSentence({ sequenceIndex: 0, text: concludeDecision.spoken_response, cleanedText: concludeDecision.spoken_response, isFinal: true });
+    return {
+      session: closedSession,
+      decision: concludeDecision,
+      isInterviewComplete: true,
+    };
+  }
+
+  // 4b. Candidate confirms presence or readiness to continue
+  if (isCandidateConfirmingPresence(boundedAnswer.text)) {
+    const presenceDecision = createPresenceConfirmationDecision({
+      currentQuestionId: currentQuestion.id,
+      currentQuestion,
+      currentFollowupCount,
+      currentReaskCount,
+    });
+    if (typeof onToken === 'function') onToken(presenceDecision.spoken_response);
+    if (typeof onSentence === 'function') onSentence({ sequenceIndex: 0, text: presenceDecision.spoken_response, cleanedText: presenceDecision.spoken_response, isFinal: true });
+    return {
+      session,
+      decision: presenceDecision,
+      isInterviewComplete: false,
+    };
+  }
+
   // Active question turns & multi-message cumulative context
   const activeQuestionTurns = (session.transcript_history || []).filter(
     (t) => t.primaryQuestionId === currentQuestion.id
@@ -1484,12 +2003,52 @@ export const processInterviewTurn = async ({
   // Active persona
   const normalizedVoice = (session.voice_type === 'female' || session.voice_type === 'emma' || session.voice_type === 'uk') ? 'female' : 'male';
   const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
+  const currentDiffLevel = session.current_difficulty_level || session.difficulty || 'Medium';
 
-  const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${session.difficulty} difficulty).
+  const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${currentDiffLevel} difficulty).
 ${persona.styleDirectives || ''}
 
 ADAPTIVE INTERVIEW & CONTEXT-AWARE CONVERSATION RULES:
 Evaluate every candidate response against the current interview question and conversational context before deciding what to say next.
+
+ANSWER QUALITY CLASSIFICATION (Mandatory before deciding action):
+Classify the candidate's response into one of these 5 categories:
+
+A. EXCELLENT:
+- Candidate provides a correct, relevant, technically sound, and complete answer.
+- Demonstrates genuine engineering understanding and depth.
+→ Action: Acknowledge specific strengths mentioned by the candidate. If follow-ups remain, ask a deeper challenging follow-up (e.g. edge cases, scale, failure modes); otherwise advance smoothly.
+→ action: "advance" (or "follow_up"), advance_to_next_question: true (or false if probing deeper).
+
+B. GOOD:
+- Candidate provides a mostly correct answer with minor missing details or gaps.
+→ Action: Briefly acknowledge what was correct, then ask a targeted follow-up that explores the missing detail. Gradually increase technical depth.
+→ action: "follow_up", advance_to_next_question: false.
+
+C. AVERAGE / INCOMPLETE:
+- Candidate understands basic concepts but misses important architectural or implementation aspects.
+→ Action: Identify the missing concept clearly, ask a targeted clarification question, giving the candidate another opportunity to explain.
+→ action: "follow_up", advance_to_next_question: false.
+
+D. POOR / INCORRECT:
+- Candidate gives an incorrect or substantially flawed answer showing conceptual misunderstanding.
+→ Action: Do NOT acknowledge it as correct. Identify the conceptual gap without revealing the complete solution. Ask a simpler, targeted follow-up question to test if they can recover fundamentals.
+→ action: "probe", advance_to_next_question: false.
+
+E. INVALID / MEANINGLESS:
+- Random characters (e.g. "bhbhbhbhb", "asdfghjkl"), repeated nonsense, empty responses, or responses containing no meaningful attempt to answer.
+→ Action: Do NOT proceed to next question. Do NOT generate generic acknowledgements. Politely state that you couldn't identify a meaningful answer and ask them to try again. The interview must remain on the current question.
+→ action: "reask", advance_to_next_question: false.
+
+PERSONALITY RULES (Strictly Anti-Canned):
+- NEVER say repetitive acknowledgements like "Understood.", "Okay, great.", "That's interesting.", "Let's move to the next question."
+- NEVER say "Got it, that makes sense." without referencing candidate specifics.
+- Always generate context-aware responses referencing what the candidate specifically stated.
+- Examples of strong conversational transitions:
+  * "Good explanation of [concept]. You clearly understand how [detail] works. Let's explore how you'd handle [deeper scenario]."
+  * "You've covered the basics of [concept A], but [concept B] wasn't addressed. How does that affect [scenario]?"
+  * "There's a conceptual misunderstanding here. Let's approach it differently — what happens when [simpler case]?"
+  * "I couldn't identify a meaningful answer from that response. Could you try explaining your approach to [topic]?"
 
 1. INTENT CLASSIFICATION & DYNAMIC CONTEXTUAL RESPONSES:
 - "candidate_question": Candidate asks a question, asks about their resume/experience (e.g. "Can you check my resume and list my experience?"), asks about a technical concept (e.g. "What is Redis?"), or asks the interviewer to explain.
@@ -1503,6 +2062,9 @@ Evaluate every candidate response against the current interview question and con
 - "greeting": Candidate gives a greeting or pleasantry (e.g. "hey Brian", "how are you doing?", "good morning").
   * Respond warmly and naturally in 1 short phrase that directly references what they said, then smoothly guide back to the question.
   * Set intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false.
+- "inappropriate": Candidate uses vulgarity, profanity, insults, abusive language, or hostility.
+  * Respond calmly and professionally, setting a clear professional boundary and asking them to refocus on the question. Do not argue or validate hostility.
+  * Set intent: "inappropriate", action: "respond_and_redirect", advance_to_next_question: false.
 - "clarification_request": Candidate asks to repeat, clarify, or rephrase the question.
   * Rephrase the question clearly and helpfully without revealing the solution.
   * Set intent: "clarification_request", action: "clarify", advance_to_next_question: false.
@@ -1555,7 +2117,7 @@ Generate STRICT JSON matching this schema:
     "completeness": "complete" | "partially_complete" | "incomplete" | "not_applicable",
     "technical_depth": "deep" | "moderate" | "superficial" | "none",
     "clarity": "clear" | "vague" | "confusing",
-    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic",
+    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic" | "inappropriate",
     "feedback": "1-2 sentence critique"
   },
   "decision": {
@@ -1569,7 +2131,70 @@ Generate STRICT JSON matching this schema:
   let operationalMetadata = null;
   let lastErrorCategory = null;
 
-  while (retryCount <= maxContextRetries) {
+  if (isProfaneOrInappropriate(boundedAnswer.text)) {
+    const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
+    const inappropriateResponse = isMaxReasks
+      ? "Let's move ahead to our next topic."
+      : "Let's keep our conversation professional and focused on the technical evaluation. Could you walk me through your technical approach to the question?";
+
+    decision = {
+      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: isMaxReasks,
+      spoken_response: inappropriateResponse,
+      interviewer_response: inappropriateResponse,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.INAPPROPRIATE,
+        feedback: 'Candidate used unprofessional or inappropriate language rather than answering the technical question.',
+      },
+      answer_assessment: 'Candidate used inappropriate language.',
+      evaluation_evidence: ['Inappropriate language detected. Prompted candidate to maintain interview professionalism.'],
+      primary_question_id: currentQuestion.id,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Prompted candidate to maintain professionalism after inappropriate language on question ${currentQuestion.id}.`,
+    };
+
+    operationalMetadata = {
+      estimatedInputTokens: 0,
+      contextWindow: 32768,
+      availableMargin: 32768,
+      turnsIncluded: 0,
+      summaryWordCount: countWords(session.running_summary),
+      wasAnswerTruncated: false,
+      wasContextPruned: false,
+      retryCount: 0,
+      errorCategory: null,
+    };
+  } else if (isMeaninglessResponse(boundedAnswer.text)) {
+    decision = createMeaninglessResponseDecision({
+      currentQuestionId: currentQuestion.id,
+      currentReaskCount,
+      currentFollowupCount,
+      currentQuestion,
+      candidateAnswerText: boundedAnswer.text,
+    });
+
+    operationalMetadata = {
+      estimatedInputTokens: 0,
+      contextWindow: 32768,
+      availableMargin: 32768,
+      turnsIncluded: 0,
+      summaryWordCount: countWords(session.running_summary),
+      wasAnswerTruncated: false,
+      wasContextPruned: false,
+      retryCount: 0,
+      errorCategory: null,
+    };
+  }
+
+  while (!decision && retryCount <= maxContextRetries) {
     const recentTurnsSlice = (session.transcript_history || []).slice(-recentTurnsWindowSize);
     const recentTurns = recentTurnsSlice.map((turn) => {
       return `${turn.role === 'candidate' ? 'Candidate' : 'Interviewer'}: ${turn.content}`;
@@ -1579,6 +2204,8 @@ Generate STRICT JSON matching this schema:
 Primary Question (${currentPrimaryIndex + 1} of ${session.planned_questions.length}): "${currentQuestion.questionText}"
 Topic/Skill: ${currentQuestion.topicOrSkill}
 Expected Criteria: ${currentQuestion.expectedEvaluationCriteria}
+Current Calibrated Difficulty: ${currentDiffLevel}
+Telemetry: Strong Answers Streak = ${session.consecutive_strong_answers || 0}, Weak Answers Streak = ${session.consecutive_weak_answers || 0}
 ${lastInterviewerTurn ? `Immediate Question Candidate Is Answering: "${lastInterviewerTurn.content}"\n` : ''}${previousCandidateAnswers.length > 0 ? `Candidate's Previous Statements On This Question:\n${previousCandidateAnswers.map((a, i) => `[Turn ${i + 1}]: "${a}"`).join('\n')}\n` : ''}${nextPlannedQuestion ? `Next Planned Primary Question (if advancing): "${nextPlannedQuestion.questionText}"\n` : ''}${relevantContext ? `Relevant Candidate/Role Evidence: ${relevantContext}\n` : ''}Follow-ups on this question so far: ${currentFollowupCount} (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION})
 Reasks on this question so far: ${currentReaskCount} (Max allowed: ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION})
 Probes on this question so far: ${currentProbeCount} (Max allowed: ${INTERVIEW_RULES.MAX_PROBES_PER_QUESTION})
@@ -1591,22 +2218,27 @@ Candidate's Latest Response (${rawWordCount} words):
 "${boundedAnswer.text}"
 
 ${previousCandidateAnswers.length > 0 ? `Cumulative Candidate Answer On This Question (evaluate combined technical content across messages):\n"${cumulativeCandidateAnswer}"\n` : ''}
-EVALUATION & DECISION TASK:
-1. Understand the candidate's intent before deciding what to say.
-2. If candidate asks a question or asks about their resume/experience/background:
-   - Acknowledge their question or request contextually (e.g. if they asked to review their resume or past experience, or asked about a specific technology).
-   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach rather than reviewing resumes or explaining solutions.
+ADAPTIVE EVALUATION & DECISION TASK:
+1. Classify candidate response into: Excellent, Good, Average, Poor, or Invalid.
+2. If invalid or meaningless (random characters, nonsensical words):
+   - Action: "reask", advance_to_next_question: false.
+   - Say you couldn't identify a meaningful answer and ask candidate to explain ${currentQuestion.topicOrSkill}.
+3. If "I don't know" or refusal:
+   - If first time: Ask a simpler prerequisite question testing fundamentals. Action: "probe", advance: false.
+   - If repeated: Acknowledge politely, record knowledge gap, and advance. Action: "advance", advance: true.
+4. If candidate asks a question or asks about their resume:
+   - Acknowledge their question or request contextually.
+   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach.
    - Redirect naturally back to the pending question: "${currentQuestion.questionText}".
    - intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false.
-3. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
-4. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
-5. If irrelevant, refusal, or off-topic -> action: "reask", advance_to_next_question: false. Politely acknowledge and redirect without pretending they answered.
-6. If technically incorrect -> action: "probe", advance_to_next_question: false.
-7. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false.
-8. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true.
+5. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
+6. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
+7. If technically incorrect -> action: "probe", advance_to_next_question: false. Test fundamentals without giving away the answer.
+8. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false. Address what was correct, probe missing piece.
+9. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true (or "follow_up" if follow-ups remain and deeper challenge is needed).
 
 CRITICAL:
-- Never generate generic canned acknowledgements that ignore what the candidate said.
+- Never generate generic canned acknowledgements (no "Understood.", no "Okay, great.").
 - Always directly and contextually address what the candidate actually asked or said.
 
 Respond in JSON matching the schema. Start JSON now:`;
@@ -1835,6 +2467,9 @@ Respond in JSON matching the schema. Start JSON now:`;
     }
   }
 
+  // Adapt difficulty dynamically based on candidate performance
+  adaptDifficulty(session, decision.evaluation);
+
   const targetNextState = isInterviewComplete ? 'CLOSING' : 'ACTIVE_INTERVIEW';
   const stateTransitioned = session.session_state !== targetNextState
     ? transitionSessionState(session, targetNextState, isInterviewComplete ? 'NORMAL_COMPLETION' : null)
@@ -1846,6 +2481,9 @@ Respond in JSON matching the schema. Start JSON now:`;
     current_followup_count: nextFollowupCount,
     current_reask_count: nextReaskCount,
     current_probe_count: nextProbeCount,
+    current_difficulty_level: session.current_difficulty_level || session.difficulty || 'Medium',
+    consecutive_strong_answers: session.consecutive_strong_answers || 0,
+    consecutive_weak_answers: session.consecutive_weak_answers || 0,
     session_state: stateTransitioned.session_state,
     status: isInterviewComplete ? 'completed' : stateTransitioned.status,
     planned_questions: updatedPlannedQuestions,
@@ -1963,6 +2601,41 @@ export const processInterviewTurnStream = async ({
   const currentProbeCount = session.current_probe_count || 0;
   const nextPlannedQuestion = session.planned_questions?.[currentPrimaryIndex + 1] || null;
 
+  // 4a. Candidate requests to conclude, stop, or exit
+  if (isCandidateRequestingToConclude(boundedAnswer.text)) {
+    const concludeDecision = createConcludeDecision({
+      currentQuestionId: currentQuestion.id,
+      currentFollowupCount,
+      currentReaskCount,
+      reason: 'ENDED_BY_CANDIDATE',
+    });
+    const closedSession = transitionSessionState(session, 'ENDED_BY_CANDIDATE', 'Candidate requested to conclude the interview.');
+    if (typeof onToken === 'function') onToken(concludeDecision.spoken_response);
+    if (typeof onSentence === 'function') onSentence({ sequenceIndex: 0, text: concludeDecision.spoken_response, cleanedText: concludeDecision.spoken_response, isFinal: true });
+    return {
+      session: closedSession,
+      decision: concludeDecision,
+      isInterviewComplete: true,
+    };
+  }
+
+  // 4b. Candidate confirms presence or readiness to continue
+  if (isCandidateConfirmingPresence(boundedAnswer.text)) {
+    const presenceDecision = createPresenceConfirmationDecision({
+      currentQuestionId: currentQuestion.id,
+      currentQuestion,
+      currentFollowupCount,
+      currentReaskCount,
+    });
+    if (typeof onToken === 'function') onToken(presenceDecision.spoken_response);
+    if (typeof onSentence === 'function') onSentence({ sequenceIndex: 0, text: presenceDecision.spoken_response, cleanedText: presenceDecision.spoken_response, isFinal: true });
+    return {
+      session,
+      decision: presenceDecision,
+      isInterviewComplete: false,
+    };
+  }
+
   // Active question turns & multi-message cumulative context
   const activeQuestionTurns = (session.transcript_history || []).filter(
     (t) => t.primaryQuestionId === currentQuestion.id
@@ -1990,12 +2663,52 @@ export const processInterviewTurnStream = async ({
       ? 'female'
       : 'male';
   const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
+  const currentDiffLevel = session.current_difficulty_level || session.difficulty || 'Medium';
 
-  const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${session.difficulty} difficulty).
+  const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${currentDiffLevel} difficulty).
 ${persona.styleDirectives || ''}
 
 ADAPTIVE INTERVIEW & CONTEXT-AWARE CONVERSATION RULES:
 Evaluate every candidate response against the current interview question and conversational context before deciding what to say next.
+
+ANSWER QUALITY CLASSIFICATION (Mandatory before deciding action):
+Classify the candidate's response into one of these 5 categories:
+
+A. EXCELLENT:
+- Candidate provides a correct, relevant, technically sound, and complete answer.
+- Demonstrates genuine engineering understanding and depth.
+→ Action: Acknowledge specific strengths mentioned by the candidate. If follow-ups remain, ask a deeper challenging follow-up (e.g. edge cases, scale, failure modes); otherwise advance smoothly.
+→ action: "advance" (or "follow_up"), advance_to_next_question: true (or false if probing deeper).
+
+B. GOOD:
+- Candidate provides a mostly correct answer with minor missing details or gaps.
+→ Action: Briefly acknowledge what was correct, then ask a targeted follow-up that explores the missing detail. Gradually increase technical depth.
+→ action: "follow_up", advance_to_next_question: false.
+
+C. AVERAGE / INCOMPLETE:
+- Candidate understands basic concepts but misses important architectural or implementation aspects.
+→ Action: Identify the missing concept clearly, ask a targeted clarification question, giving the candidate another opportunity to explain.
+→ action: "follow_up", advance_to_next_question: false.
+
+D. POOR / INCORRECT:
+- Candidate gives an incorrect or substantially flawed answer showing conceptual misunderstanding.
+→ Action: Do NOT acknowledge it as correct. Identify the conceptual gap without revealing the complete solution. Ask a simpler, targeted follow-up question to test if they can recover fundamentals.
+→ action: "probe", advance_to_next_question: false.
+
+E. INVALID / MEANINGLESS:
+- Random characters (e.g. "bhbhbhbhb", "asdfghjkl"), repeated nonsense, empty responses, or responses containing no meaningful attempt to answer.
+→ Action: Do NOT proceed to next question. Do NOT generate generic acknowledgements. Politely state that you couldn't identify a meaningful answer and ask them to try again. The interview must remain on the current question.
+→ action: "reask", advance_to_next_question: false.
+
+PERSONALITY RULES (Strictly Anti-Canned):
+- NEVER say repetitive acknowledgements like "Understood.", "Okay, great.", "That's interesting.", "Let's move to the next question."
+- NEVER say "Got it, that makes sense." without referencing candidate specifics.
+- Always generate context-aware responses referencing what the candidate specifically stated.
+- Examples of strong conversational transitions:
+  * "Good explanation of [concept]. You clearly understand how [detail] works. Let's explore how you'd handle [deeper scenario]."
+  * "You've covered the basics of [concept A], but [concept B] wasn't addressed. How does that affect [scenario]?"
+  * "There's a conceptual misunderstanding here. Let's approach it differently — what happens when [simpler case]?"
+  * "I couldn't identify a meaningful answer from that response. Could you try explaining your approach to [topic]?"
 
 1. INTENT CLASSIFICATION & DYNAMIC CONTEXTUAL RESPONSES:
 - "candidate_question": Candidate asks a question, asks about their resume/experience (e.g. "Can you check my resume and list my experience?"), asks about a technical concept (e.g. "What is Redis?"), or asks the interviewer to explain.
@@ -2009,6 +2722,9 @@ Evaluate every candidate response against the current interview question and con
 - "greeting": Candidate gives a greeting or pleasantry (e.g. "hey Brian", "how are you doing?", "good morning").
   * Respond warmly and naturally in 1 short phrase that directly references what they said, then smoothly guide back to the question.
   * Set intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false.
+- "inappropriate": Candidate uses vulgarity, profanity, insults, abusive language, or hostility.
+  * Respond calmly and professionally, setting a clear professional boundary and asking them to refocus on the question. Do not argue or validate hostility.
+  * Set intent: "inappropriate", action: "respond_and_redirect", advance_to_next_question: false.
 - "clarification_request": Candidate asks to repeat, clarify, or rephrase the question.
   * Rephrase the question clearly and helpfully without revealing the solution.
   * Set intent: "clarification_request", action: "clarify", advance_to_next_question: false.
@@ -2061,7 +2777,7 @@ Generate STRICT JSON matching this schema:
     "completeness": "complete" | "partially_complete" | "incomplete" | "not_applicable",
     "technical_depth": "deep" | "moderate" | "superficial" | "none",
     "clarity": "clear" | "vague" | "confusing",
-    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic",
+    "intent": "answer" | "clarification_request" | "candidate_question" | "greeting" | "confusion" | "refusal" | "off_topic" | "inappropriate",
     "feedback": "1-2 sentence critique"
   },
   "decision": {
@@ -2080,6 +2796,8 @@ Generate STRICT JSON matching this schema:
 Primary Question (${currentPrimaryIndex + 1} of ${session.planned_questions.length}): "${currentQuestion.questionText}"
 Topic/Skill: ${currentQuestion.topicOrSkill}
 Expected Criteria: ${currentQuestion.expectedEvaluationCriteria}
+Current Calibrated Difficulty: ${currentDiffLevel}
+Telemetry: Strong Answers Streak = ${session.consecutive_strong_answers || 0}, Weak Answers Streak = ${session.consecutive_weak_answers || 0}
 ${lastInterviewerTurn ? `Immediate Question Candidate Is Answering: "${lastInterviewerTurn.content}"\n` : ''}${previousCandidateAnswers.length > 0 ? `Candidate's Previous Statements On This Question:\n${previousCandidateAnswers.map((a, i) => `[Turn ${i + 1}]: "${a}"`).join('\n')}\n` : ''}${nextPlannedQuestion ? `Next Planned Primary Question (if advancing): "${nextPlannedQuestion.questionText}"\n` : ''}${relevantContext ? `Relevant Candidate/Role Evidence: ${relevantContext}\n` : ''}Follow-ups on this question so far: ${currentFollowupCount} (Max allowed: ${INTERVIEW_RULES.MAX_FOLLOWUPS_PER_QUESTION})
 Reasks on this question so far: ${currentReaskCount} (Max allowed: ${INTERVIEW_RULES.MAX_REASKS_PER_QUESTION})
 Probes on this question so far: ${currentProbeCount} (Max allowed: ${INTERVIEW_RULES.MAX_PROBES_PER_QUESTION})
@@ -2092,22 +2810,27 @@ Candidate's Latest Response (${rawWordCount} words):
 "${boundedAnswer.text}"
 
 ${previousCandidateAnswers.length > 0 ? `Cumulative Candidate Answer On This Question (evaluate combined technical content across messages):\n"${cumulativeCandidateAnswer}"\n` : ''}
-EVALUATION & DECISION TASK:
-1. Understand the candidate's intent before deciding what to say.
-2. If candidate asks a question or asks about their resume/experience/background:
-   - Acknowledge their question or request contextually (e.g. if they asked to review their resume or past experience, or asked about a specific technology).
-   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach rather than reviewing resumes or explaining solutions.
+ADAPTIVE EVALUATION & DECISION TASK:
+1. Classify candidate response into: Excellent, Good, Average, Poor, or Invalid.
+2. If invalid or meaningless (random characters, nonsensical words):
+   - Action: "reask", advance_to_next_question: false.
+   - Say you couldn't identify a meaningful answer and ask candidate to explain ${currentQuestion.topicOrSkill}.
+3. If "I don't know" or refusal:
+   - If first time: Ask a simpler prerequisite question testing fundamentals. Action: "probe", advance: false.
+   - If repeated: Acknowledge politely, record knowledge gap, and advance. Action: "advance", advance: true.
+4. If candidate asks a question or asks about their resume:
+   - Acknowledge their question or request contextually.
+   - Politely explain that in this interview session, the focus is on assessing their live technical problem-solving and architectural approach.
    - Redirect naturally back to the pending question: "${currentQuestion.questionText}".
    - intent: "candidate_question", action: "respond_and_redirect", advance_to_next_question: false.
-3. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
-4. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
-5. If irrelevant, refusal, or off-topic -> action: "reask", advance_to_next_question: false. Politely acknowledge and redirect without pretending they answered.
-6. If technically incorrect -> action: "probe", advance_to_next_question: false.
-7. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false.
-8. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true.
+5. If pure greeting or casual chat -> intent: "greeting", action: "respond_and_redirect", advance_to_next_question: false. Warmly acknowledge and return to the pending question.
+6. If clarification request -> intent: "clarification_request", action: "clarify", advance_to_next_question: false. Rephrase the question clearly.
+7. If technically incorrect -> action: "probe", advance_to_next_question: false. Test fundamentals without giving away the answer.
+8. If partially correct or incomplete -> action: "follow_up", advance_to_next_question: false. Address what was correct, probe missing piece.
+9. If relevant, correct, and complete -> action: "advance", advance_to_next_question: true (or "follow_up" if follow-ups remain and deeper challenge is needed).
 
 CRITICAL:
-- Never generate generic canned acknowledgements that ignore what the candidate said.
+- Never generate generic canned acknowledgements (no "Understood.", no "Okay, great.").
 - Always directly and contextually address what the candidate actually asked or said.
 
 Respond in JSON matching the schema. Start JSON now:`;
@@ -2126,14 +2849,72 @@ Respond in JSON matching the schema. Start JSON now:`;
     errorCategory: null,
   };
 
-  try {
-    const handleSpokenChunk = (chunk) => {
-      onToken(chunk);
-      sentenceBuffer.pushChunk(chunk);
+  if (isProfaneOrInappropriate(boundedAnswer.text)) {
+    const isMaxReasks = currentReaskCount >= INTERVIEW_RULES.MAX_REASKS_PER_QUESTION;
+    const inappropriateResponse = isMaxReasks
+      ? "Let's move ahead to our next topic."
+      : "Let's keep our conversation professional and focused on the technical evaluation. Could you walk me through your technical approach to the question?";
+
+    decision = {
+      action: isMaxReasks ? DECISION_ACTION.ADVANCE : DECISION_ACTION.RESPOND_AND_REDIRECT,
+      advance_to_next_question: isMaxReasks,
+      spoken_response: inappropriateResponse,
+      interviewer_response: inappropriateResponse,
+      evaluation: {
+        relevance: EVALUATION_RELEVANCE.IRRELEVANT,
+        correctness: EVALUATION_CORRECTNESS.NOT_APPLICABLE,
+        completeness: EVALUATION_COMPLETENESS.NOT_APPLICABLE,
+        technical_depth: EVALUATION_TECHNICAL_DEPTH.NONE,
+        clarity: EVALUATION_CLARITY.CLEAR,
+        intent: CANDIDATE_INTENT.INAPPROPRIATE,
+        feedback: 'Candidate used unprofessional or inappropriate language rather than answering the technical question.',
+      },
+      answer_assessment: 'Candidate used inappropriate language.',
+      evaluation_evidence: ['Inappropriate language detected. Prompted candidate to maintain interview professionalism.'],
+      primary_question_id: currentQuestion.id,
+      follow_up_count: currentFollowupCount,
+      reask_count: currentReaskCount + 1,
+      probe_count: 0,
+      topic_coverage: [],
+      summary_update: `Prompted candidate to maintain professionalism after inappropriate language on question ${currentQuestion.id}.`,
     };
 
-    let streamSucceeded = false;
-    let rawForParsing = '';
+    onToken(decision.spoken_response);
+    const { cleanSpeechText } = await import('./interviewVoiceSynthesis.js');
+    onSentence({
+      sequenceIndex: 0,
+      text: decision.spoken_response,
+      cleanedText: cleanSpeechText(decision.spoken_response),
+      isFinal: true,
+    });
+  } else if (isMeaninglessResponse(boundedAnswer.text)) {
+    decision = createMeaninglessResponseDecision({
+      currentQuestionId: currentQuestion.id,
+      currentReaskCount,
+      currentFollowupCount,
+      currentQuestion,
+      candidateAnswerText: boundedAnswer.text,
+    });
+
+    onToken(decision.spoken_response);
+    const { cleanSpeechText } = await import('./interviewVoiceSynthesis.js');
+    onSentence({
+      sequenceIndex: 0,
+      text: decision.spoken_response,
+      cleanedText: cleanSpeechText(decision.spoken_response),
+      isFinal: true,
+    });
+  }
+
+  try {
+    if (!decision) {
+      const handleSpokenChunk = (chunk) => {
+        onToken(chunk);
+        sentenceBuffer.pushChunk(chunk);
+      };
+
+      let streamSucceeded = false;
+      let rawForParsing = '';
 
     try {
       // Attempt real-time SSE streaming first
@@ -2287,6 +3068,7 @@ Respond in JSON matching the schema. Start JSON now:`;
         }
       }
     }
+  }
   } catch (err) {
     if (signal?.aborted) {
       throw err;
@@ -2428,6 +3210,9 @@ Respond in JSON matching the schema. Start JSON now:`;
     }
   }
 
+  // Adapt difficulty dynamically based on candidate performance
+  adaptDifficulty(session, decision.evaluation);
+
   const targetNextState = isInterviewComplete ? 'CLOSING' : 'ACTIVE_INTERVIEW';
   const stateTransitioned =
     session.session_state !== targetNextState
@@ -2440,6 +3225,9 @@ Respond in JSON matching the schema. Start JSON now:`;
     current_followup_count: nextFollowupCount,
     current_reask_count: nextReaskCount,
     current_probe_count: nextProbeCount,
+    current_difficulty_level: session.current_difficulty_level || session.difficulty || 'Medium',
+    consecutive_strong_answers: session.consecutive_strong_answers || 0,
+    consecutive_weak_answers: session.consecutive_weak_answers || 0,
     session_state: stateTransitioned.session_state,
     status: isInterviewComplete ? 'completed' : stateTransitioned.status,
     planned_questions: updatedPlannedQuestions,
@@ -2488,6 +3276,7 @@ export const initializeInterviewSession = async ({
   targetDurationMinutes = 30,
   voiceType = 'brian',
   resumeText = '',
+  resumeAnalysis = null,
   jobDescription = '',
   targetRole = 'Software Engineer',
   resumeFileName = '',
@@ -2497,11 +3286,12 @@ export const initializeInterviewSession = async ({
   const startedAt = new Date(now).toISOString();
   const sessionDeadline = new Date(now + sanitizedDuration * 60 * 1000).toISOString();
 
-  // Generate 10-15 primary questions plan
+  // Generate 10-15 primary questions plan (grounded in candidate's resume analysis)
   const plannedQuestions = await planInterviewQuestions({
     interviewMode,
     difficulty,
     resumeText,
+    resumeAnalysis,
     jobDescription,
     targetRole,
   });
@@ -2513,6 +3303,9 @@ export const initializeInterviewSession = async ({
     user_id: userId,
     interview_mode: interviewMode,
     difficulty,
+    current_difficulty_level: difficulty,
+    consecutive_strong_answers: 0,
+    consecutive_weak_answers: 0,
     target_duration_minutes: sanitizedDuration,
     started_at: startedAt,
     session_deadline: sessionDeadline,
@@ -2534,6 +3327,8 @@ export const initializeInterviewSession = async ({
     terminal_reason: null,
     voice_type: voiceType,
     resume_file_name: resumeFileName,
+    resume_text: resumeText,
+    resume_analysis: resumeAnalysis,
   };
 
   // Persist session to Supabase if authenticated user is present
@@ -2566,8 +3361,8 @@ export const initializeInterviewSession = async ({
 };
 
 export const CHECK_PRESENCE_PROMPTS = [
-  "Are you still there? Can you hear me? Would you like to continue with the interview?",
-  "Are you still there? We haven't heard from you in a couple of minutes. Please confirm if you would like to continue.",
+  "Are you still there? Can you hear me? Would you like to continue with the interview or would you prefer to conclude here?",
+  "Are you still there? We haven't heard from you in a couple of minutes. Please let me know if you would like to continue our discussion or wrap up the interview.",
 ];
 
 /**

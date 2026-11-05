@@ -53,6 +53,7 @@ const AIInterviewSession = ({
   const interviewType = interviewData.interviewType || interviewData.interview_mode || 'Technical';
   const difficulty = interviewData.difficulty || 'Medium';
   const resumeContext = interviewData.resumeContext || '';
+  const resumeAnalysis = interviewData.resumeAnalysis || interviewData.sessionRecord?.resume_analysis || null;
   const initialMessages = interviewData.messages || [];
 
   // Session state from orchestrator
@@ -66,6 +67,10 @@ const AIInterviewSession = ({
       presence_check_count: interviewData.sessionRecord.presence_check_count || 0,
       current_reask_count: interviewData.sessionRecord.current_reask_count || 0,
       current_probe_count: interviewData.sessionRecord.current_probe_count || 0,
+      current_difficulty_level: interviewData.sessionRecord.current_difficulty_level || difficulty,
+      consecutive_strong_answers: interviewData.sessionRecord.consecutive_strong_answers || 0,
+      consecutive_weak_answers: interviewData.sessionRecord.consecutive_weak_answers || 0,
+      resume_analysis: resumeAnalysis,
     } : {
       id: interviewData.interviewId || `session_${Date.now()}`,
       planned_questions: interviewData.planned_questions || [],
@@ -82,9 +87,13 @@ const AIInterviewSession = ({
       voice_type: selectedVoiceType,
       interview_mode: interviewType,
       difficulty,
+      current_difficulty_level: difficulty,
+      consecutive_strong_answers: 0,
+      consecutive_weak_answers: 0,
       last_candidate_activity_at: nowIso,
       created_at: nowIso,
       presence_check_count: 0,
+      resume_analysis: resumeAnalysis,
     }
   );
 
@@ -264,6 +273,7 @@ const AIInterviewSession = ({
 
   const isSubmittingTurnRef = useRef(false);
   const hasConcludedRef = useRef(false);
+  const isConcludingRef = useRef(false);
   const turnRequestIdRef = useRef(0);
   const lastCandidateActivityRef = useRef(Date.now());
   const speechStartTimeRef = useRef(0);
@@ -280,6 +290,7 @@ const AIInterviewSession = ({
   // Candidate silence & Inactivity monitoring (120s trigger -> 30s response window)
   useEffect(() => {
     if (
+      isConcludingRef.current ||
       presenceCheckActive ||
       sessionState === 'concluding' ||
       hasConcludedRef.current
@@ -288,6 +299,17 @@ const AIInterviewSession = ({
     }
 
     const interval = setInterval(() => {
+      // If session is already concluded or terminal, do not monitor inactivity
+      if (
+        isConcludingRef.current ||
+        hasConcludedRef.current ||
+        sessionState === 'concluding' ||
+        isTerminalSessionState(sessionRef.current?.session_state)
+      ) {
+        clearInterval(interval);
+        return;
+      }
+
       const now = Date.now();
 
       // Audio lock watchdog: If interview has been in 'interviewer_speaking' for >20s, force release
@@ -322,25 +344,10 @@ const AIInterviewSession = ({
           triggerPresenceCheck(checkResult);
         } else if (checkResult.action === 'TERMINATE_INACTIVITY') {
           console.warn('[AIInterviewSession] Inactivity limit reached (3rd silence event after 2 checks). Terminating session.');
-          if (presenceTimerRef.current) {
-            clearInterval(presenceTimerRef.current);
-            presenceTimerRef.current = null;
-          }
-          setPresenceCheckActive(false);
-
-          const terminationNotice = checkResult.spokenPrompt ||
-            "The interview has concluded due to repeated inactivity after checking in two times. Generating your performance evaluation report.";
-
-          streamSpokenMessage({
-            text: terminationNotice,
-            metadata: {
-              role: 'ai',
-              isSystemAlert: true,
-            },
-            onComplete: () => {
-              handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE_INACTIVITY');
-            },
-          });
+          initiateSessionConclusion(
+            'ENDED_BY_CANDIDATE_INACTIVITY',
+            checkResult.spokenPrompt
+          );
         }
       }
     }, 1000);
@@ -350,7 +357,7 @@ const AIInterviewSession = ({
 
   const triggerPresenceCheck = (checkResult = {}) => {
     setPresenceCheckActive(true);
-    setPresenceSecondsRemaining(30);
+    setPresenceSecondsRemaining(40);
 
     const currentCount = sessionRef.current.presence_check_count || 0;
     const newCount = currentCount + 1;
@@ -364,8 +371,8 @@ const AIInterviewSession = ({
 
     const presencePrompt = checkResult.spokenPrompt || (
       newCount === 1
-        ? "Are you there? Can you hear me? Would you like to continue with the interview?"
-        : "Are you still there? We haven't heard from you in a couple of minutes. Please confirm if you would like to continue."
+        ? "Are you still there? Can you hear me? Would you like to continue with the interview or would you prefer to conclude here?"
+        : "Are you still there? We haven't heard from you in a couple of minutes. Please let me know if you would like to continue our discussion or wrap up the interview."
     );
 
     // Stream check-in prompt simultaneously with voice into the chat
@@ -383,7 +390,7 @@ const AIInterviewSession = ({
     });
 
     if (presenceTimerRef.current) clearInterval(presenceTimerRef.current);
-    const deadline = Date.now() + 30 * 1000;
+    const deadline = Date.now() + 40 * 1000;
 
     presenceTimerRef.current = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -395,19 +402,10 @@ const AIInterviewSession = ({
           presenceTimerRef.current = null;
         }
         setPresenceCheckActive(false);
-        console.warn('[AIInterviewSession] Presence check timed out after 30s. Ending session by inactivity.');
+        console.warn('[AIInterviewSession] Presence check timed out after 40s. Ending session by inactivity.');
 
-        const timeoutNotice = "The interview has ended due to no response to the presence check within 30 seconds. Generating your evaluation report.";
-        streamSpokenMessage({
-          text: timeoutNotice,
-          metadata: {
-            role: 'ai',
-            isSystemAlert: true,
-          },
-          onComplete: () => {
-            handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE_INACTIVITY');
-          },
-        });
+        const timeoutNotice = "The interview has ended due to no response to the check-in message. Generating your performance evaluation report.";
+        initiateSessionConclusion('ENDED_BY_CANDIDATE_INACTIVITY', timeoutNotice);
       }
     }, 1000);
   };
@@ -448,20 +446,11 @@ const AIInterviewSession = ({
       setTimeRemainingSeconds(remaining);
 
       // If authoritative deadline is reached, immediately stop session
-      if (remaining <= 0 && sessionState !== 'concluding' && !hasConcludedRef.current) {
+      if (remaining <= 0 && sessionState !== 'concluding' && !hasConcludedRef.current && !isConcludingRef.current) {
         console.warn('[AIInterviewSession] Authoritative session deadline reached. Concluding interview.');
         const timeLimitNotice =
           "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!";
-        streamSpokenMessage({
-          text: timeLimitNotice,
-          metadata: {
-            role: 'ai',
-            isSystemAlert: true,
-          },
-          onComplete: () => {
-            handleConcludeSession(messagesRef.current, 'TIME_LIMIT_REACHED');
-          },
-        });
+        initiateSessionConclusion('TIME_LIMIT_REACHED', timeLimitNotice);
       }
     };
 
@@ -617,7 +606,9 @@ const AIInterviewSession = ({
       });
     }
 
-    setSessionState('interviewer_speaking');
+    if (!isConcludingRef.current) {
+      setSessionState('interviewer_speaking');
+    }
     setConversationState('streaming');
     setTextState('streaming');
     setActiveSpeakingMessageIndex(msgIndex);
@@ -655,7 +646,9 @@ const AIInterviewSession = ({
       onPlaybackStart: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         setAudioPlaybackState('playing');
-        setSessionState('interviewer_speaking');
+        if (!isConcludingRef.current) {
+          setSessionState('interviewer_speaking');
+        }
         setActiveSpeakingMessageIndex(msgIndex);
       },
       onSentenceProgress: ({ accumulatedVisibleText }) => {
@@ -701,7 +694,7 @@ const AIInterviewSession = ({
         }
         if (onComplete) {
           onComplete();
-        } else {
+        } else if (!isConcludingRef.current) {
           setSessionState('waiting_for_candidate');
           setConversationState('completed');
         }
@@ -740,7 +733,7 @@ const AIInterviewSession = ({
       }
       if (onComplete) {
         onComplete();
-      } else {
+      } else if (!isConcludingRef.current) {
         setSessionState('waiting_for_candidate');
         setConversationState('completed');
       }
@@ -1029,7 +1022,11 @@ const AIInterviewSession = ({
     if (isSubmittingTurnRef.current) return;
 
     lastCandidateActivityRef.current = Date.now();
-    if (presenceCheckActive) handleDismissPresenceCheck();
+    if (presenceTimerRef.current) {
+      clearInterval(presenceTimerRef.current);
+      presenceTimerRef.current = null;
+    }
+    setPresenceCheckActive(false);
 
     setSessionState('processing_answer');
     setStatusMessage('Transcribing speech with Groq Whisper Large v3...');
@@ -1084,7 +1081,11 @@ const AIInterviewSession = ({
     }
 
     lastCandidateActivityRef.current = Date.now();
-    if (presenceCheckActive) handleDismissPresenceCheck();
+    if (presenceTimerRef.current) {
+      clearInterval(presenceTimerRef.current);
+      presenceTimerRef.current = null;
+    }
+    setPresenceCheckActive(false);
 
     const textToSend = transcript.trim();
     setTranscript('');
@@ -1096,12 +1097,16 @@ const AIInterviewSession = ({
    * Implements real-time parallel text and voice streaming lifecycle.
    */
   const submitCandidateAnswer = async (answerText) => {
-    if (isSubmittingTurnRef.current) return;
+    if (isSubmittingTurnRef.current || isConcludingRef.current || hasConcludedRef.current || sessionState === 'concluding') return;
     isSubmittingTurnRef.current = true;
     const currentTurnReqId = ++turnRequestIdRef.current;
 
     lastCandidateActivityRef.current = Date.now();
-    if (presenceCheckActive) handleDismissPresenceCheck();
+    if (presenceTimerRef.current) {
+      clearInterval(presenceTimerRef.current);
+      presenceTimerRef.current = null;
+    }
+    setPresenceCheckActive(false);
 
     // 1. Phase 1 & 2: Activate Brian thinking animation immediately
     setSessionState('processing_answer');
@@ -1157,7 +1162,8 @@ const AIInterviewSession = ({
       if (isTextAnimationDone && audioFinished && finalTurnResult) {
         const { decision, isInterviewComplete } = finalTurnResult;
 
-        if (isInterviewComplete || decision.action === 'CLOSE') {
+        const isClose = isInterviewComplete || decision.action === 'CLOSE' || decision.action === 'close' || decision.isTerminal;
+        if (isClose) {
           isSubmittingTurnRef.current = false;
           handleConcludeSession(messagesRef.current, decision.terminalReason || 'NORMAL_COMPLETION');
         } else {
@@ -1349,11 +1355,63 @@ const AIInterviewSession = ({
   };
 
   /**
+   * Safe, idempotent initiator for session conclusion.
+   * Immediately halts background timers, silences audio, locks state to 'concluding',
+   * and plays the final audio notice exactly once before finalizing the assessment report.
+   */
+  function initiateSessionConclusion(terminalReason = 'COMPLETED', closingNoticeText = null) {
+    if (isConcludingRef.current || hasConcludedRef.current) {
+      return;
+    }
+    isConcludingRef.current = true;
+
+    // 1. Immediately kill all presence & inactivity timers
+    if (presenceTimerRef.current) {
+      clearInterval(presenceTimerRef.current);
+      presenceTimerRef.current = null;
+    }
+    setPresenceCheckActive(false);
+
+    // 2. Stop any active speech or audio queue
+    stopAllAudio();
+
+    // 3. Lock UI state to 'concluding'
+    setSessionState('concluding');
+    setStatusMessage('Concluding interview session and generating report...');
+    lastCandidateActivityRef.current = Date.now();
+
+    // 4. Default closing messages per reason if not explicitly provided
+    let closingText = closingNoticeText;
+    if (!closingText) {
+      if (terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY') {
+        closingText = "Since we haven't received a response after multiple check-ins, the interview has concluded. Generating your performance evaluation report.";
+      } else if (terminalReason === 'TIME_LIMIT_REACHED') {
+        closingText = "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!";
+      } else {
+        closingText = "Thank you for taking the time to speak with me today. We'll conclude our session right here and generate your comprehensive evaluation report.";
+      }
+    }
+
+    // 5. Stream the final spoken message once, then conclude session
+    streamSpokenMessage({
+      text: closingText,
+      metadata: {
+        role: 'ai',
+        isSystemAlert: true,
+      },
+      onComplete: () => {
+        handleConcludeSession(messagesRef.current, terminalReason);
+      },
+    });
+  }
+
+  /**
    * Conclude session and generate final assessment report
    */
-  const handleConcludeSession = async (finalMessages = messagesRef.current, terminalReason = 'COMPLETED') => {
+  async function handleConcludeSession(finalMessages = messagesRef.current, terminalReason = 'COMPLETED') {
     if (hasConcludedRef.current) return;
     hasConcludedRef.current = true;
+    isConcludingRef.current = true;
 
     stopAllAudio();
     cleanupMediaStream();
@@ -1394,10 +1452,11 @@ const AIInterviewSession = ({
     try {
       const evaluation = await generateInterviewEvaluation({
         round: interviewType,
-        difficulty,
+        difficulty: sessionRef.current.current_difficulty_level || difficulty,
         voiceType: selectedVoiceType,
         messages: finalMessages,
         resumeSnippet: resumeContext,
+        resumeAnalysis: sessionRef.current.resume_analysis || resumeAnalysis,
         durationMinutes,
         terminalReason,
         evaluationEvidence: sessionRef.current.evaluation_evidence,
@@ -1530,19 +1589,8 @@ const AIInterviewSession = ({
   };
 
   const handleCandidateConcludeInterview = () => {
-    if (sessionState === 'concluding' || hasConcludedRef.current) return;
-    const closingMessage =
-      "Thank you for taking the time to speak with me today. We'll conclude our session right here and generate your comprehensive evaluation report.";
-    streamSpokenMessage({
-      text: closingMessage,
-      metadata: {
-        role: 'ai',
-        isSystemAlert: true,
-      },
-      onComplete: () => {
-        handleConcludeSession(messagesRef.current, 'ENDED_BY_CANDIDATE');
-      },
-    });
+    if (sessionState === 'concluding' || hasConcludedRef.current || isConcludingRef.current) return;
+    initiateSessionConclusion('ENDED_BY_CANDIDATE');
   };
 
   return (
@@ -1558,7 +1606,7 @@ const AIInterviewSession = ({
         timeRemainingSeconds={timeRemainingSeconds}
         formatTimer={formatTimer}
         onConcludeInterview={handleCandidateConcludeInterview}
-        isConcluding={sessionState === 'concluding' || hasConcludedRef.current}
+        isConcluding={sessionState === 'concluding' || hasConcludedRef.current || isConcludingRef.current}
         onNavigateToPricing={onNavigateToPricing}
       />
 
@@ -1677,69 +1725,6 @@ const AIInterviewSession = ({
         )}
 
       </div>
-
-      {/* Presence Check Inactivity Warning Modal */}
-      {presenceCheckActive && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white dark:bg-[#141414] max-w-md w-full rounded-3xl p-6 sm:p-7 border border-[#176B55]/30 dark:border-[#FF7028]/35 shadow-[0_25px_60px_rgba(23,43,42,0.2)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-center space-y-4">
-            
-            {/* Top Icon */}
-            <div className="w-14 h-14 rounded-2xl bg-[#EBF5F1] dark:bg-[#2A1A12] border border-[#176B55]/20 dark:border-[#FF7028]/30 text-[#176B55] dark:text-[#FF7028] mx-auto flex items-center justify-center shadow-xs">
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-center gap-1.5 mb-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF9B32] border border-[#176B55]/20 dark:border-[#FF7028]/30">
-                  Checking In: {session.presence_check_count || 1} of 2
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-[#172B2A] dark:text-[#F5F3F0] tracking-tight">
-                Are you there?
-              </h3>
-              <p className="text-xs text-[#667784] dark:text-[#8E9B91] mt-1 leading-relaxed">
-                We haven't detected candidate activity for over 2 minutes. Please confirm you are still here to keep your interview active.
-              </p>
-            </div>
-
-            {/* Countdown Box */}
-            <div className="text-xs font-mono font-semibold text-[#172B2A] dark:text-[#F5F3F0] bg-[#F7F9FC] dark:bg-[#1A1A1A] py-3 px-4 rounded-2xl border border-[#E4EAE8] dark:border-white/10 flex items-center justify-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#22A06B] dark:bg-[#FF7028] animate-ping" />
-              <span>Interview terminates in:</span>
-              <strong className="text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF7028] border border-[#176B55]/25 dark:border-[#FF7028]/35 font-mono">
-                {presenceSecondsRemaining}s
-              </strong>
-            </div>
-
-            {/* Guidance Box */}
-            <div className="text-[11px] bg-[#EBF5F1] dark:bg-[#1C1410] p-3 rounded-2xl border border-[#CCE3DA] dark:border-[#FF7028]/25 text-left flex items-start gap-2.5">
-              <div className="w-5 h-5 rounded-full bg-[#D8EADB] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF7028] flex items-center justify-center shrink-0 text-xs">
-                ℹ️
-              </div>
-              {(session.presence_check_count || 1) >= 2 ? (
-                <span className="text-[#176B55] dark:text-[#FFD078] leading-relaxed">
-                  <strong>Notice:</strong> This is check 2 of 2. If inactivity occurs a third time, the interview will automatically conclude and generate your performance report.
-                </span>
-              ) : (
-                <span className="text-[#176B55] dark:text-[#D5CDC6] leading-relaxed">
-                  <strong>Tip:</strong> Click below to confirm presence and continue answering your interviewer's question.
-                </span>
-              )}
-            </div>
-
-            {/* Primary Action Button */}
-            <button
-              type="button"
-              onClick={() => handleDismissPresenceCheck(true)}
-              className="w-full py-3.5 px-5 rounded-2xl font-bold text-xs bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-md cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
-            >
-              I'm Here — Continue Interview
-            </button>
-          </div>
-        </div>
-      )}
 
     </div>
   );
