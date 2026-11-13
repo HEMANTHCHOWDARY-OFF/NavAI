@@ -19,5 +19,8 @@
     "build": "npm run build:user && npm run build:admin && npm run build:worker",
     "preview:user": "npm run preview --workspace=navai-user-app",
     "preview:admin": "npm run preview --workspace=navai-admin-app"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.0"
   }
 }
