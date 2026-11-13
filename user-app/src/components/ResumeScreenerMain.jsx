@@ -286,8 +286,8 @@ const ResumeScreenerMain = () => {
   const hasResults = atsScore !== null && screeningReport !== null;
 
   return (
-    <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]`}>
-      <div className="p-6 md:p-10 max-w-6xl mx-auto">
+    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
 
         {/* Page header */}
         <div className="mb-8">

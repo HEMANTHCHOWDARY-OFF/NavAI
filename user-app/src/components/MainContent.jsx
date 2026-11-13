@@ -585,8 +585,8 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-mono">
+            <div className="overflow-x-auto -mx-2 sm:mx-0">
+              <table className="w-full min-w-[520px] text-left text-xs font-mono">
                 <thead>
                   <tr className="border-b border-[#DDE3DD] text-[#667168]">
                     <th className="pb-3 font-semibold">DATE (UTC)</th>
@@ -649,12 +649,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           {/* Interactive Simulated Payment Modal */}
           <AnimatePresence>
             {checkoutPlan && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17221B]/40 backdrop-blur-sm">
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17221B]/40 backdrop-blur-sm">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6"
+                  className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl space-y-6"
                 >
                   <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-4">
                     <div>
@@ -1374,12 +1374,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
         {/* ======================================================= */}
         <AnimatePresence>
           {isEditPersonalModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/40 backdrop-blur-xs">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white rounded-3xl border border-[#DDE3DD] shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6"
+                className="bg-white rounded-3xl border border-[#DDE3DD] shadow-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-8 space-y-6"
               >
                 <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-4">
                   <div>

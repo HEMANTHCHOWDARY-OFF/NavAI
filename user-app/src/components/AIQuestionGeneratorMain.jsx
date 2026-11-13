@@ -256,12 +256,12 @@ const AIQuestionGeneratorMain = () => {
   };
 
   return (
-    <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
-      <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-8">
+    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Page header */}
         <div className="border-b border-[#DDE3DD] pb-6">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-[#17221B] tracking-tight">Question Bank</h1>
               <p className="text-sm text-[#667168] mt-0.5">
@@ -585,20 +585,20 @@ const AIQuestionGeneratorMain = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-8 border border-[#DDE3DD]"
+            className="bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-4 sm:p-6 md:p-8 border border-[#DDE3DD]"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-[#DDE3DD] gap-4">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
                   OUTPUT READY // {generatedQuestions.length} ITEMS
                 </span>
-                <h3 className="text-2xl font-bold text-[#17221B]">Generated Interview Question Bank</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#17221B]">Generated Interview Question Bank</h3>
               </div>
-              <div className="flex items-center space-x-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <button
                   onClick={() => handleExportQuestions('pdf')}
                   data-cursor="EXPORT"
-                  className="px-4 py-2 rounded-xl bg-[#D8E8DC] hover:bg-[#c9dfcf] text-[#2F6B4F] text-xs font-semibold transition-colors flex items-center gap-1.5 border border-[#2F6B4F]/20"
+                  className="px-3.5 py-2 rounded-xl bg-[#D8E8DC] hover:bg-[#c9dfcf] text-[#2F6B4F] text-xs font-semibold transition-colors flex items-center gap-1.5 border border-[#2F6B4F]/20 touch-target"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -608,7 +608,7 @@ const AIQuestionGeneratorMain = () => {
                 <button
                   onClick={() => handleExportQuestions('clipboard')}
                   data-cursor="COPY"
-                  className="px-4 py-2 rounded-xl bg-[#F7F8F3] hover:bg-[#DDE3DD] text-[#17221B] text-xs font-semibold transition-colors flex items-center gap-1.5 border border-[#DDE3DD]"
+                  className="px-3.5 py-2 rounded-xl bg-[#F7F8F3] hover:bg-[#DDE3DD] text-[#17221B] text-xs font-semibold transition-colors flex items-center gap-1.5 border border-[#DDE3DD] touch-target"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -620,10 +620,10 @@ const AIQuestionGeneratorMain = () => {
 
             <div id="generated-questions-export" className="space-y-4">
               {generatedQuestions.map((question, index) => (
-                <div key={question.id || index} className="p-6 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
+                <div key={question.id || index} className="p-4 sm:p-6 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
+                  <div className="flex items-start justify-between gap-3 sm:gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
                         <span className="text-xs font-mono font-bold text-[#2F6B4F]">#{index + 1}</span>
                         <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
                           question.difficulty === 'Easy' ? 'bg-[#D8E8DC] text-[#2F6B4F]' :
@@ -636,16 +636,16 @@ const AIQuestionGeneratorMain = () => {
                           {question.type}
                         </span>
                         {question.basedOn && (
-                          <span className="text-xs text-[#667168] italic">[{question.basedOn}]</span>
+                          <span className="text-xs text-[#667168] italic break-all">[{question.basedOn}]</span>
                         )}
                       </div>
 
-                      <h4 className="text-base font-bold text-[#17221B] leading-snug">
+                      <h4 className="text-sm sm:text-base font-bold text-[#17221B] leading-snug wrap-break-word">
                         {question.question}
                       </h4>
                     </div>
 
-                    <div className="flex items-center space-x-1">
+                    <div className="flex items-center space-x-1 flex-shrink-0">
                       <button
                         onClick={() => {
                           const newQuestion = prompt('Edit question content:', question.question);

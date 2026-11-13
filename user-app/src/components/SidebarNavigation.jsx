@@ -10,6 +10,9 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
 
   const handleSectionClick = (section) => {
     setActiveSection(section);
+    if (isOpen && toggleSidebar) {
+      toggleSidebar();
+    }
   };
 
   const handleLogout = () => {
@@ -27,14 +30,14 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar Drawer */}
       <aside
-        className={`fixed left-0 top-0 h-screen bg-[#FFFFFF] dark:bg-[#0A0A0A] shadow-[4px_0_24px_rgba(23,34,27,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.6)] z-40 border-r border-[#DDE3DD] dark:border-white/10 transition-all duration-300 ease-in-out ${
+        className={`fixed left-0 top-0 h-screen bg-[#FFFFFF] dark:bg-[#0A0A0A] shadow-[4px_0_24px_rgba(23,34,27,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.6)] z-50 border-r border-[#DDE3DD] dark:border-white/10 transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:translate-x-0 ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
+        } md:translate-x-0 w-72 max-w-[85vw] ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
       >
         <div className={`flex flex-col h-full ${isCollapsed ? 'p-2 sm:p-3' : 'p-5'}`}>
-          {/* Header Area: Logo + ChatGPT-style Collapse Toggle */}
+          {/* Header Area: Logo + ChatGPT-style Collapse Toggle + Mobile Close */}
           <div className={`flex items-center mb-8 px-1 ${isCollapsed ? 'justify-center flex-col gap-3' : 'justify-between'}`}>
             <div
               className={`flex items-center space-x-2.5 cursor-pointer ${isCollapsed ? 'justify-center' : ''}`}
@@ -54,6 +57,17 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
                 </span>
               )}
             </div>
+
+            {/* Mobile Close Button */}
+            <button
+              onClick={toggleSidebar}
+              className="md:hidden p-2 rounded-xl text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors touch-target flex items-center justify-center"
+              aria-label="Close sidebar"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
 
             {/* Desktop Collapse / Expand Toggle Button (ChatGPT style) */}
             <button

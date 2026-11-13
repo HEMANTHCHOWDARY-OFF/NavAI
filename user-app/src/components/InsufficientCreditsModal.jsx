@@ -29,9 +29,9 @@ export const InsufficientCreditsModal = ({ onNavigateToPricing }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17221B]/60 dark:bg-black/75 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17221B]/60 dark:bg-black/75 backdrop-blur-md animate-fadeIn">
       <div 
-        className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-[0_20px_60px_rgba(23,34,27,0.15)] relative overflow-hidden text-[#17221B] dark:text-[#F5F3F0] transition-colors"
+        className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-8 shadow-[0_20px_60px_rgba(23,34,27,0.15)] relative text-[#17221B] dark:text-[#F5F3F0] transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Decorative Amber Accent */}

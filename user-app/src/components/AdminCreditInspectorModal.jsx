@@ -97,9 +97,9 @@ export const AdminCreditInspectorModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17221B]/70 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17221B]/70 backdrop-blur-md">
       <div 
-        className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-[0_24px_70px_rgba(23,34,27,0.2)] max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl max-w-4xl w-full p-5 sm:p-8 shadow-[0_24px_70px_rgba(23,34,27,0.2)] max-h-[92vh] max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -247,8 +247,8 @@ export const AdminCreditInspectorModal = () => {
             </div>
 
             <div className="border border-[#DDE3DD] rounded-2xl overflow-hidden bg-[#FFFFFF]">
-              <div className="max-h-60 overflow-y-auto">
-                <table className="w-full text-left text-xs">
+              <div className="max-h-60 overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[480px] text-left text-xs">
                   <thead className="bg-[#F7F8F3] text-[#667168] font-mono text-[10px] uppercase border-b border-[#DDE3DD] sticky top-0">
                     <tr>
                       <th className="py-2.5 px-3">Timestamp</th>

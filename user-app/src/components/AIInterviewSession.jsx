@@ -1726,6 +1726,68 @@ const AIInterviewSession = ({
 
       </div>
 
+      {/* Sticky Bottom Mic/Record/Stop Controls Bar on Mobile (< lg) */}
+      <div className="lg:hidden p-2.5 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-t border-[#E4EAE8] dark:border-white/10 flex items-center justify-between gap-2 z-30 flex-shrink-0">
+        <div className="flex items-center gap-2">
+          {sessionState === 'listening' ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider animate-pulse">
+              <span className="w-2 h-2 rounded-full bg-white" />
+              <span>Recording...</span>
+            </div>
+          ) : sessionState === 'interviewer_speaking' ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <span>AI Speaking</span>
+            </div>
+          ) : sessionState === 'processing_answer' ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-medium">
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-spin" />
+              <span>Evaluating...</span>
+            </div>
+          ) : (
+            <span className="text-xs text-[#667784] dark:text-[#8E9B91]">Your turn to answer</span>
+          )}
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-2">
+          {/* Mic Mute Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleMic}
+            className={`p-2 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center ${
+              micMuted
+                ? 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'
+                : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0]'
+            }`}
+            title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {micMuted ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z M3 3l18 18" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+              )}
+            </svg>
+          </button>
+
+          {/* Big Record / Stop Button */}
+          <button
+            type="button"
+            onClick={toggleRecording}
+            disabled={sessionState === 'interviewer_speaking' || sessionState === 'processing_answer' || sessionState === 'concluding'}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all touch-target flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer ${
+              sessionState === 'listening'
+                ? 'bg-rose-600 text-white animate-pulse hover:bg-rose-700'
+                : 'bg-[#176B55] dark:bg-[#FF7028] text-white hover:opacity-90'
+            }`}
+          >
+            <span className={`w-2.5 h-2.5 rounded-full ${sessionState === 'listening' ? 'bg-white' : 'bg-rose-400'}`} />
+            <span>{sessionState === 'listening' ? 'Stop & Submit' : 'Record Answer'}</span>
+          </button>
+        </div>
+      </div>
+
     </div>
   );
 };

@@ -92,19 +92,55 @@ const AppLayout = () => {
   return (
     <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif] relative overflow-x-hidden">
 
-      {/* Mobile Menu Toggle */}
-      <button
-        onClick={toggleSidebar}
-        data-cursor="MENU"
-        className="fixed top-3.5 left-4 z-50 md:hidden bg-[#FFFFFF] text-[#2F6B4F] p-2 rounded-xl shadow-sm hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD]"
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
+      {/* Mobile Top App Bar (< md) */}
+      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-4 flex items-center justify-between md:hidden">
+        <div className="flex items-center gap-2">
+          {/* Mobile Menu Hamburger Toggle (for Home dashboard) */}
+          {activeSection === 'home' && (
+            <button
+              onClick={toggleSidebar}
+              data-cursor="MENU"
+              className="p-2 rounded-xl text-[#2F6B4F] dark:text-[#FF7028] bg-[#F7F8F3] dark:bg-white/5 hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
+              aria-label="Open sidebar menu"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
 
-      {/* Top Floating Navigation Bar - Editorial Pill matching Landing Page */}
-      <header className={`fixed top-4 left-0 ${isCollapsed ? 'md:left-16' : 'md:left-64'} right-0 z-30 flex justify-center px-4 sm:px-6 pointer-events-none transition-all duration-300 ease-in-out`}>
+          {/* Logo & Brand Name */}
+          <div
+            className={`flex items-center space-x-2 cursor-pointer group transition-all ${
+              activeSection !== 'home' ? 'pl-11 md:pl-0' : ''
+            }`}
+            onClick={() => handleNavigation('home')}
+            data-cursor="HOME"
+          >
+            <div className="relative w-6 h-6 flex items-center justify-center">
+              <svg viewBox="0 0 32 32" className="w-5 h-5 transform group-hover:rotate-12 transition-transform duration-500 ease-out" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 group-hover:opacity-100 transition-opacity" />
+                <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
+                <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" />
+                <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" />
+                <circle cx="16" cy="16" r="2" fill="#E7B65A" />
+              </svg>
+            </div>
+            <span className="text-sm font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]">
+              Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Credits Pill + Minimal Theme Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <HeaderCreditPill onNavigateToPricing={handleNavigation} />
+          <ThemeToggle />
+        </div>
+      </header>
+
+      {/* Desktop Top Floating Navigation Bar (>= md) - Exact Original Editorial Pill */}
+      <header className={`hidden md:flex fixed top-4 left-0 ${isCollapsed ? 'md:left-16' : 'md:left-64'} right-0 z-30 justify-center px-4 sm:px-6 pointer-events-none transition-all duration-300 ease-in-out`}>
         <nav className="pointer-events-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-5 py-2 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgba(23,34,27,0.06)]">
           
           {/* Left: Original Abstract Origami Logo and Name */}
@@ -158,6 +194,79 @@ const AppLayout = () => {
         </nav>
       </header>
 
+      {/* Mobile Bottom Navigation Bar (< md) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-t border-[#DDE3DD] dark:border-white/10 px-1 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]"
+        style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom, 0px))' }}
+      >
+        {[
+          {
+            id: 'home',
+            label: 'Home',
+            icon: (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+            ),
+          },
+          {
+            id: 'resume-builder',
+            label: 'Resume',
+            icon: (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            ),
+          },
+          {
+            id: 'resume-screener',
+            label: 'Screener',
+            icon: (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+            ),
+          },
+          {
+            id: 'ai-interview',
+            label: 'Interview',
+            icon: (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+              </svg>
+            ),
+          },
+          {
+            id: 'generate-questions',
+            label: 'Questions',
+            icon: (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            ),
+          },
+        ].map((tab) => {
+          const isActive = activeSection === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => handleNavigation(tab.id)}
+              className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all touch-target text-center ${
+                isActive
+                  ? 'text-[#2F6B4F] dark:text-[#FF7028] font-semibold'
+                  : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-white'
+              }`}
+            >
+              <div className={`p-1 rounded-lg ${isActive ? 'bg-[#D8E8DC]/60 dark:bg-[#171514]' : ''}`}>
+                {tab.icon}
+              </div>
+              <span className="text-[10px] tracking-tight mt-0.5 leading-none">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Insufficient Credits Global Modal */}
       <InsufficientCreditsModal onNavigateToPricing={handleNavigation} />
 
@@ -165,7 +274,7 @@ const AppLayout = () => {
       <AdminCreditInspectorModal />
 
       {/* Loading Animation or Content */}
-      <div className="relative z-10 w-full">
+      <div className="relative z-10 w-full pt-14 md:pt-0 pb-16 md:pb-0">
         {isLoading ? (
           <LottieLoadingAnimation />
         ) : (

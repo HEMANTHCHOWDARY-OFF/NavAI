@@ -26,6 +26,34 @@ const formatCertLinkText = (raw) => {
  */
 const ResumeDocumentPreview = ({ formData }) => {
   const [previewMode, setPreviewMode] = useState('paper');
+  const containerRef = React.useRef(null);
+  const paperRef = React.useRef(null);
+  const [scale, setScale] = React.useState(1);
+  const [paperHeight, setPaperHeight] = React.useState(1020);
+
+  React.useEffect(() => {
+    const handleResize = () => {
+      if (containerRef.current) {
+        const cw = containerRef.current.clientWidth;
+        if (cw < 820 && cw > 0) {
+          const s = Math.max(0.32, Math.min(1, (cw - 16) / 780));
+          setScale(s);
+        } else {
+          setScale(1);
+        }
+      }
+      if (paperRef.current) {
+        setPaperHeight(paperRef.current.offsetHeight || 1020);
+      }
+    };
+    handleResize();
+    const timer = setTimeout(handleResize, 150);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [formData, previewMode]);
 
   const {
     personalInfo        = {},
@@ -201,14 +229,39 @@ const ResumeDocumentPreview = ({ formData }) => {
 
       {/* Content */}
       {previewMode === 'pdf' ? (
-        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] shadow-inner bg-[#F7F8F3] p-2">
-          <PDFViewer width="100%" height={700} className="w-full rounded-xl">
+        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] shadow-inner bg-[#F7F8F3] p-1 sm:p-2">
+          <div className="sm:hidden p-2 text-xs text-[#667168] bg-white rounded-lg mb-2 text-center border border-[#DDE3DD]">
+            Document View is recommended on mobile. You can also download the full PDF below.
+          </div>
+          <PDFViewer width="100%" height={scale < 1 ? 480 : 700} className="w-full rounded-xl">
             <ResumePDF data={formData} />
           </PDFViewer>
         </div>
       ) : (
-        <div className="bg-[#F0F1EC] p-4 sm:p-8 rounded-2xl border border-[#DDE3DD] flex justify-center overflow-x-auto">
-          <div className="resume-paper" id="resume-preview-document" style={paperStyle}>
+        <div ref={containerRef} className="bg-[#F0F1EC] p-2 sm:p-6 md:p-8 rounded-2xl border border-[#DDE3DD] flex justify-center overflow-x-hidden">
+          <div
+            style={
+              scale < 1
+                ? {
+                    width: `${Math.round(780 * scale)}px`,
+                    height: `${Math.round(paperHeight * scale)}px`,
+                    overflow: 'hidden',
+                    position: 'relative',
+                  }
+                : { width: '100%', maxWidth: '780px', display: 'flex', justifyContent: 'center' }
+            }
+          >
+            <div
+              ref={paperRef}
+              className="resume-paper"
+              id="resume-preview-document"
+              style={{
+                ...paperStyle,
+                width: '780px',
+                transform: scale < 1 ? `scale(${scale})` : undefined,
+                transformOrigin: 'top left',
+              }}
+            >
 
             {!hasAnyData ? (
               <div style={{ padding: '60px 0', textAlign: 'center', color: '#9ca3af' }}>
@@ -516,6 +569,7 @@ const ResumeDocumentPreview = ({ formData }) => {
               </>
             )}
 
+          </div>
           </div>
         </div>
       )}

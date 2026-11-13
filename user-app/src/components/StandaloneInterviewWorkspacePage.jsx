@@ -308,7 +308,7 @@ const StandaloneInterviewWorkspacePage = () => {
   // Step 2: Modern Real-Time AI Interview Interface (Full-Screen Viewport with 60/40 Split)
   if (currentStep === 2 && activeInterview) {
     return (
-      <div className="fixed inset-0 z-30 w-screen h-screen flex flex-col overflow-hidden bg-[#F7F9FC] dark:bg-[#050505]">
+      <div className="fixed inset-0 z-30 w-full h-full min-h-screen flex flex-col overflow-hidden bg-[#F7F9FC] dark:bg-[#050505]">
         <AIInterviewSession
           interviewData={activeInterview}
           onEndInterview={() => handleCloseAndReturnToDashboard(false)}

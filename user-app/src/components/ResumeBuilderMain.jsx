@@ -150,6 +150,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
   const [prevSummary, setPrevSummary] = useState(null);
   const [enhanceError, setEnhanceError] = useState(null);
   const [enhanceModelUsed, setEnhanceModelUsed] = useState(null);
+  const [mobileTab, setMobileTab] = useState('editor'); // 'editor' | 'preview' on small screens
 
   // Bullet point enhancement state
   const [enhancingBulletKey, setEnhancingBulletKey] = useState(null);
@@ -867,8 +868,8 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
 
   return (
-    <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
-      <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-8">
+    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto space-y-6 sm:space-y-8">
         {/* Header */}
         <div className="border-b border-[#DDE3DD] dark:border-white/10 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
@@ -913,12 +914,46 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           )}
         </div>
 
+        {/* Mobile Tab Switcher (< md) */}
+        <div className="flex md:hidden items-center p-1 bg-[#D8E8DC]/40 dark:bg-white/5 rounded-2xl border border-[#DDE3DD] dark:border-white/10">
+          <button
+            type="button"
+            onClick={() => setMobileTab('editor')}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center gap-1.5 ${
+              mobileTab === 'editor'
+                ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm'
+                : 'text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B]'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span>Edit Sections</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('preview')}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center gap-1.5 ${
+              mobileTab === 'preview'
+                ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm'
+                : 'text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B]'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span>Live Preview & Export</span>
+          </button>
+        </div>
 
         {/* AI Ethical & Advisory Disclaimer */}
         <AIDisclaimer className="mb-2" />
 
         {/* Resume Builder Form Card */}
-        <div className="bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-8 mb-8 border border-[#DDE3DD]">
+        <div className={`bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-4 sm:p-6 md:p-8 mb-8 border border-[#DDE3DD] ${
+          mobileTab === 'editor' ? 'block' : 'hidden md:block'
+        }`}>
           {/* Resume Title */}
           <div className="mb-6">
             <h2 className="text-2xl font-semibold text-gray-900 mb-4">Resume Title</h2>
@@ -1679,17 +1714,19 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               + Add Reference
             </button>
           </details>
+        </div>
 
-          {/* Real-Time Resume Preview (Above Download Options) */}
+        {/* Real-Time Resume Preview & Download Options */}
+        <div className={`space-y-6 ${mobileTab === 'preview' ? 'block' : 'hidden md:block'}`}>
           <ResumeDocumentPreview formData={formData} />
 
           {/* Generate Resume Button */}
-          <>
+          <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
             <button
               onClick={handlePdfDownload}
               disabled={pdfLoading || isGeneratingDOCX}
               data-cursor="EXPORT"
-              className="w-full bg-[#2F6B4F] hover:bg-[#25563e] text-white p-4 rounded-2xl transition-all font-semibold text-sm text-center block disabled:opacity-50 shadow-sm hover:shadow-md cursor-pointer"
+              className="w-full bg-[#2F6B4F] hover:bg-[#25563e] text-white p-4 rounded-2xl transition-all font-semibold text-sm text-center block disabled:opacity-50 shadow-sm hover:shadow-md cursor-pointer touch-target flex items-center justify-center"
             >
               {pdfLoading ? 'Compiling PDF Document...' : 'Download Resume (PDF)'}
             </button>
@@ -1697,16 +1734,16 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               onClick={handleGenerateDOCX}
               disabled={isGeneratingDOCX}
               data-cursor="EXPORT"
-              className="w-full bg-[#D8E8DC] hover:bg-[#cce0d1] text-[#2F6B4F] border border-[#2F6B4F]/20 p-4 rounded-2xl transition-all font-semibold text-sm text-center block mt-3 disabled:opacity-50 shadow-sm cursor-pointer"
+              className="w-full bg-[#D8E8DC] hover:bg-[#cce0d1] text-[#2F6B4F] border border-[#2F6B4F]/20 p-4 rounded-2xl transition-all font-semibold text-sm text-center block mt-3 disabled:opacity-50 shadow-sm cursor-pointer touch-target flex items-center justify-center"
             >
               {isGeneratingDOCX ? 'Compiling DOCX Document...' : 'Download Resume (DOCX)'}
             </button>
             {!isValid && (
-              <p className="text-[#667168] text-xs mt-3 text-center font-medium font-mono">
+              <p className="text-[#667168] dark:text-[#8E9B91] text-xs mt-3 text-center font-medium font-mono">
                 Note: Some fields remain empty. Filling complete details maximizes ATS heuristic matching.
               </p>
             )}
-          </>
+          </div>
         </div>
       </div>
     </main>

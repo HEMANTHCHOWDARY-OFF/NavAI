@@ -176,7 +176,7 @@ const ResumeScreeningReport = ({
   };
 
   return (
-    <div className="bg-[#FFFFFF] rounded-3xl p-6 sm:p-8 md:p-10 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] transition-all font-['Inter',sans-serif]">
+    <div className="bg-[#FFFFFF] rounded-3xl p-3 sm:p-6 md:p-10 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] transition-all font-['Inter',sans-serif]">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#DDE3DD]">
         <div>
