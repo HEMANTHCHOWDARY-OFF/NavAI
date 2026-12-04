@@ -1,11 +1,13 @@
 import React from 'react';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
 
-const ResumeScreenerSidebar = ({ isOpen, toggleSidebar }) => {
+const ResumeScreenerSidebar = ({ isOpen, toggleSidebar, onNewScreening }) => {
   const { isCollapsed, toggleCollapse } = useSidebar();
 
   const handleNewScreening = () => {
-    window.location.reload();
+    if (onNewScreening) {
+      onNewScreening();
+    }
   };
 
   return (

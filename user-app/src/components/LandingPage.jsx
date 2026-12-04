@@ -42,15 +42,16 @@ export const LandingPage = () => {
 
     lenisRef.current = lenis;
 
+    let animId = null;
     function raf(time) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      animId = requestAnimationFrame(raf);
     }
 
-    const animId = requestAnimationFrame(raf);
+    animId = requestAnimationFrame(raf);
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId !== null) cancelAnimationFrame(animId);
       lenis.destroy();
       lenisRef.current = null;
     };

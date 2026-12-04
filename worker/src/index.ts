@@ -1,8 +1,29 @@
 import { Env } from './config';
+import { AdminPermission } from '../../shared/types';
 import { getCorsHeaders, handleOptionsPreflight } from './middleware/cors';
 import { authenticateRequest } from './middleware/authentication';
 import { authorizeAdmin } from './middleware/authorization';
 import { checkRateLimit } from './middleware/rateLimit';
+
+function resolveRequiredPermission(path: string, method: string): AdminPermission | undefined {
+  if (path === '/api/admin/dashboard') return 'dashboard.read';
+  if (path === '/api/admin/users' || path.match(/^\/api\/admin\/users\/[^/]+$/)) return 'users.read';
+  if (path.match(/^\/api\/admin\/users\/[^/]+\/(suspend|reactivate)$/)) return 'users.suspend';
+  if (path === '/api/admin/resumes') return 'resumes.read';
+  if (path.match(/^\/api\/admin\/resumes\/[^/]+\/signed-url$/)) return 'resumes.download';
+  if (path.startsWith('/api/admin/screenings')) return 'screenings.read';
+  if (path.startsWith('/api/admin/interviews')) return 'interviews.read';
+  if (path === '/api/admin/question-generations') return 'questions.read';
+  if (path === '/api/admin/ai-monitoring') return 'ai.read';
+  if (path === '/api/admin/payments') return 'billing.read';
+  if (path === '/api/admin/analytics') return 'analytics.read';
+  if (path === '/api/admin/support') return 'support.read';
+  if (path === '/api/admin/audit-logs') return 'audit.read';
+  if (path.startsWith('/api/admin/roles')) return 'roles.manage';
+  if (path.startsWith('/api/admin/settings')) return method === 'GET' ? 'settings.read' : 'settings.update';
+  if (path === '/api/admin/auth-analytics') return 'audit.read';
+  return undefined;
+}
 
 // Admin route handlers
 import { handleGetDashboard } from './routes/admin/dashboard';
@@ -19,7 +40,7 @@ import { handleGetQuestions } from './routes/admin/questions';
 import { handleGetAIMonitoring } from './routes/admin/aiMonitoring';
 import { handleGetPayments } from './routes/admin/payments';
 import { handleGetAnalytics } from './routes/admin/analytics';
-import { handleGetSupport } from './routes/admin/support';
+import { handleGetSupport, handleUpdateSupportTicket } from './routes/admin/support';
 import { handleGetAuditLogs } from './routes/admin/auditLogs';
 import { handleGetRoles, handleAssignRole, handleRevokeRole } from './routes/admin/roles';
 import { handleGetSettings, handleUpdateSetting } from './routes/admin/settings';
@@ -79,8 +100,9 @@ export default {
         return withCors(authResult.errorResponse!);
       }
 
-      // 3.3 Authorization verification
-      const authzResult = await authorizeAdmin(authResult.user, env);
+      // 3.3 Authorization verification with route-level RBAC permission
+      const requiredPermission = resolveRequiredPermission(path, request.method);
+      const authzResult = await authorizeAdmin(authResult.user, env, requiredPermission);
       if (authzResult.errorResponse || !authzResult.context) {
         return withCors(authzResult.errorResponse!);
       }
@@ -166,6 +188,11 @@ export default {
         // --- Support & Feedback ---
         if (path === '/api/admin/support' && request.method === 'GET') {
           return withCors(await handleGetSupport(request, env, adminCtx));
+        }
+
+        const supportUpdateMatch = path.match(/^\/api\/admin\/support\/([a-zA-Z0-9_-]+)$/);
+        if (supportUpdateMatch && request.method === 'PATCH') {
+          return withCors(await handleUpdateSupportTicket(request, env, adminCtx, supportUpdateMatch[1]));
         }
 
         // --- Audit Logs ---

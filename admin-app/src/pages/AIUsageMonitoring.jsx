@@ -27,28 +27,28 @@ export const AIUsageMonitoring = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-[#DDE3DD] dark:border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
             AI Provider Usage & Telemetry Monitoring
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
             Observability across model endpoints: OpenRouter (Qwen/Gemma), Gemini Flash, and Groq Voice.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+        <div className="flex items-center gap-1 p-1 bg-[#F2F0ED] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
           {ALLOWED_TIME_RANGES.map((range) => (
             <button
               key={range}
               onClick={() => setTimeRange(range)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
                 timeRange === range
-                  ? 'bg-blue-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm font-semibold'
+                  : 'text-[#66615C] dark:text-[#B2ADA7] hover:text-[#171615] dark:hover:text-[#F5F3F0]'
               }`}
             >
-              {range === 'today' ? 'Today' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : 'All'}
+              {range === 'today' ? 'Today' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : range === '90d' ? '90 Days' : 'All'}
             </button>
           ))}
         </div>
@@ -91,22 +91,22 @@ export const AIUsageMonitoring = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Provider Breakdown */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-blue-500" />
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-4 flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
             <span>Active AI Provider Distribution</span>
           </h3>
 
           <div className="space-y-3 text-xs">
             {Object.entries(metrics?.providerDistribution || { openrouter: 0, gemini: 0, groq: 0 }).map(([provider, count]) => (
               <div key={provider}>
-                <div className="flex justify-between font-medium mb-1 capitalize text-slate-700 dark:text-slate-300">
+                <div className="flex justify-between font-medium mb-1 capitalize text-[#171615] dark:text-[#F5F3F0]">
                   <span>{provider}</span>
                   <span className="font-mono">{count} calls</span>
                 </div>
-                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
                   <div
-                    className="h-full bg-blue-500 rounded-full"
+                    className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full"
                     style={{
                       width: `${Math.min(100, Math.max(5, (count / Math.max(1, metrics?.totalRequests || 1)) * 100))}%`,
                     }}
@@ -118,17 +118,17 @@ export const AIUsageMonitoring = () => {
         </div>
 
         {/* Diagnostic Instrumentation Guide */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-2 flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-500" />
               <span>Model Routing & Cost Compliance</span>
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+            <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mb-4 leading-relaxed">
               NavAI utilizes zero-cost open-weight models via OpenRouter (e.g. Qwen 2.5 27B, Gemma 31B) alongside Gemini Flash and Groq Voice engines.
             </p>
 
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+            <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs space-y-1.5 text-[#66615C] dark:text-[#B2ADA7]">
               <p>• <strong>Cost Policy:</strong> Zero synthetic currency calculations. Costs reflect strictly logged telemetry.</p>
               <p>• <strong>Privacy Policy:</strong> Full candidate prompt inputs and completed interview audio are never logged in plain text.</p>
               <p>• <strong>Failover:</strong> Automatic fallback to OpenRouter free models if quota limits are reached.</p>

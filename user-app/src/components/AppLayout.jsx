@@ -42,19 +42,14 @@ const AppLayout = () => {
     } catch {}
 
     if (section === activeSection) return;
-
+    setActiveSection(section);
     setIsLoading(false);
-
-    const loadingTimeout = setTimeout(() => {
-      setIsLoading(true);
-    }, 2000);
-
-    setTimeout(() => {
-      clearTimeout(loadingTimeout);
-      setActiveSection(section);
-      setIsLoading(false);
-    }, 500);
   };
+
+  // Scroll to top of page whenever the active section changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeSection]);
 
   // Synchronize when standalone interview workspace tab sends messages or closes
   useEffect(() => {
@@ -95,8 +90,8 @@ const AppLayout = () => {
       {/* Mobile Top App Bar (< md) */}
       <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-4 flex items-center justify-between md:hidden">
         <div className="flex items-center gap-2">
-          {/* Mobile Menu Hamburger Toggle (for Home dashboard) */}
-          {activeSection === 'home' && (
+          {/* Mobile Menu Hamburger Toggle (Home, Profile, Pricing, Help) */}
+          {!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) && (
             <button
               onClick={toggleSidebar}
               data-cursor="MENU"
@@ -112,7 +107,9 @@ const AppLayout = () => {
           {/* Logo & Brand Name */}
           <div
             className={`flex items-center space-x-2 cursor-pointer group transition-all ${
-              activeSection !== 'home' ? 'pl-11 md:pl-0' : ''
+              ['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection)
+                ? 'pl-12 md:pl-0'
+                : ''
             }`}
             onClick={() => handleNavigation('home')}
             data-cursor="HOME"
@@ -134,6 +131,11 @@ const AppLayout = () => {
 
         {/* Right: Credits Pill + Minimal Theme Toggle */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {user?.isDemo && (
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/50 font-semibold">
+              Demo
+            </span>
+          )}
           <HeaderCreditPill onNavigateToPricing={handleNavigation} />
           <ThemeToggle />
         </div>
@@ -188,6 +190,11 @@ const AppLayout = () => {
 
           {/* Right: Credits Pill + Minimal Theme Toggle */}
           <div className="flex items-center gap-2 pl-2 border-l border-[#DDE3DD]">
+            {user?.isDemo && (
+              <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-semibold shadow-xs">
+                Demo Mode
+              </span>
+            )}
             <HeaderCreditPill onNavigateToPricing={handleNavigation} />
             <ThemeToggle />
           </div>
@@ -270,11 +277,19 @@ const AppLayout = () => {
       {/* Insufficient Credits Global Modal */}
       <InsufficientCreditsModal onNavigateToPricing={handleNavigation} />
 
-      {/* Admin / Developer Credit State Inspector (Ctrl+Shift+C) */}
-      <AdminCreditInspectorModal />
+      {/* Admin / Developer Credit State Inspector (Dev Only: Ctrl+Shift+C) */}
+      {import.meta.env.DEV && <AdminCreditInspectorModal />}
 
       {/* Loading Animation or Content */}
-      <div className="relative z-10 w-full pt-14 md:pt-0 pb-16 md:pb-0">
+      <div className="relative w-full min-w-0 flex-1 pt-14 md:pt-0 pb-24 md:pb-0">
+        {!isLoading && !['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) && (
+          <SidebarNavigation
+            isOpen={sidebarOpen}
+            toggleSidebar={toggleSidebar}
+            activeSection={activeSection}
+            setActiveSection={handleNavigation}
+          />
+        )}
         {isLoading ? (
           <LottieLoadingAnimation />
         ) : (
@@ -288,19 +303,11 @@ const AppLayout = () => {
             ) : activeSection === 'generate-questions' ? (
               <AIQuestionGenerator />
             ) : (
-              <>
-                <SidebarNavigation
-                  isOpen={sidebarOpen}
-                  toggleSidebar={toggleSidebar}
-                  activeSection={activeSection}
-                  setActiveSection={handleNavigation}
-                />
-                <MainContent
-                  onNavigateToAIInterview={() => handleNavigation('ai-interview')}
-                  activeSection={activeSection}
-                  onNavigateSection={handleNavigation}
-                />
-              </>
+              <MainContent
+                onNavigateToAIInterview={() => handleNavigation('ai-interview')}
+                activeSection={activeSection}
+                onNavigateSection={handleNavigation}
+              />
             )}
           </ErrorBoundary>
         )}

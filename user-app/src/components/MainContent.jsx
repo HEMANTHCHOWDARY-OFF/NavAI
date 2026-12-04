@@ -15,6 +15,7 @@ import {
   REFERRAL_SOURCES,
 } from '../services/profileService.js';
 import { careerMetricsService } from '../services/careerMetricsService.js';
+import { submitSupportTicket, fetchUserSupportTickets } from '../services/supportService.js';
 
 const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection }) => {
   const { user, updateCareerProfile, updateProfile } = useAuth();
@@ -53,6 +54,56 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
   // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState(null);
+
+  // Support & Feedback State
+  const [supportTab, setSupportTab] = useState('new'); // 'new' | 'history'
+  const [supportType, setSupportType] = useState('ticket'); // 'ticket' | 'feedback'
+  const [supportCategory, setSupportCategory] = useState('Technical Issue');
+  const [supportPriority, setSupportPriority] = useState('medium');
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportDescription, setSupportDescription] = useState('');
+  const [supportSubmitting, setSupportSubmitting] = useState(false);
+  const [supportError, setSupportError] = useState('');
+  const [supportSuccess, setSupportSuccess] = useState('');
+  const [userTickets, setUserTickets] = useState([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
+
+  useEffect(() => {
+    if (activeSection === 'support') {
+      setLoadingTickets(true);
+      fetchUserSupportTickets(user)
+        .then((list) => setUserTickets(list))
+        .finally(() => setLoadingTickets(false));
+    }
+  }, [activeSection, user]);
+
+  const handleSupportSubmit = async (e) => {
+    e.preventDefault();
+    setSupportError('');
+    setSupportSuccess('');
+    setSupportSubmitting(true);
+    try {
+      const created = await submitSupportTicket({
+        user,
+        type: supportType,
+        category: supportCategory,
+        subject: supportSubject,
+        description: supportDescription,
+        priority: supportType === 'feedback' ? 'low' : supportPriority,
+      });
+      setUserTickets((prev) => [created, ...prev]);
+      setSupportSubject('');
+      setSupportDescription('');
+      setSupportSuccess(
+        `${supportType === 'feedback' ? 'Feedback' : 'Ticket'} ${created.id} submitted! Our team will review it in the Support Desk.`
+      );
+      showToast(`✓ ${supportType === 'feedback' ? 'Feedback' : 'Support ticket'} ${created.id} submitted.`);
+    } catch (err) {
+      setSupportError(err.message || 'Failed to submit. Please try again.');
+    } finally {
+      setSupportSubmitting(false);
+    }
+  };
 
   // Time-aware greeting calculation
   const currentHour = new Date().getHours();
@@ -274,7 +325,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
       name: 'Spirit Pass',
       tag: '02 // SPRINT PREP',
       badge: 'INTERVIEW SPRINT',
-      price: '₹79',
+      price: SUBSCRIPTION_PLANS.SPIRIT.priceDisplay,
       period: 'for 12 days',
       credits: `${PAID_BASE_CREDITS} credits`,
       resetCycle: 'Restores every 24 hours',
@@ -394,20 +445,20 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   // SUB-SECTION 2: Pricing & Billing
   if (activeSection === 'pricing' || activeSection === 'billing') {
     return (
-      <main className={`flex-1 pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
+      <main className={`flex-1 min-w-0 overflow-x-hidden pt-3 md:pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
         {/* Floating Toast Notification */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+          <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         )}
-        <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-10">
+        <div className="px-4 py-3 md:p-10 max-w-6xl mx-auto space-y-6 md:space-y-10">
           
           {/* Header */}
           <div className="border-b border-[#DDE3DD] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-[#17221B]">Plans & Billing</h1>
-              <p className="mt-1 text-sm text-[#667168]">
+              <p className="mt-1 text-xs md:text-sm text-[#667168] leading-relaxed">
                 Server-enforced credit usage and subscription entitlement management.
               </p>
             </div>
@@ -510,7 +561,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   <span className="text-[10px] font-mono tracking-widest text-[#667168] uppercase font-semibold block mb-1.5">
                     {plan.tag}
                   </span>
-                  <h3 className="text-xl font-bold text-[#17221B] mb-1">{plan.name}</h3>
+                  <h3 className="text-base md:text-xl font-bold text-[#17221B] mb-1">{plan.name}</h3>
                   <p className="text-[11px] text-[#667168] leading-relaxed mb-4 min-h-[32px]">
                     {plan.description}
                   </p>
@@ -569,13 +620,13 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           </div>
 
           {/* Billing & Invoice History Table (Real Ledger) */}
-          <div className="bg-[#FFFFFF] rounded-3xl p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
-            <div className="flex items-center justify-between pb-6 mb-6 border-b border-[#DDE3DD]">
+          <div className="bg-[#FFFFFF] rounded-2xl md:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 md:pb-6 md:mb-6 border-b border-[#DDE3DD]">
               <div>
-                <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
+                <span className="text-[11px] md:text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
                   SERVER TRANSACTION LEDGER
                 </span>
-                <h3 className="text-xl font-bold text-[#17221B]">Audit Trail & Usage History</h3>
+                <h3 className="text-base md:text-xl font-bold text-[#17221B]">Audit Trail & Usage History</h3>
               </div>
               <button
                 onClick={() => fetchLedger(25)}
@@ -786,31 +837,26 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     const hasOnboardingDone = !!(user?.onboarding_completed ?? user?.onboardingCompleted);
 
     return (
-      <main className={`flex-1 pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
+      <main className={`flex-1 min-w-0 overflow-x-hidden pt-3 md:pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
         {/* Floating Toast Notification */}
         {toastMessage && (
-          <div className="fixed bottom-6 right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+          <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         )}
 
-        <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+        <div className="px-4 py-3 md:p-10 max-w-5xl mx-auto space-y-5 md:space-y-8">
           
           {/* Incomplete Onboarding Banner for Existing/Skipped Users */}
           {!hasOnboardingDone && (
-            <div className="bg-[#D8E8DC]/60 border border-[#2F6B4F]/30 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-              <div className="flex items-start space-x-3.5">
-                <div className="w-9 h-9 rounded-2xl bg-[#2F6B4F] text-white flex items-center justify-center flex-shrink-0 text-base shadow-xs mt-0.5">
-                  ✨
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-[#17221B]">
-                    Complete your NavAI Career Setup
-                  </h4>
-                  <p className="text-xs text-[#667168] mt-0.5 max-w-xl">
-                    Configure your career stage, target role, and goals so NavAI can personalize your AI interviews, resume benchmarks, and question banks.
-                  </p>
-                </div>
+            <div className="bg-[#D8E8DC]/60 dark:bg-[#171514] border border-[#2F6B4F]/30 dark:border-[#FF7028]/30 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div>
+                <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                  Complete your NavAI Career Setup
+                </h4>
+                <p className="text-xs text-[#667168] dark:text-[#9A958E] mt-0.5 max-w-xl">
+                  Configure your career stage, target role, and goals so NavAI can personalize your AI interviews, resume benchmarks, and question banks.
+                </p>
               </div>
               <div className="flex items-center space-x-2.5 flex-shrink-0">
                 <button
@@ -832,10 +878,10 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           )}
 
           {/* Main Profile Card (Personal Information + Career Metrics) */}
-          <div className="bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] border border-[#DDE3DD] p-8 sm:p-10">
-            <div className="border-b border-[#DDE3DD] pb-5 mb-6 flex items-center justify-between">
+          <div className="bg-[#FFFFFF] rounded-2xl md:rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] border border-[#DDE3DD] p-4 sm:p-10">
+            <div className="border-b border-[#DDE3DD] pb-4 mb-5 md:pb-5 md:mb-6 flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[#17221B] tracking-tight">Your Profile</h2>
+                <h2 className="text-lg md:text-xl font-bold text-[#17221B] tracking-tight">Your Profile</h2>
                 <p className="text-xs text-[#667168] mt-0.5">Account identity, credentials, and telemetry</p>
               </div>
               <span className="text-xs font-medium px-3.5 py-1 rounded-full bg-[#F7F8F3] border border-[#DDE3DD] text-[#667168] font-mono">
@@ -861,59 +907,6 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   )}
                 </div>
                 <p className="text-sm text-[#667168] mt-0.5">{user?.email || 'No email set'}</p>
-                <p className="text-[11px] text-[#8C968E] mt-1 font-mono">
-                  User ID: <span className="text-[#667168]">{user?.id?.slice(0, 16)}...</span>
-                </p>
-              </div>
-            </div>
-
-            {/* Personal Information Sub-Section */}
-            <div className="mt-8 pt-6 border-t border-[#DDE3DD]">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-mono uppercase tracking-wider text-[#667168] font-bold">
-                  Personal Information
-                </span>
-                <button
-                  type="button"
-                  onClick={openPersonalEditModal}
-                  className="text-xs font-semibold text-[#2F6B4F] hover:text-[#25563e] flex items-center space-x-1"
-                >
-                  <span>Edit Details</span>
-                  <span>&rarr;</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-3.5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                  <span className="text-[10px] font-mono text-[#667168] uppercase block">Location</span>
-                  <span className="text-xs font-semibold text-[#17221B] mt-0.5 block truncate">
-                    {user?.location || 'Not specified'}
-                  </span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                  <span className="text-[10px] font-mono text-[#667168] uppercase block">LinkedIn</span>
-                  <span className="text-xs font-semibold text-[#17221B] mt-0.5 block truncate">
-                    {user?.linkedin ? (
-                      <a href={user.linkedin.startsWith('http') ? user.linkedin : `https://${user.linkedin}`} target="_blank" rel="noreferrer" className="text-[#2F6B4F] hover:underline">
-                        {user.linkedin.replace(/^https?:\/\//, '')}
-                      </a>
-                    ) : (
-                      'Not connected'
-                    )}
-                  </span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                  <span className="text-[10px] font-mono text-[#667168] uppercase block">GitHub</span>
-                  <span className="text-xs font-semibold text-[#17221B] mt-0.5 block truncate">
-                    {user?.github ? (
-                      <a href={user.github.startsWith('http') ? user.github : `https://${user.github}`} target="_blank" rel="noreferrer" className="text-[#2F6B4F] hover:underline">
-                        {user.github.replace(/^https?:\/\//, '')}
-                      </a>
-                    ) : (
-                      'Not connected'
-                    )}
-                  </span>
-                </div>
               </div>
             </div>
 
@@ -1002,164 +995,6 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   </span>
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* ============================================================== */}
-          {/* NEW: CAREER INFORMATION SECTION (Section 8, 9, 10, 18 of spec) */}
-          {/* ============================================================== */}
-          <div className="bg-[#FFFFFF] rounded-3xl p-8 sm:p-10 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)] space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DDE3DD] pb-5">
-              <div>
-                <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
-                  CAREER INFORMATION
-                </span>
-                <h3 className="text-xl font-bold text-[#17221B]">Career Stage & Goals</h3>
-                <p className="text-xs text-[#667168] mt-0.5">
-                  Calibrated profile settings used for AI interview difficulty and ATS benchmarks
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={openCareerEditModal}
-                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-2xl border border-[#2F6B4F]/30 bg-[#D8E8DC]/50 hover:bg-[#2F6B4F] text-[#2F6B4F] hover:text-white text-xs font-semibold transition-all shadow-xs"
-              >
-                <span>✏️ Edit Career Information</span>
-              </button>
-            </div>
-
-            {/* 3 Main Career Parameters */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              {/* Career Stage */}
-              <div className="p-5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col justify-between">
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#667168] font-bold block mb-1">
-                    Career Stage
-                  </span>
-                  <div className="text-base font-bold text-[#17221B] mt-1">
-                    {careerStageVal || <span className="text-[#8C968E] italic font-normal">Not configured</span>}
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-[#DDE3DD]/60 flex items-center justify-between text-[11px] text-[#667168]">
-                  <span>Status</span>
-                  <span className="font-mono text-[#2F6B4F] font-semibold">Active</span>
-                </div>
-              </div>
-
-              {/* Experience */}
-              <div className="p-5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col justify-between">
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#667168] font-bold block mb-1">
-                    Experience
-                  </span>
-                  <div className="text-base font-bold text-[#17221B] mt-1">
-                    {experienceVal || <span className="text-[#8C968E] italic font-normal">Not configured</span>}
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-[#DDE3DD]/60 flex items-center justify-between text-[11px] text-[#667168]">
-                  <span>Seniority Tier</span>
-                  <span className="font-mono text-[#2F6B4F] font-semibold">
-                    {experienceVal === 'No experience' || experienceVal === 'Less than 1 year' ? 'Entry' : (experienceVal === '1–2 years' || experienceVal === '3–5 years' ? 'Mid' : 'Senior')}
-                  </span>
-                </div>
-              </div>
-
-              {/* Target Role */}
-              <div className="p-5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col justify-between">
-                <div>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#667168] font-bold block mb-1">
-                    Target Role
-                  </span>
-                  <div className="text-base font-bold text-[#17221B] mt-1 truncate">
-                    {targetRoleVal || <span className="text-[#8C968E] italic font-normal">Not configured</span>}
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-[#DDE3DD]/60 flex items-center justify-between text-[11px] text-[#667168]">
-                  <span>Optimization Vector</span>
-                  <span className="font-mono text-[#2F6B4F] font-semibold truncate max-w-[120px]">
-                    {targetRoleVal ? 'Targeted' : 'General'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Career Goals Chips Subsection */}
-            <div className="p-5 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#667168] font-bold block">
-                  Career Goals
-                </span>
-                {goalsList.length > 0 && (
-                  <span className="text-[10px] font-mono text-[#2F6B4F] font-semibold bg-[#D8E8DC] px-2 py-0.5 rounded-full border border-[#2F6B4F]/20">
-                    {goalsList.length} SELECTED
-                  </span>
-                )}
-              </div>
-
-              {goalsList.length > 0 ? (
-                <div className="flex flex-wrap gap-2.5">
-                  {goalsList.map((goal) => (
-                    <span
-                      key={goal}
-                      className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#D8E8DC] text-[#2F6B4F] border border-[#2F6B4F]/20 shadow-xs"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] mr-2" />
-                      {goal}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-2 text-xs text-[#667168] italic">
-                  No active career goals configured yet. Click &quot;Edit Career Information&quot; above to select your target areas.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Career Vector Preferences (Preserved) */}
-          <div className="bg-[#FFFFFF] rounded-3xl p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)] space-y-6">
-            <div className="border-b border-[#DDE3DD] pb-4">
-              <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
-                TARGET PROFILE VECTOR
-              </span>
-              <h3 className="text-xl font-bold text-[#17221B]">Role Alignment & Seniority Goals</h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-xs font-mono uppercase text-[#667168] mb-2 font-semibold">Primary Domain Focus</label>
-                <input
-                  type="text"
-                  defaultValue="Full Stack Cloud & Distributed Systems"
-                  className="w-full p-3.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-2xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono uppercase text-[#667168] mb-2 font-semibold">Target Seniority Level</label>
-                <select className="w-full p-3.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-2xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]">
-                  <option>Senior (L5 / 5-8 yrs)</option>
-                  <option>Staff / Principal (L6+ / 8-12 yrs)</option>
-                  <option>Director / VP Architecture</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-between items-center">
-              <button
-                onClick={() => showToast('✓ Career vector preferences saved successfully.')}
-                className="px-6 py-3 rounded-2xl bg-[#2F6B4F] text-white text-xs font-semibold hover:bg-[#25563e] transition-colors"
-              >
-                Save Vector Preferences
-              </button>
-
-              <button
-                onClick={() => showToast('Local ephemeral storage purged.')}
-                className="text-xs text-rose-600 hover:underline font-mono"
-              >
-                Purge Ephemeral Local Cache
-              </button>
             </div>
           </div>
 
@@ -1516,33 +1351,44 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     ];
 
     return (
-      <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-16`}>
-        <div className="p-6 md:p-10 max-w-3xl mx-auto space-y-6">
+      <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 md:pb-16`}>
+        <div className="px-4 py-3 md:p-10 max-w-3xl mx-auto space-y-5 md:space-y-6">
 
-          <div className="border-b border-[#DDE3DD] pb-5">
+          <div>
+            <button
+              type="button"
+              onClick={() => handleAction('home')}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#667168] hover:text-[#17221B] transition-colors"
+            >
+              <span>←</span>
+              <span>Back to Home</span>
+            </button>
+          </div>
+
+          <div className="border-b border-[#DDE3DD] pb-4 md:pb-5">
             <h1 className="text-2xl font-bold tracking-tight text-[#17221B]">Help & FAQ</h1>
-            <p className="mt-1 text-sm text-[#667168]">
+            <p className="mt-1 text-xs md:text-sm text-[#667168] leading-relaxed">
               Common questions about resume screening, the voice interview, and plans.
             </p>
           </div>
 
-          <div className="divide-y divide-[#DDE3DD] border border-[#DDE3DD] rounded-xl overflow-hidden bg-[#FFFFFF]">
+          <div className="divide-y divide-[#DDE3DD] border border-[#DDE3DD] rounded-2xl md:rounded-xl overflow-hidden bg-[#FFFFFF]">
             {faqs.map((faq, idx) => {
               const isExpanded = expandedFaq === idx;
               return (
                 <div key={idx}>
                   <button
                     onClick={() => setExpandedFaq(isExpanded ? null : idx)}
-                    className="w-full flex items-center justify-between p-5 text-left hover:bg-[#F7F8F3] transition-colors"
+                    className="w-full flex items-center justify-between p-4 md:p-5 text-left hover:bg-[#F7F8F3] transition-colors"
                   >
-                    <span className="text-sm font-medium text-[#17221B] pr-4">{faq.q}</span>
+                    <span className="text-xs md:text-sm font-semibold md:font-medium text-[#17221B] pr-4">{faq.q}</span>
                     <span className="w-5 h-5 rounded-full bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-center text-xs font-semibold text-[#667168] flex-shrink-0">
                       {isExpanded ? '−' : '+'}
                     </span>
                   </button>
                   {isExpanded && (
-                    <div className="px-5 pb-5">
-                      <p className="text-sm text-[#667168] leading-relaxed">{faq.a}</p>
+                    <div className="px-4 pb-4 md:px-5 md:pb-5">
+                      <p className="text-xs md:text-sm text-[#667168] leading-relaxed">{faq.a}</p>
                     </div>
                   )}
                 </div>
@@ -1550,9 +1396,20 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             })}
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-between text-sm">
-            <span className="text-[#667168]">Need help? Email us directly:</span>
-            <a href="mailto:support@navai.workspace" className="text-[#2F6B4F] font-medium hover:underline">support@navai.workspace</a>
+          <div className="p-4 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+            <div>
+              <span className="text-[#17221B] font-medium block">Still need help or want to report a problem?</span>
+              <span className="text-xs text-[#667168]">
+                Email <a href="mailto:support@navai.workspace" className="text-[#2F6B4F] font-medium hover:underline">support@navai.workspace</a> or submit a ticket directly.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleAction('support')}
+              className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold transition-colors"
+            >
+              Raise a Ticket / Send Feedback →
+            </button>
           </div>
 
           {/* AI Ethical & Advisory Disclaimer */}
@@ -1563,19 +1420,489 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     );
   }
 
+  // SUB-SECTION 5: Support & Feedback
+  if (activeSection === 'support') {
+    const categories = [
+      'Technical Issue',
+      'Billing & Credits',
+      'AI Interview',
+      'Resume Builder / Screener',
+      'Feature Request',
+      'General Feedback',
+    ];
+
+    const statusBadge = (status) => {
+      switch ((status || 'open').toLowerCase()) {
+        case 'resolved':
+          return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/50';
+        case 'in_progress':
+          return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/50';
+        case 'closed':
+          return 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-white/10 dark:text-stone-400 dark:border-white/10';
+        default:
+          return 'bg-[#D8E8DC]/60 text-[#2F6B4F] border-[#2F6B4F]/20 dark:bg-[#FF7028]/15 dark:text-[#FF9B32] dark:border-[#FF7028]/30';
+      }
+    };
+
+    return (
+      <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
+        {toastMessage && (
+          <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+            <span>{toastMessage}</span>
+          </div>
+        )}
+
+        <div className="px-4 py-3 md:p-10 max-w-3xl mx-auto space-y-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleAction('help')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+            >
+              <span>←</span>
+              <span>Back to Help / FAQ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAction('home')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+            >
+              <span>←</span>
+              <span>Back to Home</span>
+            </button>
+          </div>
+
+          <div className="border-b border-[#DDE3DD] dark:border-white/10 pb-4 md:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
+                Support & Feedback
+              </h1>
+              <p className="mt-1 text-xs md:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                Share product feedback, report bugs, or raise a support ticket for our team.
+              </p>
+            </div>
+
+            <div className="inline-flex p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 self-start">
+              <button
+                type="button"
+                onClick={() => setSupportTab('new')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  supportTab === 'new'
+                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
+                    : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0]'
+                }`}
+              >
+                New Request
+              </button>
+              <button
+                type="button"
+                onClick={() => setSupportTab('history')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  supportTab === 'history'
+                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
+                    : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0]'
+                }`}
+              >
+                <span>My Tickets</span>
+                {userTickets.length > 0 && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                    supportTab === 'history' ? 'bg-white/20 text-white' : 'bg-[#D8E8DC] text-[#2F6B4F]'
+                  }`}>
+                    {userTickets.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {supportTab === 'new' ? (
+            <form
+              onSubmit={handleSupportSubmit}
+              className="bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_4px_24px_rgba(23,34,27,0.02)]"
+            >
+              {supportError && (
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 text-xs">
+                  {supportError}
+                </div>
+              )}
+
+              {supportSuccess && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-3">
+                  <span>{supportSuccess}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSupportTab('history')}
+                    className="underline font-semibold flex-shrink-0"
+                  >
+                    View Tickets →
+                  </button>
+                </div>
+              )}
+
+              {/* Type Selector */}
+              <div>
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-2">
+                  Request Type
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSupportType('ticket')}
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                      supportType === 'ticket'
+                        ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/40 dark:bg-[#FF7028]/10 ring-1 ring-[#2F6B4F] dark:ring-[#FF7028]'
+                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#141414]'
+                    }`}
+                  >
+                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F5F3F0]">
+                      Raise a Support Ticket
+                    </span>
+                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                      Report a bug, account, or billing problem
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupportType('feedback')}
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                      supportType === 'feedback'
+                        ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/40 dark:bg-[#FF7028]/10 ring-1 ring-[#2F6B4F] dark:ring-[#FF7028]'
+                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#141414]'
+                    }`}
+                  >
+                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F5F3F0]">
+                      Send Feedback
+                    </span>
+                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                      Suggest features or share your experience
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Category & Priority */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                    Category
+                  </label>
+                  <select
+                    value={supportCategory}
+                    onChange={(e) => setSupportCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:border-[#2F6B4F]"
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {supportType === 'ticket' && (
+                  <div>
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                      Priority
+                    </label>
+                    <select
+                      value={supportPriority}
+                      onChange={(e) => setSupportPriority(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:border-[#2F6B4F]"
+                    >
+                      <option value="low">Low — Minor question or UI glitch</option>
+                      <option value="medium">Medium — Feature partially impacted</option>
+                      <option value="high">High — Blocking issue or billing error</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Subject */}
+              <div>
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={supportSubject}
+                  onChange={(e) => setSupportSubject(e.target.value)}
+                  placeholder={
+                    supportType === 'feedback'
+                      ? 'e.g. Suggestion for AI Interview feedback summary'
+                      : 'e.g. Resume PDF export formatting issue'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F]"
+                />
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                  {supportType === 'feedback' ? 'Your Feedback' : 'Describe Your Problem'}
+                </label>
+                <textarea
+                  rows={5}
+                  required
+                  value={supportDescription}
+                  onChange={(e) => setSupportDescription(e.target.value)}
+                  placeholder={
+                    supportType === 'feedback'
+                      ? 'Tell us what you liked or what we can improve...'
+                      : 'Please include steps to reproduce the issue, what you expected, and what happened...'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F] resize-y"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleAction('help')}
+                  className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#141414] hover:bg-[#F7F8F3] dark:hover:bg-white/5 text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] transition-colors"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={supportSubmitting}
+                  className="px-6 py-2.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
+                >
+                  {supportSubmitting
+                    ? 'Submitting...'
+                    : supportType === 'feedback'
+                    ? 'Submit Feedback →'
+                    : 'Raise Support Ticket →'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-3">
+              {loadingTickets ? (
+                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-center text-xs text-[#667168]">
+                  Loading your tickets...
+                </div>
+              ) : userTickets.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
+                  <p className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    No tickets or feedback submitted yet
+                  </p>
+                  <p className="text-xs text-[#667168] dark:text-[#8E8B85]">
+                    Have a question, bug report, or suggestion? Submit a request and track its status here.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSupportTab('new')}
+                    className="px-4 py-2 rounded-xl bg-[#2F6B4F] text-white text-xs font-semibold"
+                  >
+                    Create First Request
+                  </button>
+                </div>
+              ) : (
+                userTickets.map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[#2F6B4F] dark:text-[#FF9B32]">
+                          {t.id}
+                        </span>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#F7F8F3] dark:bg-white/5 border border-[#DDE3DD] dark:border-white/10 text-[#667168]">
+                          {t.type === 'feedback' ? 'Feedback' : 'Ticket'} &bull; {t.category}
+                        </span>
+                      </div>
+                      <span className={`text-[10px] font-mono uppercase font-semibold px-2.5 py-0.5 rounded-full border ${statusBadge(t.status)}`}>
+                        {(t.status || 'open').replace('_', ' ')}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                      {t.subject}
+                    </h3>
+                    <p className="text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed whitespace-pre-wrap">
+                      {t.description}
+                    </p>
+                    {t.admin_notes && (
+                      <div className="mt-2 p-3 rounded-xl bg-[#D8E8DC]/30 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-xs">
+                        <span className="font-mono text-[10px] uppercase font-bold text-[#2F6B4F] dark:text-[#FF9B32] block mb-0.5">
+                          Support Team Response
+                        </span>
+                        <p className="text-[#17221B] dark:text-[#F5F3F0]">{t.admin_notes}</p>
+                      </div>
+                    )}
+                    <div className="text-[10px] font-mono text-[#8C968E] pt-1">
+                      Submitted {new Date(t.created_at).toLocaleString()}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   // DEFAULT VIEW: Clean dashboard home
   return (
-    <main className={`flex-1 pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-16 relative`}>
+    <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
+        <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
           <span>{toastMessage}</span>
         </div>
       )}
 
+      <div className="px-4 py-3 md:p-10 max-w-5xl mx-auto space-y-8">
 
-      <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+        {/* MOBILE HOME UI (< md) — Clean, editorial workspace layout */}
+        <div className="md:hidden space-y-5">
+          {/* Top Greeting Header with Compact Interactive Blob Mascot */}
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] truncate">
+                  {user?.target_role || user?.targetRole || 'Career Workspace'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleAction('pricing')}
+                  className="flex-shrink-0 px-2 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[10px] font-medium text-[#17221B] dark:text-[#E8E6E3]"
+                >
+                  {currentPlan}
+                </button>
+              </div>
+              <h1 className="text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight leading-tight">
+                <span>{greetingTime}, </span>
+                <span className="text-[#2F6B4F] dark:text-[#FF7028]">{displayName}</span>
+              </h1>
+              <p className="mt-1 text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                Manage your resume, screen job descriptions, and practice interviews.
+              </p>
+            </div>
 
+            {/* Compact Interactive BotAvatar (tap to cycle mascot) */}
+            <button
+              type="button"
+              onClick={() => {
+                const types = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
+                const next = types[(types.indexOf(botType) + 1) % types.length];
+                setBotType(next);
+              }}
+              title="Tap to switch mascot"
+              className="flex-shrink-0 flex flex-col items-center justify-center p-1 rounded-2xl active:scale-95 transition-transform focus:outline-none"
+            >
+              <BotAvatar
+                type={botType}
+                size={168}
+                state={botState}
+                interactive={true}
+                shading="plastic"
+                className="drop-shadow-sm select-none"
+                style={{ width: 168, height: 168, minWidth: 168, minHeight: 168, aspectRatio: '1 / 1', display: 'block' }}
+              />
+            </button>
+          </div>
+
+          {/* Primary Next Step Card */}
+          <div className="rounded-2xl bg-[#2F6B4F] dark:bg-[#171514] border border-[#2F6B4F] dark:border-white/10 p-4 text-[#F7F8F3] flex items-center justify-between gap-3 shadow-sm">
+            <div className="min-w-0">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#D8E8DC] dark:text-[#FF9B32] block mb-0.5">
+                Next Session
+              </span>
+              <h2 className="text-sm font-semibold tracking-tight text-[#F7F8F3]">
+                Practice a mock interview
+              </h2>
+              <p className="text-xs text-[#F7F8F3]/80 dark:text-[#A39E93] mt-0.5 leading-snug">
+                Choose technical, behavioral, or HR rounds.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleAction('ai-interview')}
+              className="flex-shrink-0 px-3.5 py-2 rounded-xl bg-[#F7F8F3] hover:bg-[#EBF2ED] text-[#2F6B4F] dark:bg-[#FF7028] dark:hover:bg-[#FF8547] dark:text-[#FFFFFF] text-xs font-semibold transition-colors shadow-2xs"
+            >
+              Start →
+            </button>
+          </div>
+
+          {/* Workspace Tools Grid (2x2) */}
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85]">
+                Workspace Tools
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                {
+                  id: 'resume-builder',
+                  title: 'Resume Builder',
+                  subtitle: 'Single-column ATS PDF & DOCX',
+                  icon: primaryModules[0].icon,
+                },
+                {
+                  id: 'resume-screener',
+                  title: 'Resume Screener',
+                  subtitle: 'JD match & keyword gaps',
+                  icon: primaryModules[1].icon,
+                },
+                {
+                  id: 'ai-interview',
+                  title: 'Mock Interview',
+                  subtitle: 'Spoken rounds & scoring',
+                  icon: primaryModules[2].icon,
+                },
+                {
+                  id: 'generate-questions',
+                  title: 'Question Bank',
+                  subtitle: 'Role-tailored prep prompts',
+                  icon: primaryModules[3].icon,
+                },
+              ].map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => handleAction(tool.id)}
+                  className="text-left p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.98] transition-all flex flex-col justify-between min-h-[112px]"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center mb-3">
+                    {tool.icon}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                      {tool.title}
+                    </h3>
+                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-snug">
+                      {tool.subtitle}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Account & Profile Link */}
+          <button
+            type="button"
+            onClick={() => handleAction('profile')}
+            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.99] transition-transform"
+          >
+            <div className="text-left">
+              <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block">
+                Career Profile & Goals
+              </span>
+              <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                Update your target role, experience, and links
+              </span>
+            </div>
+            <span className="text-xs font-medium text-[#2F6B4F] dark:text-[#FF7028]">
+              Edit →
+            </span>
+          </button>
+        </div>
+
+        {/* DESKTOP HOME UI (md+) — Unchanged */}
+        <div className="hidden md:block space-y-8">
         {/* Page header — greeting + plan status */}
         {/* Rebuilt Greeting Box with Bot Animations */}
         <motion.div
@@ -1599,7 +1926,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
               <div>
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight leading-[1.08]">
-                  {greetingTime},{' '}
+                  <span>{greetingTime}, </span>
                   <span className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold">{displayName}</span>
                 </h1>
                 <p className="mt-2.5 text-sm sm:text-base text-[#667168] dark:text-[#A39E93] leading-relaxed">
@@ -1645,7 +1972,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 className="cursor-pointer max-w-[260px] px-3.5 py-2 rounded-2xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_16px_rgba(23,34,27,0.05)] text-xs text-[#17221B] dark:text-[#F5F3F0] font-medium leading-snug text-center relative select-none hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors"
                 title="Click for next tip"
               >
-                {botMessages[botMessageIdx]}
+                <span>{botMessages[botMessageIdx]}</span>
                 {/* Speech bubble pointer beak */}
                 <div className="absolute -bottom-1.5 right-12 w-3 h-3 bg-white dark:bg-[#171514] border-r border-b border-[#DDE3DD] dark:border-white/10 rotate-45" />
               </motion.div>
@@ -1659,11 +1986,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 <div className="relative">
                   <BotAvatar
                     type={botType}
-                    size={180}
+                    size={256}
                     state={botState}
                     interactive={true}
                     shading="plastic"
                     className="drop-shadow-md select-none transform transition-transform duration-300 group-hover:scale-105 active:scale-95"
+                    style={{ width: 256, height: 256, minWidth: 256, minHeight: 256, aspectRatio: '1 / 1', display: 'block' }}
                   />
                   {/* Soft ambient ground shadow */}
                   <div className="w-28 h-3 mx-auto rounded-full bg-[#17221B]/10 dark:bg-black/40 blur-xs -mt-1 pointer-events-none" />
@@ -1771,6 +2099,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           >
             Start now →
           </button>
+        </div>
         </div>
 
       </div>

@@ -4,6 +4,7 @@ import { spawn } from 'child_process'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { aiProxyPlugin } from './vite-ai-proxy.js'
+import { navaiLocalStatePlugin } from '../shared/viteLocalStatePlugin.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -24,6 +25,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      navaiLocalStatePlugin(),
       aiProxyPlugin(env),
       {
         name: 'edge-neural-tts-server',
@@ -150,19 +152,30 @@ export default defineConfig(({ mode }) => {
         }
       }
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            supabase: ['@supabase/supabase-js'],
+            motion: ['framer-motion', 'gsap', 'lenis'],
+            three: ['three', '@react-three/fiber'],
+            documents: ['@react-pdf/renderer', 'html2pdf.js', 'docx', 'file-saver'],
+          },
+        },
+      },
+    },
     server: {
       port: 3000,
       host: true,
+      allowedHosts: [
+        'localhost',
+        '127.0.0.1',
+        'quartered-vanquish-uncivil.ngrok-free.dev',
+      ],
       fs: {
         allow: ['..']
       },
-      proxy: {
-        '/api': {
-          target: 'http://localhost:5000',
-          changeOrigin: true,
-          secure: false
-        }
-      }
     }
   }
 })

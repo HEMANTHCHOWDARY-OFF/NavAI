@@ -10,10 +10,6 @@ import { AccessDenied } from './pages/AccessDenied';
 import { Overview } from './pages/Overview';
 import { UserManagement } from './pages/UserManagement';
 import { LoginAnalytics } from './pages/LoginAnalytics';
-import { ResumeManagement } from './pages/ResumeManagement';
-import { ResumeScreening } from './pages/ResumeScreening';
-import { AIInterviewManagement } from './pages/AIInterviewManagement';
-import { QuestionGeneratorManagement } from './pages/QuestionGeneratorManagement';
 import { AIUsageMonitoring } from './pages/AIUsageMonitoring';
 import { PaymentsTransactions } from './pages/PaymentsTransactions';
 import { AnalyticsReports } from './pages/AnalyticsReports';
@@ -37,10 +33,6 @@ export function App() {
               <Route path="/" element={<Overview />} />
               <Route path="/users" element={<UserManagement />} />
               <Route path="/login-analytics" element={<LoginAnalytics />} />
-              <Route path="/resumes" element={<ResumeManagement />} />
-              <Route path="/screenings" element={<ResumeScreening />} />
-              <Route path="/interviews" element={<AIInterviewManagement />} />
-              <Route path="/question-generator" element={<QuestionGeneratorManagement />} />
               <Route path="/ai-monitoring" element={<AIUsageMonitoring />} />
               <Route path="/payments" element={<PaymentsTransactions />} />
               <Route path="/analytics" element={<AnalyticsReports />} />

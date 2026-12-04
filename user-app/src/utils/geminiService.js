@@ -32,9 +32,11 @@ export const DEFAULT_MODEL =
  * Emergency Safety Net: Groq API
  */
 export const ORDERED_MODEL_PIPELINE = [
+  { id: 'gemini-flash-latest', name: 'Gemini Flash Latest', provider: 'google', multimodal: true },
+  { id: 'gemini-1.5-flash-lite', name: 'Gemini 1.5 Flash Lite', provider: 'google', multimodal: true },
+  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', provider: 'google', multimodal: true },
   { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'google', multimodal: true },
   { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'google', multimodal: true },
-  { id: 'gemini-flash-latest', name: 'Gemini Flash Latest', provider: 'google', multimodal: true },
   { id: 'gemma-4-26b-a4b-it', name: 'Gemma 4 26B', provider: 'google', multimodal: false },
   { id: 'openrouter', name: 'OpenRouter Models', provider: 'openrouter', multimodal: false },
 ];
@@ -53,6 +55,15 @@ export const cleanGemmaOutput = (text) => {
   if (!text) return '';
   let cleaned = text.trim();
   cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+  // Never run prose-extraction heuristics on JSON payloads
+  if (
+    /```(?:json)?\s*[\[{]/i.test(cleaned) ||
+    (cleaned.includes('{') && cleaned.includes('}')) ||
+    (cleaned.includes('[') && cleaned.includes(']'))
+  ) {
+    return cleaned;
+  }
 
   // If the model produced scratchpad bullets followed by an explicit Example/Result/Selection
   const exampleMatch = cleaned.match(/(?:\*Example:\*|\*Best[^\n:]*:\*|Result:)\s*["']?([^"'\n\r][^\n\r]+)["']?/i);
@@ -113,6 +124,7 @@ export const callGemini = async ({
   systemInstruction = '',
   inlineData = null,
   model = null,
+  expectJson = false,
 }) => {
   // Follow the strict 5-tier pipeline order
   let pipeline = [...ORDERED_MODEL_PIPELINE];
@@ -182,6 +194,12 @@ export const callGemini = async ({
           };
         }
 
+        if (expectJson && !candidate.id.toLowerCase().includes('gemma')) {
+          requestPayload.generationConfig = {
+            responseMimeType: 'application/json',
+          };
+        }
+
         // Call secure server proxy (no API keys exposed in browser DevTools)
         let response = await fetch('/api/ai/gemini', {
           method: 'POST',
@@ -189,21 +207,33 @@ export const callGemini = async ({
           body: JSON.stringify(requestPayload),
         });
 
-        // Graceful fallback to Supabase Edge Function if static deployment
-        if (!response.ok && response.status === 404) {
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+
+        // Graceful fallback to Supabase Edge Function only if the local /api/ai/gemini route itself is missing (not a Google model 404)
+        if (!response.ok && response.status === 404 && !data?.error?.message) {
           try {
             const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
               body: {
                 provider: 'gemini',
                 model: candidate.id,
                 prompt,
+                systemPrompt: systemInstruction,
                 systemInstruction,
                 inlineData,
               },
             });
             if (!edgeErr && edgeData?.data) {
+              const edgeText = edgeData.data.text || '';
+              if (expectJson) {
+                cleanAndParseJSON(edgeText);
+              }
               return {
-                text: edgeData.data.text || '',
+                text: edgeText,
                 modelUsed: candidate.name,
                 raw: edgeData.data,
               };
@@ -212,8 +242,6 @@ export const callGemini = async ({
             console.warn('[ModelCascade] Supabase Edge fallback failed:', edgeCatchErr.message);
           }
         }
-
-        const data = await response.json();
 
         if (!response.ok) {
           const errorMsg = data?.error?.message || response.statusText;
@@ -241,9 +269,19 @@ export const callGemini = async ({
           continue;
         }
 
-        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (candidate.id.startsWith('gemma')) {
           rawText = cleanGemmaOutput(rawText);
+        }
+
+        if (expectJson) {
+          try {
+            cleanAndParseJSON(rawText);
+          } catch (jsonErr) {
+            console.warn(`[ModelCascade] ${candidate.name} returned invalid JSON. Advancing to next model in order...`);
+            lastError = jsonErr;
+            continue;
+          }
         }
 
         return {
@@ -267,6 +305,15 @@ export const callGemini = async ({
           systemPrompt: systemInstruction,
         });
         if (openRouterRes?.content) {
+          if (expectJson) {
+            try {
+              cleanAndParseJSON(openRouterRes.content);
+            } catch (jsonErr) {
+              console.warn('[ModelCascade] OpenRouter returned invalid JSON. Advancing to next model...');
+              lastError = jsonErr;
+              continue;
+            }
+          }
           return {
             text: openRouterRes.content,
             modelUsed: `OpenRouter (${openRouterRes.modelUsed})`,
@@ -311,35 +358,209 @@ export const cleanAndParseJSON = (rawText) => {
   // Strip reasoning / think scratchpad tags if present
   cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
-  // Check for markdown code blocks anywhere in the output
-  const codeBlockMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (codeBlockMatch && codeBlockMatch[1]) {
+  const tryParse = (str) => {
+    if (!str) return null;
     try {
-      return JSON.parse(codeBlockMatch[1].trim());
+      return JSON.parse(str);
     } catch {
-      // Fall through to object boundary slicing if inner block had formatting issues
-      cleaned = codeBlockMatch[1].trim();
+      // Sanitize trailing commas before } or ] which LLMs frequently emit
+      const sanitized = str.replace(/,\s*([}\]])/g, '$1');
+      try {
+        return JSON.parse(sanitized);
+      } catch {
+        return null;
+      }
+    }
+  };
+
+  // Check all markdown code blocks in the output
+  const codeBlockMatches = [...cleaned.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
+  for (const match of codeBlockMatches) {
+    if (match[1]) {
+      const parsedBlock = tryParse(match[1].trim());
+      if (parsedBlock !== null) return parsedBlock;
     }
   }
+  if (codeBlockMatches.length > 0 && codeBlockMatches[0][1]) {
+    cleaned = codeBlockMatches[0][1].trim();
+  }
 
+  const directParsed = tryParse(cleaned);
+  if (directParsed !== null) return directParsed;
+
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    const slicedObj = tryParse(cleaned.slice(firstBrace, lastBrace + 1));
+    if (slicedObj !== null) return slicedObj;
+  }
+
+  const firstBracket = cleaned.indexOf('[');
+  const lastBracket = cleaned.lastIndexOf(']');
+  if (firstBracket !== -1 && lastBracket !== -1 && lastBracket > firstBracket) {
+    const slicedArr = tryParse(cleaned.slice(firstBracket, lastBracket + 1));
+    if (slicedArr !== null) return slicedArr;
+  }
+
+  throw new Error('Unable to parse JSON from AI response');
+};
+
+const shuffleArray = (items) => {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+export const normalizeGeneratedQuestions = (
+  rawQuestions,
+  { difficulty, questionType, basedOnDefault, randomize = false, allowOptions = true }
+) => {
+  if (!Array.isArray(rawQuestions)) return [];
+
+  const seenQuestions = new Set();
+  const normalized = [];
+
+  for (let idx = 0; idx < rawQuestions.length; idx++) {
+    const q = rawQuestions[idx];
+    if (!q || typeof q.question !== 'string' || !q.question.trim()) continue;
+
+    const dedupKey = q.question.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (seenQuestions.has(dedupKey)) continue;
+    seenQuestions.add(dedupKey);
+
+    const itemType = String(q.type || questionType || 'Technical').trim();
+    const itemIsMcq =
+      allowOptions &&
+      (itemType.toLowerCase().includes('multiple choice') ||
+        itemType.toLowerCase() === 'mcq' ||
+        (Array.isArray(q.options) && q.options.length >= 2 && String(questionType).toLowerCase().includes('mixed')));
+
+    const options = itemIsMcq && Array.isArray(q.options)
+      ? q.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 4)
+      : [];
+
+    let correctOptionIndex =
+      itemIsMcq && typeof q.correctOptionIndex === 'number' && q.correctOptionIndex >= 0 && q.correctOptionIndex < options.length
+        ? q.correctOptionIndex
+        : null;
+
+    if (itemIsMcq && correctOptionIndex === null && options.length > 0 && typeof q.correctAnswer === 'string') {
+      const matchIdx = options.findIndex(
+        (opt) => opt.toLowerCase() === q.correctAnswer.trim().toLowerCase()
+      );
+      correctOptionIndex = matchIdx !== -1 ? matchIdx : 0;
+    } else if (itemIsMcq && correctOptionIndex === null && options.length > 0) {
+      correctOptionIndex = 0;
+    }
+
+    let finalOptions = options;
+    if (randomize && options.length > 1) {
+      const indexed = options.map((text, i) => ({ text, isCorrect: i === correctOptionIndex }));
+      const shuffled = shuffleArray(indexed);
+      finalOptions = shuffled.map((item) => item.text);
+      if (correctOptionIndex !== null) {
+        correctOptionIndex = shuffled.findIndex((item) => item.isCorrect);
+      }
+    }
+
+    const keyPoints = Array.isArray(q.keyPoints)
+      ? q.keyPoints.map((k) => String(k).trim()).filter(Boolean)
+      : [];
+
+    normalized.push({
+      id: idx + 1,
+      question: q.question.trim(),
+      scenario: typeof q.scenario === 'string' ? q.scenario.trim() : '',
+      examples: typeof q.examples === 'string' ? q.examples.trim() : '',
+      constraints: typeof q.constraints === 'string' ? q.constraints.trim() : '',
+      difficulty: q.difficulty || difficulty,
+      type: itemType,
+      basedOn: q.basedOn || q.topic || basedOnDefault,
+      options: finalOptions,
+      correctOptionIndex,
+      sampleAnswer: typeof q.sampleAnswer === 'string' ? q.sampleAnswer.trim() : '',
+      keyPoints,
+      followUp: typeof q.followUp === 'string' ? q.followUp.trim() : '',
+    });
+  }
+
+  const ordered = randomize ? shuffleArray(normalized) : normalized;
+  return ordered.map((q, idx) => ({ ...q, id: idx + 1 }));
+};
+
+const getFormatInstructions = (questionType, difficulty, jobRole) => {
+  const lower = String(questionType).toLowerCase();
+  if (lower.includes('multiple choice') || lower === 'mcq') {
+    return {
+      allowOptions: true,
+      rules: `- Every question MUST be a Multiple Choice Question with an "options" array of EXACTLY 4 distinct, plausible choices (plain text without "A."/"B." prefixes), "correctOptionIndex" (integer 0-3), and "sampleAnswer" explaining why the correct choice is right and why distractors are wrong.`,
+      exampleFields: `"options": ["Option 1", "Option 2", "Option 3", "Option 4"],
+    "correctOptionIndex": 0,`,
+    };
+  }
+  if (lower.includes('coding')) {
+    return {
+      allowOptions: false,
+      rules: `- Do NOT generate Multiple Choice options ("options" MUST be [] and "correctOptionIndex": null).
+- Include "question" (clear coding/algorithmic or implementation problem statement), "examples" (concrete Input/Output examples as a string), "constraints" (time/space or input constraints as a string), and "sampleAnswer" (expected optimal approach + time/space complexity).`,
+      exampleFields: `"examples": "Input: nums = [2,7,11,15], target = 9 -> Output: [0,1]",
+    "constraints": "1 <= nums.length <= 10^4; O(n) time expected",
+    "options": [],
+    "correctOptionIndex": null,`,
+    };
+  }
+  if (lower.includes('scenario')) {
+    return {
+      allowOptions: false,
+      rules: `- Do NOT generate Multiple Choice options ("options" MUST be [] and "correctOptionIndex": null).
+- Include "scenario" (a realistic production/workplace scenario), "question" (what the candidate must solve or decide), "keyPoints" (expected considerations & evaluation criteria), and "sampleAnswer" (strong architectural/decision response).`,
+      exampleFields: `"scenario": "During peak traffic, your service latency spikes 5x and DB connections saturate...",
+    "options": [],
+    "correctOptionIndex": null,`,
+    };
+  }
+  if (lower.includes('behavioral')) {
+    return {
+      allowOptions: false,
+      rules: `- Do NOT generate Multiple Choice options ("options" MUST be [] and "correctOptionIndex": null).
+- Include "question" (behavioral prompt), "keyPoints" (what the interviewer evaluates: ownership, conflict resolution, impact, etc.), and "sampleAnswer" (suggested STAR answer structure).`,
+      exampleFields: `"options": [],
+    "correctOptionIndex": null,`,
+    };
+  }
+  if (lower.includes('mixed')) {
+    return {
+      allowOptions: true,
+      rules: `- Generate a balanced mix of formats (Technical, Conceptual, Scenario-Based, Coding, Behavioral — set each item's "type" accurately).
+- Only include 4 "options" + "correctOptionIndex" if an item's "type" is "Multiple Choice"; for all other types set "options": [] and "correctOptionIndex": null.
+- For Coding items include "examples" and "constraints"; for Scenario-Based items include "scenario".`,
+      exampleFields: `"options": [],
+    "correctOptionIndex": null,`,
+    };
+  }
+  // Technical / Conceptual default
+  return {
+    allowOptions: false,
+    rules: `- Do NOT generate Multiple Choice options ("options" MUST be [] and "correctOptionIndex": null).
+- Focus on ${questionType} depth for ${jobRole} at ${difficulty} level. Include "sampleAnswer" (thorough expected answer & explanation) and "keyPoints" (2-4 core concepts evaluated).`,
+    exampleFields: `"options": [],
+    "correctOptionIndex": null,`,
+  };
+};
+
+const parseQuestionsWithFallback = (text, normalizeOpts) => {
   try {
-    return JSON.parse(cleaned);
-  } catch {
-    const firstBrace = cleaned.indexOf('{');
-    const lastBrace = cleaned.lastIndexOf('}');
-    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      try {
-        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-      } catch {}
+    const parsed = cleanAndParseJSON(text);
+    return normalizeGeneratedQuestions(parsed, normalizeOpts);
+  } catch (err) {
+    const match = String(text || '').match(/\[[\s\S]*\]/);
+    if (match) {
+      return normalizeGeneratedQuestions(JSON.parse(match[0]), normalizeOpts);
     }
-    const firstBracket = cleaned.indexOf('[');
-    const lastBracket = cleaned.lastIndexOf(']');
-    if (firstBracket !== -1 && lastBracket !== -1 && lastBracket > firstBracket) {
-      try {
-        return JSON.parse(cleaned.slice(firstBracket, lastBracket + 1));
-      } catch {}
-    }
-    throw new Error('Unable to parse JSON from AI response');
+    throw err;
   }
 };
 
@@ -352,50 +573,74 @@ export const generateInterviewQuestions = async ({
   difficulty = 'Medium',
   questionType = 'Technical',
   numberOfQuestions = 5,
-  aiStyle = 'Balanced & Rigorous',
-  randomization = 'Low Variation',
+  aiStyle = 'formal',
+  randomization = false,
 }) => {
+  const safeCount = Math.min(15, Math.max(1, Number(numberOfQuestions) || 5));
+  const formatSpec = getFormatInstructions(questionType, difficulty, jobRole);
+
   const prompt = `You are an elite technical interviewer and hiring manager at a top-tier tech company.
-Generate ${numberOfQuestions} interview questions tailored for a "${jobRole}" role.
+Generate EXACTLY ${safeCount} unique, non-repetitive interview questions tailored for a "${jobRole}" role.
 
 Parameters:
-- Question Type: ${questionType}
-- Target Difficulty: ${difficulty}
-- Interviewer Tone/Style: ${aiStyle}
-- Randomization: ${randomization}
-${instructions ? `- Specific Focus/Instructions: ${instructions}` : ''}
+- Question Format: ${questionType}
+- Seniority & Difficulty: ${difficulty}
+- Interviewer Demeanor/Style: ${aiStyle}
+${instructions ? `- CRITICAL USER DIRECTIVES (Follow these strictly): ${instructions}` : ''}
 
-CRITICAL: Return ONLY a valid JSON array of objects. Do NOT include markdown code fences or any conversational preamble/epilogue.
-The JSON array must have objects with this exact structure:
+Formatting Rules:
+${formatSpec.rules}
+- "basedOn": short topic tag (e.g., "Concurrency", "REST APIs", "React Rendering").
+- "keyPoints": array of 2 to 4 concise evaluation criteria.
+- "followUp": one realistic follow-up question.
+- CRITICAL: Return ONLY a valid JSON array of EXACTLY ${safeCount} objects. Do NOT include markdown code fences or any prose.
+Structure:
 [
   {
     "id": 1,
     "question": "Question text here...",
     "difficulty": "${difficulty}",
     "type": "${questionType}",
-    "basedOn": "${jobRole}",
-    "options": []
+    "basedOn": "Specific Topic",
+    ${formatSpec.exampleFields}
+    "sampleAnswer": "Expected answer / explanation / STAR structure...",
+    "keyPoints": ["Key concept 1", "Key concept 2"],
+    "followUp": "Follow-up question..."
   }
 ]`;
 
-  const { text } = await callGemini({
-    prompt,
-    systemInstruction:
-      'You are NavAI Interview Engine. Output only pristine JSON arrays conforming strictly to the requested schema.',
-    model: DEFAULT_MODEL,
-  });
+  const normalizeOpts = {
+    difficulty,
+    questionType,
+    basedOnDefault: jobRole,
+    randomize: Boolean(randomization),
+    allowOptions: formatSpec.allowOptions,
+  };
 
-  try {
-    const questions = cleanAndParseJSON(text);
-    return Array.isArray(questions) ? questions : [];
-  } catch (err) {
-    console.error('Failed to parse Gemini questions JSON:', err, text);
-    const match = text.match(/\[[\s\S]*\]/);
-    if (match) {
-      return JSON.parse(match[0]);
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { text } = await callGemini({
+        prompt:
+          attempt === 0
+            ? prompt
+            : `${prompt}\n\nIMPORTANT: Your previous response was not valid JSON. Output ONLY a raw JSON array starting with [ and ending with ].`,
+        systemInstruction:
+          'You are NavAI Interview Engine. Output only pristine JSON arrays conforming strictly to the requested schema and user directives.',
+        model: DEFAULT_MODEL,
+      });
+
+      const result = parseQuestionsWithFallback(text, normalizeOpts);
+      if (result.length > 0) {
+        return result.slice(0, safeCount);
+      }
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[generateInterviewQuestions] Attempt ${attempt + 1} failed:`, err?.message);
     }
-    throw new Error('Could not parse questions generated by Gemini.');
   }
+
+  throw new Error(lastErr?.message || 'Could not generate valid interview questions. Please try again.');
 };
 
 /**
@@ -403,34 +648,59 @@ The JSON array must have objects with this exact structure:
  */
 export const generateQuestionsFromResume = async ({
   resumeFile,
-  interviewType = 'Technical Deep Dive',
+  interviewType = 'Technical Architecture',
   difficulty = 'Medium',
   numberOfQuestions = 5,
 }) => {
-  let inlineData = null;
-  let textFallback = '';
+  const safeCount = Math.min(15, Math.max(1, Number(numberOfQuestions) || 5));
 
-  if (resumeFile) {
-    if (resumeFile.type === 'application/pdf') {
-      const base64 = await fileToBase64(resumeFile);
+  const validation = await extractAndValidateResume(resumeFile);
+  if (!validation.isValid) {
+    throw new Error(validation.error || 'Invalid or unreadable resume file.');
+  }
+
+  let inlineData = null;
+  let textFallback = await extractTextFromFile(resumeFile).catch(() => '');
+  if (!textFallback && validation.text) {
+    textFallback = validation.text;
+  }
+
+  const isPdf =
+    resumeFile?.type === 'application/pdf' ||
+    (resumeFile?.name || '').toLowerCase().endsWith('.pdf');
+
+  if (isPdf) {
+    const base64 = await fileToBase64(resumeFile);
+    if (base64) {
       inlineData = {
         mimeType: 'application/pdf',
         data: base64,
       };
-    } else {
-      textFallback = await resumeFile.text().catch(() => '');
     }
   }
 
-  const prompt = `You are conducting an in-depth interview based on the candidate's resume attached.
-Extract key claims, engineering projects, architecture decisions, and technologies from this resume.
-Generate ${numberOfQuestions} rigorous interview questions.
+  if (!textFallback || textFallback.trim().length === 0) {
+    throw new Error(RESUME_ERROR_MESSAGES.NO_EXTRACTABLE_TEXT);
+  }
 
-Interview Type: ${interviewType}
-Difficulty: ${difficulty}
-${textFallback ? `Resume Content:\n${textFallback}` : ''}
+  const textValidation = validateResumeText(textFallback);
+  if (!textValidation.isValid) {
+    throw new Error(textValidation.message || textValidation.error || RESUME_ERROR_MESSAGES.DUMMY_OR_MEANINGLESS);
+  }
 
-CRITICAL: Return ONLY a valid JSON array of question objects without markdown tags.
+  const prompt = `You are conducting an in-depth, personalized interview based strictly on the candidate's uploaded resume.
+First, analyze the resume to identify the candidate's actual skills, programming languages, frameworks, projects, work experience, internships, education, certifications, and technical achievements.
+Then generate EXACTLY ${safeCount} unique, non-repetitive interview questions for the "${interviewType}" track at "${difficulty}" seniority.
+
+Grounding Rules:
+- Reference specific projects, technologies, architectures, or roles actually present in the resume.
+- If a project involves specific stacks (e.g., Spring Boot + JWT, React + Redux, etc.), probe architecture, security, database integration, trade-offs, and technical challenges.
+- If a skill is listed without deep project evidence, test practical understanding without assuming senior expertise.
+- NEVER invent or fabricate projects, companies, or technologies not in the resume.
+- Do NOT generate Multiple Choice options ("options" MUST be [] and "correctOptionIndex": null).
+${textFallback ? `\nExtracted Resume Content:\n${textFallback.slice(0, 18000)}` : ''}
+
+CRITICAL: Return ONLY a valid JSON array of EXACTLY ${safeCount} objects without markdown fences.
 Structure:
 [
   {
@@ -438,30 +708,283 @@ Structure:
     "question": "Question referencing specific resume detail...",
     "difficulty": "${difficulty}",
     "type": "${interviewType}",
-    "basedOn": "Resume Experience / Project Title",
-    "options": []
+    "basedOn": "Specific Project / Skill from Resume",
+    "options": [],
+    "correctOptionIndex": null,
+    "sampleAnswer": "Strong model answer grounded in the candidate's context...",
+    "keyPoints": ["Key point 1", "Key point 2"],
+    "followUp": "Probing follow-up question..."
   }
 ]`;
 
+  const normalizeOpts = {
+    difficulty,
+    questionType: interviewType,
+    basedOnDefault: 'Resume Context',
+    randomize: false,
+    allowOptions: false,
+  };
+
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { text } = await callGemini({
+        prompt:
+          attempt === 0
+            ? prompt
+            : `${prompt}\n\nIMPORTANT: Return ONLY a valid JSON array starting with [ and ending with ].`,
+        inlineData,
+        systemInstruction:
+          'You are NavAI Question Extractor. Ground every single question directly in the candidate\'s real projects, technologies, and achievements without inventing facts.',
+        model: DEFAULT_MODEL,
+      });
+
+      const result = parseQuestionsWithFallback(text, normalizeOpts);
+      if (result.length > 0) {
+        return result.slice(0, safeCount);
+      }
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[generateQuestionsFromResume] Attempt ${attempt + 1} failed:`, err?.message);
+    }
+  }
+
+  throw new Error(lastErr?.message || 'Failed to generate questions from the uploaded resume.');
+};
+
+/**
+ * 2a. Regenerate a single interview question without duplicating existing ones
+ */
+export const regenerateSingleQuestion = async ({
+  question,
+  roleOrContext = 'Software Engineer',
+  difficulty = 'Medium',
+  questionType = 'Technical',
+  existingQuestions = [],
+}) => {
+  const formatSpec = getFormatInstructions(questionType, difficulty, roleOrContext);
+  const existingTexts = existingQuestions
+    .map((q) => `- ${q.question}`)
+    .slice(0, 15)
+    .join('\n');
+
+  const prompt = `Generate EXACTLY 1 fresh, unique interview question for "${roleOrContext}" (${questionType}, ${difficulty} difficulty) to replace:
+"${question?.question || ''}"
+
+Do NOT repeat or closely paraphrase any of these existing questions:
+${existingTexts}
+
+Formatting Rules:
+${formatSpec.rules}
+- Return ONLY a valid JSON array containing 1 object with: id, question, difficulty, type, basedOn, options, correctOptionIndex, sampleAnswer, keyPoints, followUp (and scenario/examples/constraints if applicable).`;
+
   const { text } = await callGemini({
     prompt,
-    inlineData,
-    systemInstruction:
-      'You are NavAI Question Extractor. Ground every single question directly in the candidate\'s real projects, technologies, and achievements.',
+    systemInstruction: 'You are NavAI Interview Engine. Output only a valid JSON array with 1 question object.',
     model: DEFAULT_MODEL,
   });
 
-  try {
-    const questions = cleanAndParseJSON(text);
-    return Array.isArray(questions) ? questions : [];
-  } catch (err) {
-    console.error('Error parsing resume questions:', err, text);
-    const match = text.match(/\[[\s\S]*\]/);
-    if (match) {
-      return JSON.parse(match[0]);
-    }
-    throw new Error('Failed to parse questions extracted from resume.');
+  const result = parseQuestionsWithFallback(text, {
+    difficulty,
+    questionType,
+    basedOnDefault: roleOrContext,
+    randomize: false,
+    allowOptions: formatSpec.allowOptions,
+  });
+
+  if (!result || result.length === 0) {
+    throw new Error('Could not regenerate question. Please try again.');
   }
+
+  return result[0];
+};
+
+/**
+ * Deterministic fallback evaluation for open-ended responses when AI is unavailable
+ */
+const buildFallbackOpenEndedEvaluation = (question, answer) => {
+  const trimmed = String(answer || '').trim();
+  if (!trimmed) {
+    return {
+      score: 0,
+      verdict: 'Skipped',
+      feedback: 'No answer was submitted for this question.',
+      strengths: [],
+      improvements: ['Provide a structured response covering the core concepts.'],
+    };
+  }
+
+  const lower = trimmed.toLowerCase();
+  const keyPoints = Array.isArray(question.keyPoints) ? question.keyPoints : [];
+  const matched = keyPoints.filter((kp) => {
+    const words = kp.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+    return words.some((w) => lower.includes(w));
+  });
+
+  const wordCount = trimmed.split(/\s+/).length;
+  const depthScore = Math.min(50, Math.round((wordCount / 40) * 50));
+  const coverageScore = keyPoints.length > 0 ? Math.round((matched.length / keyPoints.length) * 50) : 35;
+  const score = Math.min(95, Math.max(25, depthScore + coverageScore));
+  const verdict = score >= 75 ? 'Strong' : score >= 50 ? 'Good' : 'Needs Work';
+
+  return {
+    score,
+    verdict,
+    feedback: `Your answer covered ${matched.length} of ${keyPoints.length || 'the'} key concepts (${wordCount} words).`,
+    strengths: matched.length > 0 ? [`Addressed: ${matched.join(', ')}`] : ['Provided a written response.'],
+    improvements:
+      keyPoints.filter((kp) => !matched.includes(kp)).slice(0, 2).map((kp) => `Elaborate on: ${kp}`),
+  };
+};
+
+/**
+ * 2b. Evaluate User Answers for Generated Interview Questions
+ */
+export const evaluateQuestionAnswers = async ({ questions = [], userAnswers = {}, jobRole = 'Candidate' }) => {
+  const evaluationsById = {};
+  const openEndedItems = [];
+
+  for (const q of questions) {
+    const rawAnswer = userAnswers[q.id];
+    const isMcq = Array.isArray(q.options) && q.options.length > 0 && typeof q.correctOptionIndex === 'number';
+
+    if (isMcq) {
+      const selectedIdx = typeof rawAnswer === 'number' ? rawAnswer : null;
+      if (selectedIdx === null) {
+        evaluationsById[q.id] = {
+          score: 0,
+          isCorrect: false,
+          verdict: 'Skipped',
+          feedback: `Skipped. Correct answer: ${String.fromCharCode(65 + q.correctOptionIndex)}. ${q.options[q.correctOptionIndex]}`,
+          strengths: [],
+          improvements: ['Select an option before submitting.'],
+        };
+      } else {
+        const isCorrect = selectedIdx === q.correctOptionIndex;
+        evaluationsById[q.id] = {
+          score: isCorrect ? 100 : 0,
+          isCorrect,
+          verdict: isCorrect ? 'Correct' : 'Incorrect',
+          feedback: isCorrect
+            ? q.sampleAnswer || 'Correct choice!'
+            : `You selected ${String.fromCharCode(65 + selectedIdx)}. Correct answer is ${String.fromCharCode(65 + q.correctOptionIndex)}: ${q.options[q.correctOptionIndex]}.${q.sampleAnswer ? ` ${q.sampleAnswer}` : ''}`,
+          strengths: isCorrect ? ['Accurate concept identification'] : [],
+          improvements: isCorrect ? [] : ['Review the explanation and key points below.'],
+        };
+      }
+    } else {
+      const textAnswer = typeof rawAnswer === 'string' ? rawAnswer.trim() : '';
+      if (!textAnswer) {
+        evaluationsById[q.id] = buildFallbackOpenEndedEvaluation(q, '');
+      } else {
+        openEndedItems.push({
+          id: q.id,
+          question: q.question,
+          type: q.type,
+          difficulty: q.difficulty,
+          keyPoints: q.keyPoints || [],
+          sampleAnswer: q.sampleAnswer || '',
+          candidateAnswer: textAnswer,
+        });
+      }
+    }
+  }
+
+  // Batch-evaluate open-ended answers with AI if any were provided
+  if (openEndedItems.length > 0) {
+    try {
+      const evalPrompt = `You are an expert technical & behavioral interviewer evaluating a candidate for "${jobRole}".
+Evaluate each candidate answer strictly, fairly, and constructively.
+
+Items to evaluate:
+${JSON.stringify(openEndedItems, null, 2)}
+
+CRITICAL: Return ONLY a valid JSON array of objects, one per item, with this exact structure:
+[
+  {
+    "id": 1,
+    "score": 82,
+    "verdict": "Strong",
+    "feedback": "2-3 sentence constructive assessment...",
+    "strengths": ["What was done well"],
+    "improvements": ["Specific area to improve"]
+  }
+]
+Rules:
+- "score" must be an integer 0-100.
+- "verdict" must be one of: "Strong" (75-100), "Good" (50-74), "Needs Work" (0-49).`;
+
+      const { text } = await callGemini({
+        prompt: evalPrompt,
+        systemInstruction: 'You are NavAI Interview Evaluator. Output only valid JSON arrays.',
+        model: DEFAULT_MODEL,
+      });
+
+      const parsed = cleanAndParseJSON(text);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && item.id != null) {
+            const score = Math.min(100, Math.max(0, Math.round(Number(item.score) || 0)));
+            evaluationsById[item.id] = {
+              score,
+              verdict: item.verdict || (score >= 75 ? 'Strong' : score >= 50 ? 'Good' : 'Needs Work'),
+              feedback: item.feedback || '',
+              strengths: Array.isArray(item.strengths) ? item.strengths : [],
+              improvements: Array.isArray(item.improvements) ? item.improvements : [],
+            };
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[evaluateQuestionAnswers] AI evaluation fallback to rubric:', err?.message);
+    }
+
+    // Ensure every open-ended item has an evaluation (fallback if AI missed any)
+    for (const item of openEndedItems) {
+      if (!evaluationsById[item.id]) {
+        const q = questions.find((qu) => qu.id === item.id) || item;
+        evaluationsById[item.id] = buildFallbackOpenEndedEvaluation(q, item.candidateAnswer);
+      }
+    }
+  }
+
+  const totalQuestions = questions.length;
+  const evalList = questions.map((q) => evaluationsById[q.id]).filter(Boolean);
+  const answeredCount = questions.filter((q) => {
+    const ans = userAnswers[q.id];
+    return typeof ans === 'number' || (typeof ans === 'string' && ans.trim().length > 0);
+  }).length;
+
+  const overallScore =
+    totalQuestions > 0
+      ? Math.round(evalList.reduce((sum, ev) => sum + (Number(ev.score) || 0), 0) / totalQuestions)
+      : 0;
+
+  const correctOrStrongCount = evalList.filter((ev) => ev.score >= 75 || ev.isCorrect).length;
+  const performanceTier =
+    overallScore >= 85
+      ? 'Interview Ready'
+      : overallScore >= 65
+        ? 'Competitive'
+        : overallScore >= 40
+          ? 'Developing'
+          : 'Needs Practice';
+
+  const summary =
+    answeredCount === 0
+      ? 'No answers were submitted. Select choices or write responses to receive personalized feedback.'
+      : `You answered ${answeredCount} of ${totalQuestions} questions with an overall score of ${overallScore}% (${correctOrStrongCount} strong/correct).`;
+
+  return {
+    overallScore,
+    totalQuestions,
+    answeredCount,
+    correctOrStrongCount,
+    performanceTier,
+    summary,
+    evaluationsById,
+    evaluatedAt: new Date().toISOString(),
+  };
 };
 
 /**
@@ -579,7 +1102,7 @@ CRITICAL: Return ONLY a valid JSON object matching this schema:
     prompt,
     inlineData,
     systemInstruction,
-    model: DEFAULT_MODEL,
+    expectJson: true,
   });
 
   const parsed = cleanAndParseJSON(text);

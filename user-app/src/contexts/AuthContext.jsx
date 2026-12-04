@@ -8,6 +8,39 @@ import { creditService } from '../services/creditService';
 
 export const AuthContext = createContext();
 
+export const DEMO_USER = {
+  id: 'demo-guest-user',
+  email: 'demo@navai.app',
+  name: 'Demo Explorer',
+  role: 'Job Seeker',
+  avatarUrl: null,
+  location: 'San Francisco, CA',
+  linkedin: 'https://linkedin.com',
+  github: 'https://github.com',
+  onboarding_completed: true,
+  onboardingCompleted: true,
+  career_stage: 'Job Seeker',
+  careerStage: 'Job Seeker',
+  target_role: 'Full Stack Engineer',
+  targetRole: 'Full Stack Engineer',
+  experience_level: 'Mid Level',
+  experienceLevel: 'Mid Level',
+  career_goals: ['Skill Development', 'Career Advancement'],
+  careerGoals: ['Skill Development', 'Career Advancement'],
+  referral_source: 'Demo Access',
+  referralSource: 'Demo Access',
+  isDemo: true,
+  user_metadata: {
+    name: 'Demo Explorer',
+    role: 'Job Seeker',
+    onboarding_completed: true,
+    career_stage: 'Job Seeker',
+    target_role: 'Full Stack Engineer',
+    experience_level: 'Mid Level',
+    career_goals: ['Skill Development', 'Career Advancement'],
+  },
+};
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -84,12 +117,49 @@ export const AuthProvider = ({ children }) => {
     // 1. Initial session load
     const initializeAuth = async () => {
       try {
+        // Check for stored demo user first so demo sessions persist across refreshes without Supabase lookup
+        const storedUser = localStorage.getItem('navai_user');
+        const storedAccessToken = localStorage.getItem('navai_access_token');
+        const storedRefreshToken = localStorage.getItem('navai_refresh_token');
+
+        if (storedUser) {
+          try {
+            const parsed = JSON.parse(storedUser);
+            if (parsed?.isDemo && mounted) {
+              setUser(parsed);
+              setAccessToken(storedAccessToken || 'demo-access-token');
+              setRefreshToken(storedRefreshToken || 'demo-refresh-token');
+              setIsLoading(false);
+              return;
+            }
+          } catch (e) {
+            console.warn('Error reading stored user', e);
+          }
+        }
+
         const { data: { session: initialSession }, error } = await supabase.auth.getSession();
         if (error) {
           console.warn('Supabase getSession error:', error.message);
         }
 
         if (initialSession?.user && mounted) {
+          // Check if account is suspended by an administrator
+          try {
+            const { data: prof } = await supabase
+              .from('profiles')
+              .select('account_status, suspension_reason')
+              .eq('id', initialSession.user.id)
+              .maybeSingle();
+            if (prof?.account_status === 'suspended') {
+              await supabase.auth.signOut().catch(() => {});
+              localStorage.removeItem('navai_user');
+              localStorage.removeItem('navai_access_token');
+              localStorage.removeItem('navai_refresh_token');
+              setIsLoading(false);
+              return;
+            }
+          } catch {}
+
           const formatted = formatUser(initialSession.user);
           setUser(formatted);
           setSession(initialSession);
@@ -102,14 +172,11 @@ export const AuthProvider = ({ children }) => {
           return;
         }
 
-        // Fallback to localStorage if Supabase has no active session
-        const storedUser = localStorage.getItem('navai_user');
-        const storedAccessToken = localStorage.getItem('navai_access_token');
-        const storedRefreshToken = localStorage.getItem('navai_refresh_token');
-        if (storedUser && storedAccessToken && mounted) {
-          setUser(JSON.parse(storedUser));
-          setAccessToken(storedAccessToken);
-          setRefreshToken(storedRefreshToken);
+        // Clear stale non-demo localStorage session if Supabase has no active session
+        if (storedUser && mounted) {
+          localStorage.removeItem('navai_user');
+          localStorage.removeItem('navai_access_token');
+          localStorage.removeItem('navai_refresh_token');
         }
       } catch (err) {
         console.error('Error initializing auth:', err);
@@ -131,6 +198,19 @@ export const AuthProvider = ({ children }) => {
       setSession(newSession);
 
       if (newSession?.user) {
+        // Check suspension status on auth state changes
+        supabase
+          .from('profiles')
+          .select('account_status')
+          .eq('id', newSession.user.id)
+          .maybeSingle()
+          .then(({ data: prof }) => {
+            if (prof?.account_status === 'suspended') {
+              supabase.auth.signOut().catch(() => {});
+            }
+          })
+          .catch(() => {});
+
         const formatted = formatUser(newSession.user);
         setUser(formatted);
         setAccessToken(newSession.access_token);
@@ -272,6 +352,16 @@ export const AuthProvider = ({ children }) => {
 
   // Real-time User Profile Update
   const updateProfile = async (updates) => {
+    if (user?.isDemo) {
+      const formatted = {
+        ...user,
+        ...updates,
+        user_metadata: { ...(user.user_metadata || {}), ...updates },
+      };
+      setUser(formatted);
+      localStorage.setItem('navai_user', JSON.stringify(formatted));
+      return { user: formatted };
+    }
     const { data, error } = await supabase.auth.updateUser({
       data: updates,
     });
@@ -286,6 +376,17 @@ export const AuthProvider = ({ children }) => {
 
   // Save Onboarding Questionnaire Data (canonical fields with validation & RLS support)
   const saveOnboardingDetails = async (onboardingPayload) => {
+    if (user?.isDemo) {
+      const formatted = {
+        ...user,
+        ...onboardingPayload,
+        onboarding_completed: true,
+        onboardingCompleted: true,
+      };
+      setUser(formatted);
+      localStorage.setItem('navai_user', JSON.stringify(formatted));
+      return { success: true };
+    }
     return await profileService.saveOnboardingData({
       user,
       updateProfile,
@@ -295,6 +396,15 @@ export const AuthProvider = ({ children }) => {
 
   // Direct career profile updates from Profile settings (without re-running onboarding)
   const updateCareerProfile = async (careerData) => {
+    if (user?.isDemo) {
+      const formatted = {
+        ...user,
+        ...careerData,
+      };
+      setUser(formatted);
+      localStorage.setItem('navai_user', JSON.stringify(formatted));
+      return { success: true };
+    }
     return await profileService.updateCareerData({
       user,
       updateProfile,
@@ -370,9 +480,21 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('navai_refresh_token', refreshTokenData || '');
   };
 
+  const loginAsDemo = useCallback(() => {
+    setUser(DEMO_USER);
+    setAccessToken('demo-access-token');
+    setRefreshToken('demo-refresh-token');
+    localStorage.setItem('navai_user', JSON.stringify(DEMO_USER));
+    localStorage.setItem('navai_access_token', 'demo-access-token');
+    localStorage.setItem('navai_refresh_token', 'demo-refresh-token');
+    return DEMO_USER;
+  }, []);
+
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      if (!user?.isDemo) {
+        await supabase.auth.signOut();
+      }
     } catch (err) {
       console.warn('Supabase signOut error:', err);
     }
@@ -382,6 +504,8 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('navai_user');
     localStorage.removeItem('navai_access_token');
     localStorage.removeItem('navai_refresh_token');
+    localStorage.removeItem('navai_active_section');
+    sessionStorage.removeItem('navai_active_section');
   };
 
   const value = {
@@ -391,6 +515,7 @@ export const AuthProvider = ({ children }) => {
     accessToken,
     refreshToken,
     login,
+    loginAsDemo,
     logout,
     signUpWithSupabase,
     loginWithSupabase,
@@ -403,6 +528,7 @@ export const AuthProvider = ({ children }) => {
     supabase,
     api,
     isAuthenticated: !!user,
+    isDemo: !!user?.isDemo,
     isLoading,
   };
 

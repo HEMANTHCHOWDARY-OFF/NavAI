@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ThemeToggle } from '../contexts/ThemeContext';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -34,60 +35,75 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#070D1F] text-slate-100 flex items-center justify-center p-4 selection:bg-blue-600 font-sans">
-      <div className="w-full max-w-md bg-[#0F172A] border border-slate-800 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#050505] text-[#171615] dark:text-[#F5F3F0] flex items-center justify-center p-4 selection:bg-[#D8E8DC] selection:text-[#17221B] dark:selection:bg-[#FF7028]/35 dark:selection:text-white font-sans relative transition-colors">
+      {/* Top-right Theme Toggle */}
+      <div className="fixed top-5 right-5 z-20">
+        <ThemeToggle showLabel />
+      </div>
+
+      <div className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-8 shadow-[0_12px_40px_rgba(23,34,27,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] relative overflow-hidden">
         {/* Decorative Top Accent */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600" />
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#2F6B4F] via-[#3d8b66] to-[#E7B65A] dark:from-[#FF7028] dark:via-[#FF9B32] dark:to-[#FFD078]" />
 
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 mb-3 shadow-inner">
-            <Shield className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-[#D8E8DC]/70 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 flex items-center justify-center mb-3 shadow-sm">
+            <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
+              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
+              <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.15" className="dark:fill-[#FF7028]" />
+              <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.5" className="dark:fill-[#FF9B32]/20" />
+              <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
+            </svg>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white">NavAI Mission Control</h1>
-          <p className="text-xs text-slate-400 mt-1">Platform Administration & Security Gateway</p>
+          <h1 className="text-xl font-bold tracking-tight text-[#171615] dark:text-[#F5F3F0]">
+            Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span> Mission Control
+          </h1>
+          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-1">
+            Platform Administration & Security Gateway
+          </p>
         </div>
 
         {errorMsg && (
-          <div className="mb-5 p-3 rounded-xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-xs flex items-start gap-2.5">
+          <div className="mb-5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Authorization Failure</p>
-              <p className="mt-0.5 text-rose-400/90">{errorMsg}</p>
+              <p className="mt-0.5 opacity-90">{errorMsg}</p>
             </div>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+            <label className="block text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] mb-1.5 uppercase tracking-wider">
               Admin Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#858079] dark:text-[#79736D]" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@navai.com"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-900/80 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#171514] text-[#171615] dark:text-[#F5F3F0] placeholder-[#858079] dark:placeholder-[#79736D] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40 dark:focus:ring-[#FF7028]/40 focus:border-[#2F6B4F] dark:focus:border-[#FF7028] transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+            <label className="block text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] mb-1.5 uppercase tracking-wider">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#858079] dark:text-[#79736D]" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-900/80 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#171514] text-[#171615] dark:text-[#F5F3F0] placeholder-[#858079] dark:placeholder-[#79736D] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40 dark:focus:ring-[#FF7028]/40 focus:border-[#2F6B4F] dark:focus:border-[#FF7028] transition-all"
               />
             </div>
           </div>
@@ -95,7 +111,7 @@ export const Login = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-900/30 transition-all"
+            className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#2F6B4F] hover:bg-[#23533c] dark:bg-[#FF7028] dark:hover:bg-[#FF9B32] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
           >
             {isSubmitting ? (
               <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
@@ -108,9 +124,9 @@ export const Login = () => {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-slate-800/80 text-center">
-          <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
-            <Lock className="w-3 h-3 text-slate-600" />
+        <div className="mt-6 pt-4 border-t border-[#DDE3DD] dark:border-white/10 text-center">
+          <p className="text-[11px] text-[#858079] dark:text-[#79736D] flex items-center justify-center gap-1.5">
+            <Lock className="w-3 h-3" />
             <span>Encrypted bearer token authorization with Supabase Auth & Cloudflare WAF</span>
           </p>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, TabStopType } from 'docx';
 import { saveAs } from 'file-saver';
 import { pdf, PDFViewer } from '@react-pdf/renderer';
@@ -868,15 +869,20 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
 
   return (
-    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
-      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto space-y-6 sm:space-y-8">
+    <main className={`flex-1 min-w-0 w-full pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 overflow-x-hidden`}>
+      <div className="px-4 py-3 sm:p-6 md:p-10 max-w-6xl mx-auto space-y-5 sm:space-y-8">
         {/* Header */}
-        <div className="border-b border-[#DDE3DD] dark:border-white/10 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="border-b border-[#DDE3DD] dark:border-white/10 pb-4 sm:pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6"
+        >
           <div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-[1.0]">
+            <h1 className="text-2xl sm:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-[1.08] sm:leading-[1.0]">
               Resume Studio
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#667168] dark:text-[#A0A8A2] max-w-xl">
+            <p className="mt-1.5 sm:mt-2 text-xs sm:text-base text-[#667168] dark:text-[#A0A8A2] max-w-xl">
               Build your ATS-optimized single-column professional resume with real-time PDF/DOCX generation.
             </p>
           </div>
@@ -912,7 +918,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               </button>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Mobile Tab Switcher (< md) */}
         <div className="flex md:hidden items-center p-1 bg-[#D8E8DC]/40 dark:bg-white/5 rounded-2xl border border-[#DDE3DD] dark:border-white/10">
@@ -951,31 +957,35 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
         <AIDisclaimer className="mb-2" />
 
         {/* Resume Builder Form Card */}
-        <div className={`bg-[#FFFFFF] rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-4 sm:p-6 md:p-8 mb-8 border border-[#DDE3DD] ${
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.08 }}
+          className={`bg-[#FFFFFF] rounded-2xl sm:rounded-3xl shadow-[0_4px_24px_rgba(23,34,27,0.02)] p-4 sm:p-6 md:p-8 mb-8 border border-[#DDE3DD] ${
           mobileTab === 'editor' ? 'block' : 'hidden md:block'
         }`}>
           {/* Resume Title */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Resume Title</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Resume Title</h2>
             <input
               type="text"
               placeholder="Resume Title"
               value={formData.title}
               onChange={(e) => handleInputChange('title', null, null, e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+              className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
             />
           </div>
 
           {/* Header / Contact Information */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Header / Contact Information</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Header / Contact Information</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input
                 type="text"
                 placeholder="Full Name *"
                 value={formData.personalInfo.name}
                 onChange={(e) => handleInputChange('personalInfo', null, 'name', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                 required
               />
               <input
@@ -983,21 +993,21 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 placeholder="Target Role / Job Title (e.g., Backend Developer) *"
                 value={formData.personalInfo.jobTitle || ''}
                 onChange={(e) => handleInputChange('personalInfo', null, 'jobTitle', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
               <input
                 type="text"
                 placeholder="Address"
                 value={formData.personalInfo.address}
                 onChange={(e) => handleInputChange('personalInfo', null, 'address', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
               <input
                 type="email"
                 placeholder="Professional Email ID *"
                 value={formData.personalInfo.email}
                 onChange={(e) => handleInputChange('personalInfo', null, 'email', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                 required
               />
               <input
@@ -1005,7 +1015,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 placeholder="Mobile Number (e.g., +91 91002 14477) *"
                 value={formData.personalInfo.phone}
                 onChange={(e) => handleInputChange('personalInfo', null, 'phone', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                 required
               />
               <input
@@ -1013,35 +1023,35 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 placeholder="LinkedIn Profile (e.g., linkedin.com/in/username)"
                 value={formData.personalInfo.linkedin}
                 onChange={(e) => handleInputChange('personalInfo', null, 'linkedin', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
               <input
                 type="text"
                 placeholder="GitHub / Portfolio / Website (e.g., github.com/username)"
                 value={formData.personalInfo.github || formData.personalInfo.portfolio}
                 onChange={(e) => handleInputChange('personalInfo', null, 'github', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
               <input
                 type="text"
                 placeholder="Location (City)"
                 value={formData.personalInfo.location.city}
                 onChange={(e) => handleInputChange('personalInfo', null, 'location.city', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
               <input
                 type="text"
                 placeholder="Location (Country/State)"
                 value={formData.personalInfo.location.country}
                 onChange={(e) => handleInputChange('personalInfo', null, 'location.country', e.target.value)}
-                className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
               />
             </div>
           </div>
 
           {/* Professional Summary */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Professional Summary / Objective *</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Professional Summary / Objective *</h2>
             <textarea
               placeholder="2–3 line summary covering current role/qualification, key skills, career goal / desired role"
               value={formData.professionalSummary}
@@ -1050,7 +1060,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 setPrevSummary(null);
                 setEnhanceModelUsed(null);
               }}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue h-28"
+              className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm h-28"
               required
             />
 
@@ -1066,7 +1076,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 id="ai-enhance-summary-btn"
                 onClick={handleEnhanceSummary}
                 disabled={isEnhancingSummary}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-white transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#FF7028] dark:to-[#FF9B32] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.35)]"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm text-white transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#FF7028] dark:to-[#FF9B32] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.35)]"
               >
                 {isEnhancingSummary ? (
                   <>
@@ -1118,28 +1128,28 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
           {/* Skills */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Skills *</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Skills *</h2>
             {formData.skills.map((skill, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <input
                   type="text"
                   placeholder="Category (e.g., Languages, Backend, Databases, Tools)"
                   value={skill.category}
                   onChange={(e) => handleInputChange('skills', index, 'category', e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue mb-4"
+                  className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm mb-4"
                 />
                 {skill.items.map((item, subIndex) => (
-                  <div key={subIndex} className="flex mb-2">
+                  <div key={subIndex} className="flex items-center mb-2">
                     <input
                       type="text"
                       placeholder="Skill"
                       value={item}
                       onChange={(e) => handleInputChange('skills', index, 'items', e.target.value, subIndex)}
-                      className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                      className="flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                     />
                     <button
                       onClick={() => removeSubField('skills', index, 'items', subIndex)}
-                      className="ml-2 text-red-500 hover:text-red-700"
+                      className="ml-2 flex-shrink-0 text-xs font-medium text-red-500 hover:text-red-700"
                     >
                       Remove
                     </button>
@@ -1171,58 +1181,58 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
           {/* Work Experience */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Work Experience / Internships *</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Work Experience / Internships *</h2>
             {formData.workExperience.map((exp, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Job Title"
                     value={exp.jobTitle}
                     onChange={(e) => handleInputChange('workExperience', index, 'jobTitle', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Company Name"
                     value={exp.company}
                     onChange={(e) => handleInputChange('workExperience', index, 'company', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Location (City)"
                     value={exp.location.city}
                     onChange={(e) => handleInputChange('workExperience', index, 'location.city', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Location (Country)"
                     value={exp.location.country}
                     onChange={(e) => handleInputChange('workExperience', index, 'location.country', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Duration (Month/Year – Month/Year)"
                     value={exp.duration}
                     onChange={(e) => handleInputChange('workExperience', index, 'duration', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
-                <h3 className="font-semibold mb-2">Responsibilities and Achievements (3–5 bullet points)</h3>
+                <h3 className="text-xs sm:text-sm font-semibold mb-2">Responsibilities and Achievements (3–5 bullet points)</h3>
                 {exp.bullets.map((bullet, subIndex) => {
                   const bKey = `workExperience-${index}-${subIndex}`;
                   const isEnhancing = enhancingBulletKey === bKey;
                   return (
-                    <div key={subIndex} className="flex items-center gap-2 mb-2">
+                    <div key={subIndex} className="flex flex-wrap sm:flex-nowrap items-center gap-2 mb-3 sm:mb-2">
                       <input
                         type="text"
                         placeholder="Action-verb bullet (e.g., Engineered scalable backend APIs...)"
                         value={bullet}
                         onChange={(e) => handleInputChange('workExperience', index, 'bullets', e.target.value, subIndex)}
-                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-sm"
+                        className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                       />
                       <button
                         type="button"
@@ -1280,42 +1290,42 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
           {/* Projects */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Projects *</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Projects *</h2>
             {formData.projects.map((proj, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <input
                   type="text"
                   placeholder="Project Title"
                   value={proj.title}
                   onChange={(e) => handleInputChange('projects', index, 'title', e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue mb-4"
+                  className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm mb-4"
                 />
                 <input
                   type="text"
                   placeholder="Technologies / Tools used (e.g., Node.js, Express.js, React, Supabase)"
                   value={proj.technologies}
                   onChange={(e) => handleInputChange('projects', index, 'technologies', e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue mb-4"
+                  className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm mb-4"
                 />
                 <input
                   type="text"
                   placeholder="Duration (Month/Year – Month/Year)"
                   value={proj.duration}
                   onChange={(e) => handleInputChange('projects', index, 'duration', e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue mb-4"
+                  className="w-full px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm mb-4"
                 />
-                <h3 className="font-semibold mb-2">Purpose, what was built/done, outcome/impact (2–3 bullet points)</h3>
+                <h3 className="text-xs sm:text-sm font-semibold mb-2">Purpose, what was built/done, outcome/impact (2–3 bullet points)</h3>
                 {proj.bullets.map((bullet, subIndex) => {
                   const bKey = `projects-${index}-${subIndex}`;
                   const isEnhancing = enhancingBulletKey === bKey;
                   return (
-                    <div key={subIndex} className="flex items-center gap-2 mb-2">
+                    <div key={subIndex} className="flex flex-wrap sm:flex-nowrap items-center gap-2 mb-3 sm:mb-2">
                       <input
                         type="text"
                         placeholder="Action-verb bullet (e.g., Developed AI-powered resume generator...)"
                         value={bullet}
                         onChange={(e) => handleInputChange('projects', index, 'bullets', e.target.value, subIndex)}
-                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-sm"
+                        className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                       />
                       <button
                         type="button"
@@ -1372,37 +1382,37 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
           {/* Education */}
           <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Education *</h2>
+            <h2 className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4">Education *</h2>
             {formData.education.map((edu, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Degree / Course"
                     value={edu.degree}
                     onChange={(e) => handleInputChange('education', index, 'degree', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="College / University Name"
                     value={edu.institution}
                     onChange={(e) => handleInputChange('education', index, 'institution', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Duration / Graduation Year"
                     value={edu.duration || edu.graduationYear}
                     onChange={(e) => handleInputChange('education', index, 'duration', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="CGPA / Percentage"
                     value={edu.cgpaPercentage}
                     onChange={(e) => handleInputChange('education', index, 'cgpaPercentage', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
                 <div className="mt-2">
@@ -1431,37 +1441,37 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
           {/* Optional Sections */}
           <details className="mb-6">
-            <summary className="text-2xl font-semibold text-gray-900 mb-4 cursor-pointer">Certifications / Training</summary>
+            <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer">Certifications / Training</summary>
             {formData.certifications.map((cert, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Certification Name"
                     value={cert.name}
                     onChange={(e) => handleInputChange('certifications', index, 'name', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Issuing Authority / Platform"
                     value={cert.authority}
                     onChange={(e) => handleInputChange('certifications', index, 'authority', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Completion Year / Validity"
                     value={cert.completionYear || cert.validity}
                     onChange={(e) => handleInputChange('certifications', index, 'completionYear', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="url"
                     placeholder="Certification Link (URL)"
                     value={cert.link || cert.url || ''}
                     onChange={(e) => handleInputChange('certifications', index, 'link', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
                 <div className="mt-2">
@@ -1490,30 +1500,30 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           </details>
 
           <details className="mb-6">
-            <summary className="text-2xl font-semibold text-gray-900 mb-4 cursor-pointer">Achievements / Awards</summary>
+            <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer">Achievements / Awards</summary>
             {formData.achievements.map((ach, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Award / Achievement Title"
                     value={ach.title}
                     onChange={(e) => handleInputChange('achievements', index, 'title', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Issuing Body / Event"
                     value={ach.issuer}
                     onChange={(e) => handleInputChange('achievements', index, 'issuer', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Date / Year"
                     value={ach.date}
                     onChange={(e) => handleInputChange('achievements', index, 'date', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
                 <div className="mt-2">
@@ -1539,45 +1549,45 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           </details>
 
           <details className="mb-6">
-            <summary className="text-2xl font-semibold text-gray-900 mb-4 cursor-pointer">Volunteer Experience / Extracurriculars</summary>
+            <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer">Volunteer Experience / Extracurriculars</summary>
             {formData.volunteer.map((vol, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Role / Position"
                     value={vol.role}
                     onChange={(e) => handleInputChange('volunteer', index, 'role', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Organization / Event Name"
                     value={vol.organization}
                     onChange={(e) => handleInputChange('volunteer', index, 'organization', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Duration"
                     value={vol.duration}
                     onChange={(e) => handleInputChange('volunteer', index, 'duration', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
-                <h3 className="font-semibold mb-2">Key contributions / impact</h3>
+                <h3 className="text-xs sm:text-sm font-semibold mb-2">Key contributions / impact</h3>
                 {vol.contributions.map((contrib, subIndex) => (
-                  <div key={subIndex} className="flex mb-2">
+                  <div key={subIndex} className="flex items-center mb-2">
                     <input
                       type="text"
                       placeholder="Contribution"
                       value={contrib}
                       onChange={(e) => handleInputChange('volunteer', index, 'contributions', e.target.value, subIndex)}
-                      className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                      className="flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                     />
                     <button
                       onClick={() => removeSubField('volunteer', index, 'contributions', subIndex)}
-                      className="ml-2 text-xs font-semibold text-rose-600 hover:text-rose-800 transition-colors cursor-pointer px-2"
+                      className="ml-2 flex-shrink-0 text-xs font-semibold text-rose-600 hover:text-rose-800 transition-colors cursor-pointer px-2"
                     >
                       Remove
                     </button>
@@ -1613,21 +1623,21 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           </details>
 
           <details className="mb-6">
-            <summary className="text-2xl font-semibold text-gray-900 mb-4 cursor-pointer">Spoken Languages</summary>
+            <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer">Spoken Languages</summary>
             {formData.languages.map((lang, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Language (e.g., English)"
                     value={lang.name}
                     onChange={(e) => handleInputChange('languages', index, 'name', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <select
                     value={lang.proficiency}
                     onChange={(e) => handleInputChange('languages', index, 'proficiency', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   >
                     <option value="">Select Proficiency</option>
                     <option value="Native">Native</option>
@@ -1658,37 +1668,37 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           </details>
 
           <details className="mb-6">
-            <summary className="text-2xl font-semibold text-gray-900 mb-4 cursor-pointer">References</summary>
+            <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer">References</summary>
             {formData.references.map((ref, index) => (
-              <div key={index} className="mb-4 p-4 border border-gray-200 rounded-lg">
+              <div key={index} className="mb-3 sm:mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl sm:rounded-lg">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <input
                     type="text"
                     placeholder="Name of Referee"
                     value={ref.name}
                     onChange={(e) => handleInputChange('references', index, 'name', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="text"
                     placeholder="Designation & Company"
                     value={ref.designation}
                     onChange={(e) => handleInputChange('references', index, 'designation', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="email"
                     placeholder="Email ID"
                     value={ref.email}
                     onChange={(e) => handleInputChange('references', index, 'email', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                   <input
                     type="tel"
                     placeholder="Phone Number"
                     value={ref.phone}
                     onChange={(e) => handleInputChange('references', index, 'phone', e.target.value)}
-                    className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                    className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
                   />
                 </div>
                 <div className="mt-2">
@@ -1714,19 +1724,24 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               + Add Reference
             </button>
           </details>
-        </div>
+        </motion.div>
 
         {/* Real-Time Resume Preview & Download Options */}
-        <div className={`space-y-6 ${mobileTab === 'preview' ? 'block' : 'hidden md:block'}`}>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.14 }}
+          className={`space-y-6 ${mobileTab === 'preview' ? 'block' : 'hidden md:block'}`}
+        >
           <ResumeDocumentPreview formData={formData} />
 
           {/* Generate Resume Button */}
-          <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
+          <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
             <button
               onClick={handlePdfDownload}
               disabled={pdfLoading || isGeneratingDOCX}
               data-cursor="EXPORT"
-              className="w-full bg-[#2F6B4F] hover:bg-[#25563e] text-white p-4 rounded-2xl transition-all font-semibold text-sm text-center block disabled:opacity-50 shadow-sm hover:shadow-md cursor-pointer touch-target flex items-center justify-center"
+              className="w-full bg-[#2F6B4F] hover:bg-[#25563e] text-white p-3.5 sm:p-4 rounded-xl sm:rounded-2xl transition-all font-semibold text-xs sm:text-sm text-center block disabled:opacity-50 shadow-sm hover:shadow-md cursor-pointer touch-target flex items-center justify-center"
             >
               {pdfLoading ? 'Compiling PDF Document...' : 'Download Resume (PDF)'}
             </button>
@@ -1734,7 +1749,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               onClick={handleGenerateDOCX}
               disabled={isGeneratingDOCX}
               data-cursor="EXPORT"
-              className="w-full bg-[#D8E8DC] hover:bg-[#cce0d1] text-[#2F6B4F] border border-[#2F6B4F]/20 p-4 rounded-2xl transition-all font-semibold text-sm text-center block mt-3 disabled:opacity-50 shadow-sm cursor-pointer touch-target flex items-center justify-center"
+              className="w-full bg-[#D8E8DC] hover:bg-[#cce0d1] text-[#2F6B4F] border border-[#2F6B4F]/20 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl transition-all font-semibold text-xs sm:text-sm text-center block mt-3 disabled:opacity-50 shadow-sm cursor-pointer touch-target flex items-center justify-center"
             >
               {isGeneratingDOCX ? 'Compiling DOCX Document...' : 'Download Resume (DOCX)'}
             </button>
@@ -1744,7 +1759,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               </p>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
     </main>
   );

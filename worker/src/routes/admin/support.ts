@@ -13,6 +13,7 @@ export async function handleGetSupport(request: Request, env: Env, auth: AdminAu
     const { data, count, error } = await supabase
       .from('support_tickets')
       .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false })
       .range((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit - 1);
 
     if (error) {
@@ -60,5 +61,50 @@ export async function handleGetSupport(request: Request, env: Env, auth: AdminAu
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
+  }
+}
+
+export async function handleUpdateSupportTicket(
+  request: Request,
+  env: Env,
+  _auth: AdminAuthContext,
+  ticketId: string
+): Promise<Response> {
+  const supabase = createAdminServiceClient(env);
+  try {
+    const body = (await request.json()) as { status?: string; admin_notes?: string };
+    const patch: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (body.status && ['open', 'in_progress', 'resolved', 'closed'].includes(body.status)) {
+      patch.status = body.status;
+    }
+    if (typeof body.admin_notes === 'string') {
+      patch.admin_notes = body.admin_notes;
+    }
+
+    const { data, error } = await supabase
+      .from('support_tickets')
+      .update(patch)
+      .eq('id', ticketId)
+      .select()
+      .single();
+
+    if (error) {
+      return new Response(JSON.stringify({ error: error.message }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    return new Response(JSON.stringify({ data }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err: any) {
+    return new Response(JSON.stringify({ error: err?.message || 'Failed to update ticket' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 }

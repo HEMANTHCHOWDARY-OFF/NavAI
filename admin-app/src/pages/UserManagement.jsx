@@ -110,10 +110,10 @@ export const UserManagement = () => {
       accessor: 'email',
       render: (row) => (
         <div>
-          <p className="font-semibold text-slate-900 dark:text-white truncate max-w-xs" title={row.email}>
+          <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.email}>
             {row.email || 'No email registered'}
           </p>
-          <p className="text-[11px] text-slate-500 truncate">
+          <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] truncate">
             {row.full_name || 'No full name provided'} · ID: <span className="font-mono">{row.id?.substring(0, 8)}</span>
           </p>
         </div>
@@ -124,10 +124,10 @@ export const UserManagement = () => {
       accessor: 'target_role',
       render: (row) => (
         <div>
-          <p className="text-xs font-medium text-slate-800 dark:text-slate-200">
+          <p className="text-xs font-medium text-[#171615] dark:text-[#F5F3F0]">
             {row.target_role || row.role || 'Job Seeker'}
           </p>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-[#858079] dark:text-[#79736D]">
             {row.experience_level || 'General'} · {row.career_stage || 'Not specified'}
           </p>
         </div>
@@ -141,7 +141,7 @@ export const UserManagement = () => {
           <Badge variant="default" className="text-[10px]">
             {row.plan_type || 'FREE'}
           </Badge>
-          <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300">
+          <span className="text-xs font-mono font-medium text-[#171615] dark:text-[#F5F3F0]">
             {row.credits_remaining ?? 100} cr
           </span>
         </div>
@@ -160,7 +160,7 @@ export const UserManagement = () => {
       header: 'Registered At',
       accessor: 'created_at',
       render: (row) => (
-        <span className="text-xs font-mono text-slate-500">
+        <span className="text-xs font-mono text-[#66615C] dark:text-[#B2ADA7]">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -172,7 +172,7 @@ export const UserManagement = () => {
         <div className="flex items-center justify-end gap-1.5">
           <button
             onClick={() => handleOpenDetail(row)}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B2ADA7] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] hover:bg-[#FAF9F7] dark:hover:bg-[#171514] transition-colors"
             title="Inspect User Record"
           >
             <Eye className="w-3.5 h-3.5" />
@@ -208,10 +208,10 @@ export const UserManagement = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
           User Management & Security
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
           Search registered platform candidates, inspect profiles, monitor ledger allocations, and enforce access controls.
         </p>
       </div>
@@ -261,19 +261,19 @@ export const UserManagement = () => {
       >
         {isLoadingDetail ? (
           <div className="py-12 flex justify-center">
-            <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[#2F6B4F] dark:border-[#FF7028] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : selectedUser ? (
           <div className="space-y-5">
             {/* Top Identity Card */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start justify-between">
+            <div className="p-4 rounded-xl bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10/60 flex items-start justify-between">
               <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h4 className="text-sm font-bold text-[#171615] dark:text-[#F5F3F0]">
                   {selectedUser.profile?.full_name || 'Anonymous User'}
                 </h4>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">{selectedUser.profile?.email}</p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  ID: <span className="font-mono text-slate-300">{selectedUser.profile?.id}</span>
+                <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] font-mono mt-0.5">{selectedUser.profile?.email}</p>
+                <p className="text-[11px] text-[#858079] dark:text-[#79736D] mt-1">
+                  ID: <span className="font-mono text-[#66615C] dark:text-[#B2ADA7]">{selectedUser.profile?.id}</span>
                 </p>
               </div>
               <Badge variant={selectedUser.profile?.account_status === 'suspended' ? 'suspended' : 'active'}>
@@ -283,27 +283,27 @@ export const UserManagement = () => {
 
             {/* Career & Onboarding Details */}
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-slate-400 block mb-1">Target Role</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <div className="p-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#111111]">
+                <span className="text-[#858079] dark:text-[#79736D] block mb-1">Target Role</span>
+                <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">
                   {selectedUser.profile?.target_role || 'Not specified'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-slate-400 block mb-1">Experience Level</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <div className="p-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#111111]">
+                <span className="text-[#858079] dark:text-[#79736D] block mb-1">Experience Level</span>
+                <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">
                   {selectedUser.profile?.experience_level || 'General'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-slate-400 block mb-1">Subscription Plan</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono">
+              <div className="p-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#111111]">
+                <span className="text-[#858079] dark:text-[#79736D] block mb-1">Subscription Plan</span>
+                <span className="font-semibold text-[#171615] dark:text-[#F5F3F0] font-mono">
                   {selectedUser.subscription?.plan_type || 'FREE'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <span className="text-slate-400 block mb-1">Credit Balance</span>
-                <span className="font-bold text-blue-600 dark:text-blue-400 font-mono">
+              <div className="p-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#111111]">
+                <span className="text-[#858079] dark:text-[#79736D] block mb-1">Credit Balance</span>
+                <span className="font-bold text-[#2F6B4F] dark:text-[#FF7028] font-mono">
                   {selectedUser.subscription?.credits_remaining ?? 100} credits
                 </span>
               </div>
@@ -311,23 +311,23 @@ export const UserManagement = () => {
 
             {/* Resumes List */}
             <div>
-              <h5 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-blue-500" />
+              <h5 className="text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF7028]" />
                 <span>Uploaded Resumes ({selectedUser.resumes?.length || 0})</span>
               </h5>
               {selectedUser.resumes?.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No resume records stored for this account.</p>
+                <p className="text-xs text-[#858079] dark:text-[#79736D] italic">No resume records stored for this account.</p>
               ) : (
                 <div className="space-y-1.5">
                   {selectedUser.resumes?.map((r) => (
                     <div
                       key={r.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs"
+                      className="flex items-center justify-between p-2 rounded-lg bg-[#FAF9F7] dark:bg-[#171514]/40 border border-[#DDE3DD] dark:border-white/10 text-xs"
                     >
-                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-sm">
+                      <span className="font-medium text-[#171615] dark:text-[#F5F3F0] truncate max-w-sm">
                         {r.file_name}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-mono">
+                      <span className="text-[11px] text-[#858079] dark:text-[#79736D] font-mono">
                         {new Date(r.created_at).toLocaleDateString()}
                       </span>
                     </div>
@@ -349,7 +349,7 @@ export const UserManagement = () => {
           <>
             <button
               onClick={() => setSuspendTarget(null)}
-              className="py-1.5 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-xs text-[#66615C] dark:text-[#B2ADA7] hover:bg-[#FAF9F7] dark:hover:bg-[#171514]"
             >
               Cancel
             </button>
@@ -364,13 +364,13 @@ export const UserManagement = () => {
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Are you sure you want to suspend access for <span className="font-semibold text-slate-900 dark:text-white font-mono">{suspendTarget?.email}</span>?
+          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] leading-relaxed">
+            Are you sure you want to suspend access for <span className="font-semibold text-[#171615] dark:text-[#F5F3F0] font-mono">{suspendTarget?.email}</span>?
             The user will be immediately blocked from running AI interviews, question generation, and screening workflows.
           </p>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] mb-1">
               Suspension Reason (Required for Audit Trail)
             </label>
             <textarea
@@ -378,7 +378,7 @@ export const UserManagement = () => {
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               placeholder="e.g. Terms of Service violation, automated scraping, abusive AI prompting..."
-              className="w-full p-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-500"
+              className="w-full p-2 text-xs rounded-lg border border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#171514] text-[#171615] dark:text-[#F5F3F0] placeholder-[#858079] dark:placeholder-[#79736D] focus:outline-none focus:ring-1 focus:ring-rose-500"
             />
           </div>
         </div>
@@ -394,7 +394,7 @@ export const UserManagement = () => {
           <>
             <button
               onClick={() => setReactivateTarget(null)}
-              className="py-1.5 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-xs text-[#66615C] dark:text-[#B2ADA7] hover:bg-[#FAF9F7] dark:hover:bg-[#171514]"
             >
               Cancel
             </button>
@@ -408,8 +408,8 @@ export const UserManagement = () => {
           </>
         }
       >
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          Reactivate access for <span className="font-semibold text-slate-900 dark:text-white font-mono">{reactivateTarget?.email}</span>?
+        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] leading-relaxed">
+          Reactivate access for <span className="font-semibold text-[#171615] dark:text-[#F5F3F0] font-mono">{reactivateTarget?.email}</span>?
           This will restore their ability to sign in and interact with platform services. An audit record will be logged.
         </p>
       </Modal>

@@ -37,5 +37,5 @@ export function validateDateRange(range: string | null): string {
 
 export function sanitizeSearchString(input: string, maxLen = 100): string {
   if (!input || typeof input !== 'string') return '';
-  return input.slice(0, maxLen).replace(/[%_'"\\]/g, '').trim();
+  return input.slice(0, maxLen).replace(/[%_'"\\,()]/g, '').trim();
 }

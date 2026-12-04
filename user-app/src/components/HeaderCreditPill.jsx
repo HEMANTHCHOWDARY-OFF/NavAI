@@ -142,15 +142,17 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
             >
               {isFreePlan ? 'Upgrade to Paid Pass (₹100)' : 'Manage Subscriptions'}
             </button>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                setIsAdminInspectorOpen(true);
-              }}
-              className="w-full py-1.5 px-3 rounded-lg text-[10px] font-mono text-[#667168] hover:text-[#17221B] hover:bg-[#F7F8F3] transition-colors text-center"
-            >
-              Developer State Inspector (Ctrl+Shift+C)
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  setIsAdminInspectorOpen(true);
+                }}
+                className="w-full py-1.5 px-3 rounded-lg text-[10px] font-mono text-[#667168] hover:text-[#17221B] hover:bg-[#F7F8F3] transition-colors text-center"
+              >
+                Developer State Inspector (Ctrl+Shift+C)
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -41,11 +41,11 @@ export const QuestionGeneratorManagement = () => {
             <HelpCircle className="w-4 h-4" />
           </div>
           <div>
-            <p className="font-semibold text-slate-900 dark:text-white truncate max-w-xs" title={row.job_role}>
+            <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.job_role}>
               {row.job_role || 'Custom Domain Question Batch'}
             </p>
-            <p className="text-[11px] text-slate-500 font-mono">
-              Batch Size: <span className="text-slate-700 dark:text-slate-300 font-semibold">{row.question_count || 0} questions</span>
+            <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] font-mono">
+              Batch Size: <span className="text-[#171615] dark:text-[#F5F3F0] font-semibold">{row.question_count || 0} questions</span>
             </p>
           </div>
         </div>
@@ -55,7 +55,7 @@ export const QuestionGeneratorManagement = () => {
       header: 'Candidate',
       accessor: 'profiles',
       render: (row) => (
-        <span className="font-medium text-slate-800 dark:text-slate-200">
+        <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
           {row.profiles?.email || 'Candidate'}
         </span>
       ),
@@ -64,7 +64,7 @@ export const QuestionGeneratorManagement = () => {
       header: 'Storage Reference',
       accessor: 'storage_path',
       render: (row) => (
-        <span className="font-mono text-[11px] text-slate-500 truncate max-w-xs block" title={row.storage_path}>
+        <span className="font-mono text-[11px] text-[#66615C] dark:text-[#B2ADA7] truncate max-w-xs block" title={row.storage_path}>
           {row.storage_path}
         </span>
       ),
@@ -73,7 +73,7 @@ export const QuestionGeneratorManagement = () => {
       header: 'Generated Date',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-slate-500">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -83,10 +83,10 @@ export const QuestionGeneratorManagement = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
           Interview Question Generator Telemetry
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
           Supervise question batches synthesized for candidate technical and behavioral role preparation.
         </p>
       </div>

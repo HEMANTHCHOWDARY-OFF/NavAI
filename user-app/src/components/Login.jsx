@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../contexts/ThemeContext';
+import AuthShowcasePanel from './AuthShowcasePanel';
 
 const Login = () => {
 
-  const { login, loginWithSupabase, loginWithGoogle, resetPassword, resendConfirmationEmail } = useAuth();
+  const { login, loginAsDemo, loginWithSupabase, loginWithGoogle, resetPassword, resendConfirmationEmail } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
@@ -16,6 +17,11 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  const handleDemoLogin = () => {
+    loginAsDemo();
+    navigate('/', { state: { justLoggedIn: true, isDemo: true } });
+  };
 
   const handleChange = (e) => {
     setFormData({
@@ -93,40 +99,38 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-6 py-12 relative overflow-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
-      {/* Top right Theme Toggle */}
-      <div className="fixed top-5 right-6 z-30">
-        <ThemeToggle showLabel />
-      </div>
-
       {/* Background ambient accents */}
       <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 dark:bg-[#A63812]/15 blur-3xl pointer-events-none" />
 
-      <div className="max-w-4xl w-full relative z-10">
-        {/* Combined Container with Form and Right Showcase */}
-        <div className="bg-[#FFFFFF] dark:bg-[#0E0E0E] rounded-3xl shadow-[0_20px_50px_rgba(23,34,27,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] border border-[#DDE3DD] dark:border-white/10 overflow-hidden">
-          <div className="flex flex-col lg:flex-row">
+      <div className="max-w-5xl w-full relative z-10">
+        {/* Combined Card on Desktop (lg+), Direct-on-Page on Mobile */}
+        <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E0E] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
+          <div className="flex flex-col lg:flex-row items-stretch">
             
             {/* Left Side - Login Form */}
-            <div className="flex-1 p-8 lg:p-12">
+            <div className="flex-1 py-2 sm:py-4 lg:p-12 max-w-md mx-auto w-full lg:max-w-none">
               {/* App Brand Header */}
               <div className="mb-8">
-                <div
-                  className="flex items-center space-x-3 mb-5 cursor-pointer group"
-                  onClick={() => navigate('/')}
-                >
-                  <div className="relative w-9 h-9 flex items-center justify-center">
-                    <svg viewBox="0 0 32 32" className="w-8 h-8 transform group-hover:rotate-12 transition-transform duration-500 ease-out" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
-                      <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
-                      <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#FF7028]" />
-                      <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#FF9B32]/20" />
-                      <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
-                    </svg>
+                <div className="flex items-center justify-between mb-5">
+                  <div
+                    className="flex items-center space-x-3 cursor-pointer group"
+                    onClick={() => navigate('/')}
+                  >
+                    <div className="relative w-9 h-9 flex items-center justify-center">
+                      <svg viewBox="0 0 32 32" className="w-8 h-8 transform group-hover:rotate-12 transition-transform duration-500 ease-out" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
+                        <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
+                        <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#FF7028]" />
+                        <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#FF9B32]/20" />
+                        <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
+                      </svg>
+                    </div>
+                    <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
+                      Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+                    </h1>
                   </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
-                    Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
-                  </h1>
+                  <ThemeToggle showLabel />
                 </div>
 
                 {/* Welcome Text */}
@@ -176,7 +180,7 @@ const Login = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                    className="w-full px-4 py-3 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
@@ -202,7 +206,7 @@ const Login = () => {
                       value={formData.password}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 pr-12 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                      className="w-full px-4 py-3 pr-12 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
@@ -231,6 +235,38 @@ const Login = () => {
                   className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white py-3 px-4 rounded-xl font-medium tracking-tight transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] flex items-center justify-center space-x-2 mt-2"
                 >
                   {isLoading ? <span>Signing in...</span> : <span>Sign In →</span>}
+                </button>
+
+                {/* Instant Demo View Access - No Auth Required */}
+                <div className="relative my-3 pt-1">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-[#DDE3DD] dark:border-white/10"></div>
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="bg-[#F7F8F3] lg:bg-[#FFFFFF] dark:bg-[#050505] lg:dark:bg-[#0E0E0E] px-2 text-[#667168] dark:text-[#8E8B85]">
+                      or test directly
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  disabled={isLoading}
+                  className="w-full flex items-center justify-between py-3 px-4 rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 border-2 border-dashed border-[#2F6B4F]/40 dark:border-[#FF7028]/40 hover:border-[#2F6B4F] dark:hover:border-[#FF7028] bg-[#FFFFFF] lg:bg-[#F7F8F3] hover:bg-[#D8E8DC]/40 dark:bg-white/5 dark:hover:bg-white/10 text-[#2F6B4F] dark:text-[#FF9B32] shadow-sm group cursor-pointer"
+                  title="Explore NavAI workspace instantly without logging in"
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028] transition-transform group-hover:scale-110 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span className="font-semibold text-[#17221B] dark:text-white">Demo View</span>
+                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] hidden sm:inline">(No Auth Required)</span>
+                  </div>
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-[#2F6B4F]/10 dark:bg-[#FF7028]/20 text-[#2F6B4F] dark:text-[#FF9B32] font-semibold">
+                    Instant Access &rarr;
+                  </span>
                 </button>
 
                 {/* Create Account Navigation */}
@@ -265,31 +301,7 @@ const Login = () => {
             </div>
 
             {/* Right Side - Editorial Workspace Showcase */}
-            <div className="hidden lg:flex flex-col justify-between bg-[#F7F8F3]/60 dark:bg-[#0A0A0A] border-l border-[#DDE3DD] dark:border-white/10 p-10 w-96">
-              <div>
-                <h3 className="text-xl font-bold text-[#17221B] dark:text-[#F5F3F0] leading-tight mb-3">
-                  One surface for research, drafting, and agent orchestration.
-                </h3>
-                <p className="text-xs text-[#667168] dark:text-[#8E8B85] leading-relaxed mb-6">
-                  Stop juggling multiple tabs and fragmented tools. NavAI unites your workflows into a living, responsive canvas.
-                </p>
-
-                <div className="space-y-3 font-mono text-[11px]">
-                  <div className="p-3 rounded-xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 flex items-center justify-between shadow-sm">
-                    <span className="text-[#17221B] dark:text-[#E8E6E3]">Context Retention</span>
-                    <span className="text-[#2F6B4F] dark:text-[#FF9B32] font-bold">100%</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 flex items-center justify-between shadow-sm">
-                    <span className="text-[#17221B] dark:text-[#E8E6E3]">Autonomous Agents</span>
-                    <span className="text-[#2F6B4F] dark:text-[#FF9B32] font-bold">Ready</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-8 border-t border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#667168] dark:text-[#7A756D]">
-                Protected by end-to-end encrypted workspace isolation.
-              </div>
-            </div>
+            <AuthShowcasePanel mode="login" />
           </div>
         </div>
       </div>

@@ -113,6 +113,26 @@ export const callGroqChat = async ({
 
       clearTimeout(timeoutId);
 
+      // Production fallback to Supabase Edge Function ai-gateway when local Vite proxy is absent
+      if (response.status === 404) {
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
+          body: {
+            provider: 'groq',
+            model,
+            messages: formattedMessages,
+            systemPrompt,
+            temperature,
+            maxTokens,
+          },
+        });
+        if (!edgeErr && edgeData?.success && edgeData?.data) {
+          return {
+            content: edgeData.data.content || edgeData.data.text || '',
+            modelUsed: edgeData.data.model || model,
+          };
+        }
+      }
+
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -225,6 +245,33 @@ export const streamGroqChat = async ({
       });
 
       clearTimeout(timeoutId);
+
+      // Production fallback to Supabase Edge Function ai-gateway when local Vite proxy is absent
+      if (response.status === 404) {
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
+          body: {
+            provider: 'groq',
+            model,
+            messages: formattedMessages,
+            systemPrompt,
+            temperature,
+            maxTokens,
+          },
+        });
+        if (!edgeErr && edgeData?.success && edgeData?.data) {
+          if (signal) {
+            signal.removeEventListener('abort', onExternalAbort);
+          }
+          const fullText = edgeData.data.content || edgeData.data.text || '';
+          if (fullText) {
+            onToken(fullText, fullText);
+          }
+          return {
+            content: fullText,
+            modelUsed: edgeData.data.model || model,
+          };
+        }
+      }
       if (signal) {
         signal.removeEventListener('abort', onExternalAbort);
       }

@@ -130,7 +130,11 @@ export function aiProxyPlugin(env = {}) {
             }
 
             const abortController = new AbortController();
-            req.on('close', () => abortController.abort());
+            res.on('close', () => {
+              if (!res.writableEnded) {
+                abortController.abort();
+              }
+            });
 
             if (stream) {
               const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(
@@ -202,7 +206,7 @@ export function aiProxyPlugin(env = {}) {
             if (!res.headersSent) {
               res.statusCode = 500;
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ error: err.message || 'Gemini proxy internal failure' }));
+              res.end(JSON.stringify({ error: { message: err.message || 'Gemini proxy internal failure' } }));
             }
           }
         });
@@ -235,7 +239,11 @@ export function aiProxyPlugin(env = {}) {
             } catch {}
 
             const abortController = new AbortController();
-            req.on('close', () => abortController.abort());
+            res.on('close', () => {
+              if (!res.writableEnded) {
+                abortController.abort();
+              }
+            });
 
             const upstreamRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
@@ -285,7 +293,7 @@ export function aiProxyPlugin(env = {}) {
             if (!res.headersSent) {
               res.statusCode = 500;
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ error: err.message || 'Groq chat proxy internal failure' }));
+              res.end(JSON.stringify({ error: { message: err.message || 'Groq chat proxy internal failure' } }));
             }
           }
         });

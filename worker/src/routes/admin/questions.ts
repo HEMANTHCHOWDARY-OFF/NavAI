@@ -1,7 +1,7 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
-import { parsePaginationParams } from '../../../../shared/validation/schemas';
+import { parsePaginationParams, sanitizeSearchString } from '../../../../shared/validation/schemas';
 
 export async function handleGetQuestions(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const url = new URL(request.url);
@@ -12,7 +12,10 @@ export async function handleGetQuestions(request: Request, env: Env, auth: Admin
     let query = supabase.from('generated_questions').select('id, user_id, job_role, question_count, storage_path, created_at, updated_at, profiles(email, full_name)', { count: 'exact' });
 
     if (pagination.search) {
-      query = query.ilike('job_role', `%${pagination.search}%`);
+      const clean = sanitizeSearchString(pagination.search);
+      if (clean) {
+        query = query.ilike('job_role', `%${clean}%`);
+      }
     }
 
     const from = (pagination.page - 1) * pagination.limit;

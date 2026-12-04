@@ -1,0 +1,303 @@
+Date : 2026-12-04 09:38:32
+Directory : c:\Users\chowd\Desktop\NavAi
+Total : 217 files,  64330 codes, 3225 comments, 6248 blanks, all 73803 lines
+
+Languages
++--------------------+------------+------------+------------+------------+------------+
+| language           | files      | code       | comment    | blank      | total      |
++--------------------+------------+------------+------------+------------+------------+
+| JavaScript JSX     |         99 |     24,944 |      1,223 |      2,252 |     28,419 |
+| JavaScript         |         49 |     16,365 |      1,580 |      2,022 |     19,967 |
+| JSON               |         13 |     13,005 |          0 |         11 |     13,016 |
+| YAML               |          3 |      3,356 |          0 |        933 |      4,289 |
+| TypeScript         |         29 |      2,813 |        139 |        431 |      3,383 |
+| MS SQL             |          9 |      1,608 |        212 |        216 |      2,036 |
+| Markdown           |          5 |      1,359 |          0 |        282 |      1,641 |
+| PostCSS            |          2 |        519 |         57 |         73 |        649 |
+| HTML               |          3 |        287 |         14 |         22 |        323 |
+| XML                |          4 |         61 |          0 |          5 |         66 |
+| JSON with Comments |          1 |         13 |          0 |          1 |         14 |
++--------------------+------------+------------+------------+------------+------------+
+
+Directories
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                          | files      | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                             |        217 |     64,330 |      3,225 |      6,248 |     73,803 |
+| . (Files)                                                                                     |          6 |     10,283 |          0 |      1,016 |     11,299 |
+| .github                                                                                       |          1 |         95 |          0 |         16 |        111 |
+| .github\workflows                                                                             |          1 |         95 |          0 |         16 |        111 |
+| admin-app                                                                                     |         42 |      8,010 |         88 |        504 |      8,602 |
+| admin-app (Files)                                                                             |          6 |      2,927 |          1 |          8 |      2,936 |
+| admin-app\public                                                                              |          1 |          7 |          0 |          1 |          8 |
+| admin-app\src                                                                                 |         35 |      5,076 |         87 |        495 |      5,658 |
+| admin-app\src (Files)                                                                         |          3 |        138 |          8 |         23 |        169 |
+| admin-app\src\components                                                                      |          8 |        351 |          5 |         39 |        395 |
+| admin-app\src\components\common                                                               |          8 |        351 |          5 |         39 |        395 |
+| admin-app\src\contexts                                                                        |          2 |        373 |          5 |         40 |        418 |
+| admin-app\src\layouts                                                                         |          3 |        300 |         10 |         26 |        336 |
+| admin-app\src\pages                                                                           |         16 |      3,046 |         44 |        247 |      3,337 |
+| admin-app\src\services                                                                        |          3 |        868 |         15 |        120 |      1,003 |
+| docs                                                                                          |          2 |        356 |          0 |         64 |        420 |
+| project details                                                                               |          1 |        583 |          0 |        121 |        704 |
+| responsive-report                                                                             |          2 |      1,300 |          0 |          0 |      1,300 |
+| shared                                                                                        |          6 |        386 |         16 |         43 |        445 |
+| shared (Files)                                                                                |          4 |        200 |          4 |         14 |        218 |
+| shared\types                                                                                  |          1 |        157 |          8 |         20 |        185 |
+| shared\validation                                                                             |          1 |         29 |          4 |          9 |         42 |
+| supabase                                                                                      |         13 |      2,238 |        271 |        334 |      2,843 |
+| supabase\functions                                                                            |          4 |        630 |         59 |        118 |        807 |
+| supabase\functions\ai-gateway                                                                 |          2 |        362 |         25 |         54 |        441 |
+| supabase\functions\credits-manager                                                            |          1 |        123 |         16 |         29 |        168 |
+| supabase\functions\storage-manager                                                            |          1 |        145 |         18 |         35 |        198 |
+| supabase\migrations                                                                           |          9 |      1,608 |        212 |        216 |      2,036 |
+| user-app                                                                                      |        119 |     37,343 |      2,786 |      3,865 |     43,994 |
+| user-app (Files)                                                                              |          7 |        745 |         32 |         83 |        860 |
+| user-app\public                                                                               |          5 |        253 |          5 |         12 |        270 |
+| user-app\scripts                                                                              |          2 |        256 |         11 |         48 |        315 |
+| user-app\src                                                                                  |        105 |     36,089 |      2,738 |      3,722 |     42,549 |
+| user-app\src (Files)                                                                          |          2 |        679 |         63 |         86 |        828 |
+| user-app\src\assets                                                                           |          1 |        394 |          0 |          1 |        395 |
+| user-app\src\components                                                                       |         64 |     19,820 |      1,096 |      1,757 |     22,673 |
+| user-app\src\components (Files)                                                               |         43 |     16,856 |        891 |      1,476 |     19,223 |
+| user-app\src\components\interview                                                             |          8 |        901 |        109 |        101 |      1,111 |
+| user-app\src\components\landing                                                               |         13 |      2,063 |         96 |        180 |      2,339 |
+| user-app\src\config                                                                           |          1 |        127 |         30 |         10 |        167 |
+| user-app\src\contexts                                                                         |          4 |        763 |         49 |        108 |        920 |
+| user-app\src\hooks                                                                            |          3 |         54 |          0 |         16 |         70 |
+| user-app\src\services                                                                         |          8 |      1,865 |        271 |        298 |      2,434 |
+| user-app\src\tests                                                                            |          6 |      3,055 |        416 |        532 |      4,003 |
+| user-app\src\utils                                                                            |         16 |      9,332 |        813 |        914 |     11,059 |
+| worker                                                                                        |         25 |      3,736 |         64 |        285 |      4,085 |
+| worker (Files)                                                                                |          3 |      1,741 |          0 |          3 |      1,744 |
+| worker\src                                                                                    |         22 |      1,995 |         64 |        282 |      2,341 |
+| worker\src (Files)                                                                            |          2 |        209 |         23 |         40 |        272 |
+| worker\src\middleware                                                                         |          4 |        338 |          5 |         40 |        383 |
+| worker\src\routes                                                                             |         14 |      1,359 |         27 |        194 |      1,580 |
+| worker\src\routes\admin                                                                       |         14 |      1,359 |         27 |        194 |      1,580 |
+| worker\src\services                                                                           |          2 |         89 |          9 |          8 |        106 |
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-----------------------------------------------------------------------------------------------+--------------------+------------+------------+------------+------------+
+| filename                                                                                      | language           | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------+--------------------+------------+------------+------------+------------+
+| c:\Users\chowd\Desktop\NavAi\.github\workflows\ci.yml                                         | YAML               |         95 |          0 |         16 |        111 |
+| c:\Users\chowd\Desktop\NavAi\PROJECT_AUDIT_REPORT.md                                          | Markdown           |        231 |          0 |         55 |        286 |
+| c:\Users\chowd\Desktop\NavAi\README.md                                                        | Markdown           |        189 |          0 |         42 |        231 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\index.html                                             | HTML               |         19 |          0 |          1 |         20 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\package-lock.json                                      | JSON               |      2,793 |          0 |          1 |      2,794 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\package.json                                           | JSON               |         25 |          0 |          1 |         26 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\postcss.config.js                                      | JavaScript         |          6 |          0 |          1 |          7 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\public\favicon.svg                                     | XML                |          7 |          0 |          1 |          8 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\App.jsx                                            | JavaScript JSX     |         45 |          4 |          6 |         55 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\Badge.jsx                        | JavaScript JSX     |         31 |          0 |          8 |         39 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\DataTable.jsx                    | JavaScript JSX     |         79 |          0 |          5 |         84 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\EmptyState.jsx                   | JavaScript JSX     |         23 |          0 |          2 |         25 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\FilterBar.jsx                    | JavaScript JSX     |         61 |          0 |          4 |         65 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\LoadingSkeleton.jsx              | JavaScript JSX     |         24 |          0 |          2 |         26 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\Modal.jsx                        | JavaScript JSX     |         49 |          5 |          7 |         61 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\Pagination.jsx                   | JavaScript JSX     |         37 |          0 |          7 |         44 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\components\common\StatCard.jsx                     | JavaScript JSX     |         47 |          0 |          4 |         51 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\contexts\AdminAuthContext.jsx                      | JavaScript JSX     |        274 |          2 |         29 |        305 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\contexts\ThemeContext.jsx                          | JavaScript JSX     |         99 |          3 |         11 |        113 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\index.css                                          | PostCSS            |         84 |          4 |         15 |        103 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\layouts\AdminLayout.jsx                            | JavaScript JSX     |         52 |          0 |          8 |         60 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\layouts\AdminSidebar.jsx                           | JavaScript JSX     |        174 |          5 |         10 |        189 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\layouts\AdminTopNav.jsx                            | JavaScript JSX     |         74 |          5 |          8 |         87 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\main.jsx                                           | JavaScript JSX     |          9 |          0 |          2 |         11 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AIInterviewManagement.jsx                    | JavaScript JSX     |        175 |          1 |         11 |        187 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AIUsageMonitoring.jsx                        | JavaScript JSX     |        126 |          2 |         14 |        142 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AccessDenied.jsx                             | JavaScript JSX     |         56 |          0 |          9 |         65 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AdminRoleManagement.jsx                      | JavaScript JSX     |        253 |          4 |         25 |        282 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AnalyticsReports.jsx                         | JavaScript JSX     |        135 |          3 |         14 |        152 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\AuditLogsSecurity.jsx                        | JavaScript JSX     |        190 |          1 |         11 |        202 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\Login.jsx                                    | JavaScript JSX     |        121 |          2 |         14 |        137 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\LoginAnalytics.jsx                           | JavaScript JSX     |        134 |          2 |         14 |        150 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\Overview.jsx                                 | JavaScript JSX     |        283 |          6 |         26 |        315 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\PaymentsTransactions.jsx                     | JavaScript JSX     |        132 |          2 |          9 |        143 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\QuestionGeneratorManagement.jsx              | JavaScript JSX     |        109 |          0 |          8 |        117 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\ResumeManagement.jsx                         | JavaScript JSX     |        190 |          2 |         13 |        205 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\ResumeScreening.jsx                          | JavaScript JSX     |        174 |          2 |         11 |        187 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\SupportFeedback.jsx                          | JavaScript JSX     |        355 |          4 |         22 |        381 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\SystemSettings.jsx                           | JavaScript JSX     |        225 |          4 |         24 |        253 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\pages\UserManagement.jsx                           | JavaScript JSX     |        388 |          9 |         22 |        419 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\services\api.js                                    | JavaScript         |        169 |         15 |         35 |        219 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\services\directAdminFallback.js                    | JavaScript         |        687 |          0 |         82 |        769 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\src\services\supabaseAdminClient.js                    | JavaScript         |         12 |          0 |          3 |         15 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\tailwind.config.js                                     | JavaScript         |         39 |          1 |          1 |         41 |
+| c:\Users\chowd\Desktop\NavAi\admin-app\vite.config.js                                         | JavaScript         |         45 |          0 |          3 |         48 |
+| c:\Users\chowd\Desktop\NavAi\docs\ADMIN_PORTAL_ARCHITECTURE_DEPLOYMENT.md                     | Markdown           |        237 |          0 |         33 |        270 |
+| c:\Users\chowd\Desktop\NavAi\docs\CLOUDFLARE_MONOREPO_DEPLOYMENT_GUIDE.md                     | Markdown           |        119 |          0 |         31 |        150 |
+| c:\Users\chowd\Desktop\NavAi\package-lock.json                                                | JSON               |      6,576 |          0 |          1 |      6,577 |
+| c:\Users\chowd\Desktop\NavAi\package.json                                                     | JSON               |         26 |          0 |          1 |         27 |
+| c:\Users\chowd\Desktop\NavAi\pnpm-lock.yaml                                                   | YAML               |      3,251 |          0 |        916 |      4,167 |
+| c:\Users\chowd\Desktop\NavAi\pnpm-workspace.yaml                                              | YAML               |         10 |          0 |          1 |         11 |
+| c:\Users\chowd\Desktop\NavAi\project details\architecture (1).md                              | Markdown           |        583 |          0 |        121 |        704 |
+| c:\Users\chowd\Desktop\NavAi\responsive-report\audit-results.json                             | JSON               |        143 |          0 |          0 |        143 |
+| c:\Users\chowd\Desktop\NavAi\responsive-report\verification-results.json                      | JSON               |      1,157 |          0 |          0 |      1,157 |
+| c:\Users\chowd\Desktop\NavAi\shared\.navai-runtime-state.json                                 | JSON               |         61 |          0 |          0 |         61 |
+| c:\Users\chowd\Desktop\NavAi\shared\index.ts                                                  | TypeScript         |          2 |          4 |          2 |          8 |
+| c:\Users\chowd\Desktop\NavAi\shared\package.json                                              | JSON               |         13 |          0 |          1 |         14 |
+| c:\Users\chowd\Desktop\NavAi\shared\types\index.ts                                            | TypeScript         |        157 |          8 |         20 |        185 |
+| c:\Users\chowd\Desktop\NavAi\shared\validation\schemas.ts                                     | TypeScript         |         29 |          4 |          9 |         42 |
+| c:\Users\chowd\Desktop\NavAi\shared\viteLocalStatePlugin.js                                   | JavaScript         |        124 |          0 |         11 |        135 |
+| c:\Users\chowd\Desktop\NavAi\supabase\functions\ai-gateway\index.ts                           | TypeScript         |        270 |          8 |         33 |        311 |
+| c:\Users\chowd\Desktop\NavAi\supabase\functions\ai-gateway\openrouter.ts                      | TypeScript         |         92 |         17 |         21 |        130 |
+| c:\Users\chowd\Desktop\NavAi\supabase\functions\credits-manager\index.ts                      | TypeScript         |        123 |         16 |         29 |        168 |
+| c:\Users\chowd\Desktop\NavAi\supabase\functions\storage-manager\index.ts                      | TypeScript         |        145 |         18 |         35 |        198 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261001_storage_and_retention.sql           | MS SQL             |        122 |         20 |         21 |        163 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261002_credit_and_subscription_system.sql  | MS SQL             |        590 |         80 |         69 |        739 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261003_user_onboarding.sql                 | MS SQL             |        119 |         17 |         12 |        148 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261004_admin_portal_rbac_and_audit.sql     | MS SQL             |        325 |         46 |         53 |        424 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261005_seed_super_admin.sql                | MS SQL             |         53 |         11 |          6 |         70 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261016_upgrade_interview_sessions.sql      | MS SQL             |         34 |         14 |          5 |         53 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261203_security_hardening_rpcs_and_rls.sql | MS SQL             |        331 |         20 |         44 |        395 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261204_public_read_system_settings.sql     | MS SQL             |          5 |          1 |          1 |          7 |
+| c:\Users\chowd\Desktop\NavAi\supabase\migrations\20261205_create_support_tickets.sql          | MS SQL             |         29 |          3 |          5 |         37 |
+| c:\Users\chowd\Desktop\NavAi\user-app\index.html                                              | HTML               |        116 |          9 |         15 |        140 |
+| c:\Users\chowd\Desktop\NavAi\user-app\package.json                                            | JSON               |         42 |          0 |          1 |         43 |
+| c:\Users\chowd\Desktop\NavAi\user-app\portBridge.cjs                                          | JavaScript         |         65 |          1 |         11 |         77 |
+| c:\Users\chowd\Desktop\NavAi\user-app\postcss.config.js                                       | JavaScript         |          6 |          0 |          1 |          7 |
+| c:\Users\chowd\Desktop\NavAi\user-app\public\ai.json                                          | JSON               |         47 |          0 |          2 |         49 |
+| c:\Users\chowd\Desktop\NavAi\user-app\public\favicon.svg                                      | XML                |          8 |          0 |          1 |          9 |
+| c:\Users\chowd\Desktop\NavAi\user-app\public\navai-icon.svg                                   | XML                |          8 |          0 |          1 |          9 |
+| c:\Users\chowd\Desktop\NavAi\user-app\public\sitemap.xml                                      | XML                |         38 |          0 |          2 |         40 |
+| c:\Users\chowd\Desktop\NavAi\user-app\public\test_voice_compare.html                          | HTML               |        152 |          5 |          6 |        163 |
+| c:\Users\chowd\Desktop\NavAi\user-app\scripts\responsive-audit.cjs                            | JavaScript         |         85 |          2 |         17 |        104 |
+| c:\Users\chowd\Desktop\NavAi\user-app\scripts\verify-responsive.cjs                           | JavaScript         |        171 |          9 |         31 |        211 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\assets\loading-animation.json                       | JSON               |        394 |          0 |          1 |        395 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIDisclaimer.jsx                         | JavaScript JSX     |         13 |          0 |          3 |         16 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIInterview.jsx                          | JavaScript JSX     |         31 |          3 |          8 |         42 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIInterviewEvaluation.jsx                | JavaScript JSX     |        327 |         16 |         28 |        371 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIInterviewMain.jsx                      | JavaScript JSX     |        862 |         55 |         84 |      1,001 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIInterviewSession.jsx                   | JavaScript JSX     |      1,510 |        119 |        167 |      1,796 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIInterviewSidebar.jsx                   | JavaScript JSX     |        165 |         15 |         16 |        196 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIPreview.jsx                            | JavaScript JSX     |          0 |          0 |          1 |          1 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIQuestionGenerator.jsx                  | JavaScript JSX     |         62 |          3 |         10 |         75 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIQuestionGeneratorMain.jsx              | JavaScript JSX     |      1,808 |         29 |        126 |      1,963 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AIQuestionGeneratorSidebar.jsx           | JavaScript JSX     |        227 |          9 |         15 |        251 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AdminCreditInspectorModal.jsx            | JavaScript JSX     |        303 |         10 |         23 |        336 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\Antigravity.jsx                          | JavaScript JSX     |        152 |          2 |         38 |        192 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AppLayout.jsx                            | JavaScript JSX     |        280 |         15 |         25 |        320 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ApplicationDecisionGuide.jsx             | JavaScript JSX     |         78 |          8 |          7 |         93 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\AuthShowcasePanel.jsx                    | JavaScript JSX     |        276 |          9 |         19 |        304 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ErrorBoundary.jsx                        | JavaScript JSX     |         85 |          9 |         15 |        109 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\HeaderCreditPill.jsx                     | JavaScript JSX     |        140 |         10 |         14 |        164 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\InsufficientCreditsModal.jsx             | JavaScript JSX     |        120 |          7 |         14 |        141 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\LandingPage.jsx                          | JavaScript JSX     |         78 |         15 |         24 |        117 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\LoadingAnimation.jsx                     | JavaScript JSX     |         86 |          7 |          5 |         98 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\Login.jsx                                | JavaScript JSX     |        275 |         13 |         25 |        313 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\LottieLoadingAnimation.jsx               | JavaScript JSX     |         32 |          1 |          4 |         37 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\MainContent.jsx                          | JavaScript JSX     |      1,911 |         74 |        126 |      2,111 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\MaintenanceScreen.jsx                    | JavaScript JSX     |         53 |          0 |         11 |         64 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\Onboarding.jsx                           | JavaScript JSX     |        390 |         21 |         31 |        442 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\PreInterviewReadiness.jsx                | JavaScript JSX     |        242 |         13 |         25 |        280 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\Register.jsx                             | JavaScript JSX     |        322 |          5 |         28 |        355 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeBuilder.jsx                        | JavaScript JSX     |        161 |          4 |         17 |        182 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeBuilderMain.jsx                    | JavaScript JSX     |      1,610 |         49 |        110 |      1,769 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeBuilderSidebar.jsx                 | JavaScript JSX     |        119 |          9 |         10 |        138 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeDocumentPreview.jsx                | JavaScript JSX     |        524 |         23 |         34 |        581 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumePDF.jsx                            | JavaScript JSX     |        563 |         46 |         47 |        656 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeReportVisualizations.jsx           | JavaScript JSX     |        641 |         52 |         59 |        752 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeScreener.jsx                       | JavaScript JSX     |         31 |          3 |          8 |         42 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeScreenerMain.jsx                   | JavaScript JSX     |        607 |         17 |         50 |        674 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeScreenerSidebar.jsx                | JavaScript JSX     |        153 |         14 |         15 |        182 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeScreeningReport.jsx                | JavaScript JSX     |        722 |         35 |         37 |        794 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ResumeScreeningReportPDF.jsx             | JavaScript JSX     |        838 |         84 |         80 |      1,002 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\SidebarNavigation.jsx                    | JavaScript JSX     |        188 |         14 |         15 |        217 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\SplitText.jsx                            | JavaScript JSX     |        151 |          4 |         15 |        170 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\StandaloneInterviewWorkspacePage.jsx     | JavaScript JSX     |        351 |         40 |         43 |        434 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\StandaloneResumeScreeningReportPage.jsx  | JavaScript JSX     |        279 |         14 |         32 |        325 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\ThinkingOrbPill.jsx                      | JavaScript JSX     |         90 |         15 |         12 |        117 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\AIInterviewerPanel.jsx         | JavaScript JSX     |        170 |         19 |         17 |        206 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\CandidateVideoPanel.jsx        | JavaScript JSX     |        246 |         25 |         28 |        299 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\ChatMessage.jsx                | JavaScript JSX     |         67 |          8 |          6 |         81 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\InterviewChatPanel.jsx         | JavaScript JSX     |        146 |         15 |         16 |        177 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\InterviewHeader.jsx            | JavaScript JSX     |         82 |         11 |         11 |        104 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\InterviewSplitter.jsx          | JavaScript JSX     |         73 |         17 |          7 |         97 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\MessageComposer.jsx            | JavaScript JSX     |        110 |         14 |         15 |        139 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\interview\index.js                       | JavaScript         |          7 |          0 |          1 |          8 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\AISection.jsx                    | JavaScript JSX     |        202 |          7 |         15 |        224 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\AnimatedBackground.jsx           | JavaScript JSX     |         78 |          8 |         11 |         97 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\CollaborationSection.jsx         | JavaScript JSX     |        138 |          9 |         16 |        163 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\CustomCursor.jsx                 | JavaScript JSX     |        111 |          4 |         15 |        130 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\FeatureExperience.jsx            | JavaScript JSX     |        409 |         17 |         35 |        461 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\FinalCTA.jsx                     | JavaScript JSX     |         68 |          6 |          9 |         83 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\Footer.jsx                       | JavaScript JSX     |         74 |          5 |          7 |         86 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\Hero.jsx                         | JavaScript JSX     |        204 |         13 |         18 |        235 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\IntroSection.jsx                 | JavaScript JSX     |         82 |          3 |          8 |         93 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\Navbar.jsx                       | JavaScript JSX     |        234 |          9 |         15 |        258 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\PhilosophySection.jsx            | JavaScript JSX     |        190 |          4 |         11 |        205 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\PricingSection.jsx               | JavaScript JSX     |        195 |          8 |         14 |        217 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\components\landing\SocialProof.jsx                  | JavaScript JSX     |         78 |          3 |          6 |         87 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\config\creditConfig.js                              | JavaScript         |        127 |         30 |         10 |        167 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\contexts\AuthContext.jsx                            | JavaScript JSX     |        459 |         23 |         60 |        542 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\contexts\CreditContext.jsx                          | JavaScript JSX     |        173 |         19 |         27 |        219 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\contexts\SidebarContext.jsx                         | JavaScript JSX     |         29 |          0 |          7 |         36 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\contexts\ThemeContext.jsx                           | JavaScript JSX     |        102 |          7 |         14 |        123 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\hooks\useMousePosition.js                           | JavaScript         |         22 |          0 |          5 |         27 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\hooks\useReducedMotion.js                           | JavaScript         |         14 |          0 |          6 |         20 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\hooks\useScrollProgress.js                          | JavaScript         |         18 |          0 |          5 |         23 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\index.css                                           | PostCSS            |        435 |         53 |         58 |        546 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\main.jsx                                            | JavaScript JSX     |        244 |         10 |         28 |        282 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\aiProvider.js                              | JavaScript         |        155 |         42 |         25 |        222 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\careerMetricsService.js                    | JavaScript         |        194 |         45 |         32 |        271 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\creditService.js                           | JavaScript         |        410 |         42 |         58 |        510 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\profileService.js                          | JavaScript         |        259 |         32 |         37 |        328 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\screeningReportService.js                  | JavaScript         |        295 |         27 |         20 |        342 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\storage.js                                 | JavaScript         |        343 |         71 |         91 |        505 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\supportService.js                          | JavaScript         |        128 |          9 |         20 |        157 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\services\systemSettingsService.js                   | JavaScript         |         81 |          3 |         15 |         99 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\creditSystem.test.js                          | JavaScript         |        176 |         58 |         39 |        273 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\interviewExperience.test.js                   | JavaScript         |      1,620 |        131 |        321 |      2,072 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\questionLab.test.js                           | JavaScript         |        148 |          1 |         15 |        164 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\realTimeStreaming.test.js                     | JavaScript         |        251 |         31 |         49 |        331 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\resumeScreener.test.js                        | JavaScript         |        337 |         75 |         50 |        462 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\tests\resumeValidator.test.js                       | JavaScript         |        523 |        120 |         58 |        701 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\femaleVoiceSynthesis.js                       | JavaScript         |          1 |          6 |          2 |          9 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\geminiService.js                              | JavaScript         |      1,476 |         99 |        134 |      1,709 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\groqService.js                                | JavaScript         |        456 |         32 |         70 |        558 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\interviewOrchestrator.js                      | JavaScript         |      3,181 |        180 |        218 |      3,579 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\interviewQuestionEngine.js                    | JavaScript         |        882 |         46 |         46 |        974 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\interviewVoiceSynthesis.js                    | JavaScript         |        663 |         51 |         62 |        776 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\jobDescriptionValidator.js                    | JavaScript         |        343 |         64 |         31 |        438 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\openrouterService.js                          | JavaScript         |         65 |          9 |          8 |         82 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\progressiveTextStreamer.js                    | JavaScript         |         82 |         15 |         15 |        112 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\resumeExtractionValidator.js                  | JavaScript         |        130 |         26 |         19 |        175 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\resumeValidator.js                            | JavaScript         |        801 |        100 |        108 |      1,009 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\screeningScoringEngine.js                     | JavaScript         |        445 |         83 |         63 |        591 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\sentenceStreamBuffer.js                       | JavaScript         |        244 |         49 |         45 |        338 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\streamingAudioQueue.js                        | JavaScript         |        551 |         53 |         89 |        693 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\supabase.js                                   | JavaScript         |          1 |          0 |          1 |          2 |
+| c:\Users\chowd\Desktop\NavAi\user-app\src\utils\supabaseClient.js                             | JavaScript         |         11 |          0 |          3 |         14 |
+| c:\Users\chowd\Desktop\NavAi\user-app\tailwind.config.js                                      | JavaScript         |         58 |          4 |          1 |         63 |
+| c:\Users\chowd\Desktop\NavAi\user-app\vite-ai-proxy.js                                        | JavaScript         |        294 |         14 |         40 |        348 |
+| c:\Users\chowd\Desktop\NavAi\user-app\vite.config.js                                          | JavaScript         |        164 |          4 |         14 |        182 |
+| c:\Users\chowd\Desktop\NavAi\worker\package-lock.json                                         | JSON               |      1,708 |          0 |          1 |      1,709 |
+| c:\Users\chowd\Desktop\NavAi\worker\package.json                                              | JSON               |         20 |          0 |          1 |         21 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\config.ts                                             | TypeScript         |         12 |          0 |          2 |         14 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\index.ts                                              | TypeScript         |        197 |         23 |         38 |        258 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\middleware\authentication.ts                          | TypeScript         |         98 |          0 |          9 |        107 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\middleware\authorization.ts                           | TypeScript         |        145 |          2 |         15 |        162 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\middleware\cors.ts                                    | TypeScript         |         22 |          0 |          6 |         28 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\middleware\rateLimit.ts                               | TypeScript         |         73 |          3 |         10 |         86 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\aiMonitoring.ts                          | TypeScript         |         84 |          0 |         10 |         94 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\analytics.ts                             | TypeScript         |         76 |          3 |          9 |         88 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\auditLogs.ts                             | TypeScript         |         54 |          0 |         11 |         65 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\authAnalytics.ts                         | TypeScript         |         57 |          3 |          8 |         68 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\dashboard.ts                             | TypeScript         |        113 |         10 |         16 |        139 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\interviews.ts                            | TypeScript         |         91 |          0 |         15 |        106 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\payments.ts                              | TypeScript         |         49 |          1 |          6 |         56 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\questions.ts                             | TypeScript         |         46 |          0 |          9 |         55 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\resumes.ts                               | TypeScript         |        101 |          1 |         16 |        118 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\roles.ts                                 | TypeScript         |        175 |          1 |         25 |        201 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\screenings.ts                            | TypeScript         |         91 |          0 |         15 |        106 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\settings.ts                              | TypeScript         |         91 |          0 |         12 |        103 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\support.ts                               | TypeScript         |        100 |          2 |          9 |        111 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\routes\admin\users.ts                                 | TypeScript         |        231 |          6 |         33 |        270 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\services\auditService.ts                              | TypeScript         |         52 |          2 |          5 |         59 |
+| c:\Users\chowd\Desktop\NavAi\worker\src\services\supabaseService.ts                           | TypeScript         |         37 |          7 |          3 |         47 |
+| c:\Users\chowd\Desktop\NavAi\worker\tsconfig.json                                             | JSON with Comments |         13 |          0 |          1 |         14 |
+| Total                                                                                         |                    |     64,330 |      3,225 |      6,248 |     73,803 |
++-----------------------------------------------------------------------------------------------+--------------------+------------+------------+------------+------------+

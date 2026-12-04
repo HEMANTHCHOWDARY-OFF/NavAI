@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import ResumeBuilderSidebar from './ResumeBuilderSidebar.jsx';
 import ResumeBuilderMain from './ResumeBuilderMain.jsx';
-import { uploadResume } from '../services/storage';
+import { supabase } from '../utils/supabaseClient';
+import { BUCKET_NAME } from '../services/storage';
 
 const ResumeBuilder = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -90,34 +91,51 @@ const ResumeBuilder = () => {
       alert('Please log in to save your resume.');
       return null;
     }
+    const safeName = `${formData.personalInfo.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'Resume'}.json`;
     try {
-      // Create PDF blob/file representation of current resume form data
-      const jsonBlob = new Blob([JSON.stringify(formData, null, 2)], { type: 'application/json' });
-      const resumeName = `${formData.personalInfo.name.replace(/\s+/g, '_') || 'Resume'}.json`;
-      const file = new File([jsonBlob], resumeName, { type: 'application/pdf' });
+      // Persist draft locally for instant reload & demo mode
+      localStorage.setItem(`navai_resume_draft_${user.id}`, JSON.stringify(formData));
 
-      // Save to private Supabase Storage and enforce MAX_RESUMES_PER_USER = 2
-      const stored = await uploadResume(file);
-      alert('Resume saved to Supabase Storage. (Retaining 2 newest resumes).');
-      return stored;
-    } catch (error) {
-      console.warn('Storage save notice, attempting backend fallback:', error);
-      try {
-        const resumeData = { ...formData, userId: user.id };
-        const response = await api.post('/api/resumes', resumeData);
-        return response.data;
-      } catch (backendError) {
-        console.error('Error saving resume:', backendError);
-        alert(error.message || 'Failed to save resume. Please try again.');
-        return null;
+      if (user.isDemo) {
+        alert('Resume draft saved locally in Demo Mode.');
+        return { id: 'demo_draft', fileName: safeName };
       }
+
+      const jsonBlob = new Blob([JSON.stringify(formData, null, 2)], { type: 'application/json' });
+      const storagePath = `users/${user.id}/resume-drafts/${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(storagePath, jsonBlob, {
+          contentType: 'application/json',
+          upsert: true,
+        });
+
+      if (uploadError) throw uploadError;
+
+      alert('Resume draft saved to Supabase Storage.');
+      return { id: storagePath, fileName: safeName, storagePath };
+    } catch (error) {
+      console.error('Error saving resume draft:', error);
+      alert(error.message || 'Failed to save resume. Please try again.');
+      return null;
     }
   };
 
-  const loadResume = async (resumeId) => {
+  const loadResume = async (storagePath) => {
+    if (!user) return;
     try {
-      const response = await api.get(`/api/resumes/${resumeId}`);
-      setFormData(response.data);
+      if (user.isDemo || !storagePath) {
+        const local = localStorage.getItem(`navai_resume_draft_${user.id}`);
+        if (local) {
+          setFormData(JSON.parse(local));
+        }
+        return;
+      }
+
+      const { data, error } = await supabase.storage.from(BUCKET_NAME).download(storagePath);
+      if (error || !data) throw error || new Error('Draft not found');
+      const text = await data.text();
+      setFormData(JSON.parse(text));
     } catch (error) {
       console.error('Error loading resume:', error);
       alert('Failed to load resume. Please try again.');
@@ -125,12 +143,12 @@ const ResumeBuilder = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex w-full font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
+    <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex w-full min-w-0 overflow-x-hidden font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
       {/* Mobile Menu Toggle */}
       <button
         onClick={toggleSidebar}
         data-cursor="MENU"
-        className="fixed top-2.5 left-3 z-40 md:hidden bg-[#FFFFFF] dark:bg-[#0A0A0A] text-[#2F6B4F] dark:text-[#FF7028] p-2 rounded-xl shadow-xs hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
+        className="fixed top-1.5 left-3 z-40 md:hidden bg-[#FFFFFF] dark:bg-[#0A0A0A] text-[#2F6B4F] dark:text-[#FF7028] p-2 rounded-xl shadow-xs hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
         aria-label="Open resume studio menu"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

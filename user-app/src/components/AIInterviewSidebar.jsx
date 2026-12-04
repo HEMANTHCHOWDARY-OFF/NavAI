@@ -1,11 +1,13 @@
 import React from 'react';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
 
-const AIInterviewSidebar = ({ isOpen, toggleSidebar }) => {
+const AIInterviewSidebar = ({ isOpen, toggleSidebar, onNewInterview }) => {
   const { isCollapsed, toggleCollapse } = useSidebar();
 
   const handleNewInterview = () => {
-    window.location.reload();
+    if (onNewInterview) {
+      onNewInterview();
+    }
   };
 
   return (

@@ -52,7 +52,7 @@ export const IntroSection = () => {
             initial={{ opacity: 0, y: 24 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 grid grid-cols-3 gap-4"
+            className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4"
           >
             <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">

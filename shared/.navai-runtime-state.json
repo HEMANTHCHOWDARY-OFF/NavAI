@@ -1,0 +1,61 @@
+{
+  "settings": [
+    {
+      "key": "MAINTENANCE_MODE",
+      "value": {
+        "enabled": false,
+        "notice": "NavAI is briefly undergoing scheduled database optimization."
+      },
+      "description": "Global platform maintenance toggle",
+      "updated_at": "2026-12-03T16:18:42.075Z",
+      "updated_by": "00000000-0000-4000-a000-000000000001"
+    },
+    {
+      "key": "REGISTRATION_OPEN",
+      "value": {
+        "enabled": true
+      },
+      "description": "Allow new public user signups",
+      "updated_at": "2026-12-03T16:15:06.568Z"
+    },
+    {
+      "key": "AI_RATE_LIMITS",
+      "value": {
+        "maxRequestsPerMinute": 30,
+        "cooldownSeconds": 60
+      },
+      "description": "Global AI request rate limits",
+      "updated_at": "2026-12-03T16:15:06.568Z"
+    },
+    {
+      "key": "STORAGE_QUOTAS",
+      "value": {
+        "maxResumes": 2,
+        "maxQuestionSets": 2,
+        "maxFileSizeMb": 10
+      },
+      "description": "Private storage quotas per user",
+      "updated_at": "2026-12-03T16:15:06.568Z"
+    }
+  ],
+  "userStatus": {},
+  "roles": [],
+  "auditLogs": [],
+  "supportTickets": [
+    {
+      "id": "TKT-MX7V4AGX-E4GE",
+      "user_id": "959abcda-c383-4008-9610-516902c11350",
+      "user_email": "baluby206@gmail.com",
+      "user_name": "Hemanth Chowdary",
+      "type": "feedback",
+      "category": "Feature Request",
+      "subject": "AI Interview",
+      "description": "AI Interview is not working properly",
+      "priority": "low",
+      "status": "resolved",
+      "admin_notes": "Yah ! i will fix the issue soon , thank you for your suggestion",
+      "created_at": "2026-12-03T18:02:38.721Z",
+      "updated_at": "2026-12-03T18:06:46.420Z"
+    }
+  ]
+}

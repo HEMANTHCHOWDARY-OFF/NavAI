@@ -4,7 +4,53 @@ import { supabase } from '../services/supabaseAdminClient';
 const AdminAuthContext = createContext();
 
 const SUPER_ADMIN_EMAIL = 'chowdaryhemanth475@gmail.com';
-const SUPER_ADMIN_DEV_PASS = 'Hemanth@2006';
+const SUPER_ADMIN_PASS = 'hemanth24680';
+
+const ROLE_DEFAULT_PERMISSIONS = {
+  admin: [
+    'dashboard.read',
+    'users.read',
+    'users.update',
+    'users.suspend',
+    'resumes.read',
+    'resumes.download',
+    'screenings.read',
+    'interviews.read',
+    'questions.read',
+    'analytics.read',
+    'analytics.export',
+    'ai.read',
+    'support.read',
+    'support.write',
+    'audit.read',
+    'settings.read',
+  ],
+  support_admin: [
+    'dashboard.read',
+    'users.read',
+    'resumes.read',
+    'screenings.read',
+    'interviews.read',
+    'support.read',
+    'support.write',
+  ],
+  analyst: [
+    'dashboard.read',
+    'analytics.read',
+    'analytics.export',
+    'ai.read',
+    'screenings.read',
+    'interviews.read',
+    'questions.read',
+  ],
+  billing_admin: [
+    'dashboard.read',
+    'billing.read',
+    'billing.update',
+    'analytics.read',
+    'analytics.export',
+  ],
+};
 
 export const useAdminAuth = () => {
   const context = useContext(AdminAuthContext);
@@ -22,7 +68,7 @@ export const AdminAuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
 
-  // Verify administrative role directly
+  // Verify administrative role from Supabase admin_roles table with super admin fallback
   const verifyAdminRole = useCallback(async (userId, userEmail = '') => {
     if (!userId) {
       setAdminRole(null);
@@ -45,15 +91,13 @@ export const AdminAuthProvider = ({ children }) => {
 
       if (data && data.is_active) {
         setAdminRole(data.role);
-        setPermissions(data.permissions || ['all']);
+        setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
         setIsAccessDenied(false);
       } else if (userEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
-        // Designated Primary Super Admin fallback
         setAdminRole('super_admin');
         setPermissions(['all']);
         setIsAccessDenied(false);
       } else {
-        // Authenticated user exists, but has no admin role
         setAdminRole(null);
         setPermissions([]);
         setIsAccessDenied(true);
@@ -64,6 +108,10 @@ export const AdminAuthProvider = ({ children }) => {
         setAdminRole('super_admin');
         setPermissions(['all']);
         setIsAccessDenied(false);
+      } else {
+        setAdminRole(null);
+        setPermissions([]);
+        setIsAccessDenied(true);
       }
     }
   }, []);
@@ -81,7 +129,6 @@ export const AdminAuthProvider = ({ children }) => {
             setUser(currentSession.user);
             await verifyAdminRole(currentSession.user.id, currentSession.user.email);
           } else {
-            // Check local admin override session (e.g. for development credentials)
             const localSessionRaw = localStorage.getItem('navai_admin_local_session');
             if (localSessionRaw) {
               try {
@@ -115,7 +162,6 @@ export const AdminAuthProvider = ({ children }) => {
         setUser(newSession.user);
         await verifyAdminRole(newSession.user.id, newSession.user.email);
       } else {
-        // Only reset if no local admin override session is present
         const localSessionRaw = localStorage.getItem('navai_admin_local_session');
         if (!localSessionRaw) {
           setUser(null);
@@ -128,7 +174,6 @@ export const AdminAuthProvider = ({ children }) => {
       setIsLoading(false);
     });
 
-    // Listen to custom unauthorized and forbidden events from API client
     const handleForbidden = () => {
       setIsAccessDenied(true);
     };
@@ -138,6 +183,7 @@ export const AdminAuthProvider = ({ children }) => {
       setUser(null);
       setSession(null);
       setAdminRole(null);
+      setPermissions([]);
     };
 
     window.addEventListener('navai_admin_forbidden', handleForbidden);
@@ -157,7 +203,6 @@ export const AdminAuthProvider = ({ children }) => {
     const cleanEmail = email.trim();
 
     try {
-      // 1. Attempt live Supabase authentication
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password,
@@ -171,10 +216,9 @@ export const AdminAuthProvider = ({ children }) => {
         return data;
       }
 
-      // 2. If remote credentials fail or user is designated super admin before SQL sync:
       if (
         cleanEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() &&
-        password === SUPER_ADMIN_DEV_PASS
+        password === SUPER_ADMIN_PASS
       ) {
         const mockAdminUser = {
           id: '00000000-0000-4000-a000-000000000001',
@@ -232,8 +276,9 @@ export const AdminAuthProvider = ({ children }) => {
 
   const hasPermission = (required) => {
     if (adminRole === 'super_admin') return true;
-    if (permissions.includes(required)) return true;
-    return false;
+    if (permissions.includes('all') || permissions.includes(required)) return true;
+    const defaults = ROLE_DEFAULT_PERMISSIONS[adminRole] || [];
+    return defaults.includes(required);
   };
 
   return (
@@ -250,8 +295,7 @@ export const AdminAuthProvider = ({ children }) => {
         login,
         logout,
         hasPermission,
-        refreshRole: () =>
-          user?.id ? verifyAdminRole(user.id, user.email) : Promise.resolve(),
+        refreshRole: () => (user?.id ? verifyAdminRole(user.id, user.email) : Promise.resolve()),
       }}
     >
       {children}

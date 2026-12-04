@@ -125,19 +125,19 @@ export const validateOnboardingData = (data) => {
     errors.career_stage = 'Please select what best describes your career journey.';
   }
 
-  // 3. Career goals (required array with >= 1 items)
-  if (!Array.isArray(data.career_goals) || data.career_goals.length === 0) {
-    errors.career_goals = 'Please select at least one career goal.';
+  // 3. Career goals (optional — can be set later in Profile settings)
+  if (data.career_goals !== undefined && !Array.isArray(data.career_goals)) {
+    errors.career_goals = 'Invalid career goals format.';
   }
 
-  // 4. Target role (required)
-  if (!data.target_role || typeof data.target_role !== 'string' || data.target_role.trim().length < 2) {
-    errors.target_role = 'Please provide or select your target role (at least 2 characters).';
+  // 4. Target role (optional — can be set later in Profile settings)
+  if (data.target_role !== undefined && data.target_role !== '' && (typeof data.target_role !== 'string' || data.target_role.trim().length < 2)) {
+    errors.target_role = 'Target role must be at least 2 characters.';
   }
 
-  // 5. Experience level (required)
-  if (!data.experience_level || typeof data.experience_level !== 'string' || !data.experience_level.trim()) {
-    errors.experience_level = 'Please select your professional experience level.';
+  // 5. Experience level (optional — can be set later in Profile settings)
+  if (data.experience_level !== undefined && typeof data.experience_level !== 'string') {
+    errors.experience_level = 'Invalid experience level format.';
   }
 
   return {
@@ -162,11 +162,13 @@ export const saveOnboardingData = async ({ user, updateProfile, data }) => {
     throw new Error(firstError);
   }
 
-  // Clean structured goals array
-  const cleanGoals = Array.from(new Set(data.career_goals.map((g) => String(g).trim()).filter(Boolean)));
-  const cleanTargetRole = String(data.target_role).trim();
+  // Clean structured fields
+  const cleanGoals = Array.isArray(data.career_goals)
+    ? Array.from(new Set(data.career_goals.map((g) => String(g).trim()).filter(Boolean)))
+    : [];
+  const cleanTargetRole = data.target_role ? String(data.target_role).trim() : '';
   const cleanCareerStage = String(data.career_stage).trim();
-  const cleanExperience = String(data.experience_level).trim();
+  const cleanExperience = data.experience_level ? String(data.experience_level).trim() : '';
   const cleanReferral = data.referral_source ? String(data.referral_source).trim() : 'Other';
 
   const updates = {

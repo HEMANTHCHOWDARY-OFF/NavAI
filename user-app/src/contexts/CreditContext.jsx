@@ -164,8 +164,9 @@ export const CreditProvider = ({ children }) => {
     return entries;
   };
 
-  // Keyboard shortcut for internal Admin / Developer Inspector: Ctrl + Shift + C
+  // Keyboard shortcut for internal Admin / Developer Inspector (Dev Only): Ctrl + Shift + C
   useEffect(() => {
+    if (!import.meta.env.DEV) return;
     const handleKeyDown = (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) {
         e.preventDefault();

@@ -380,8 +380,76 @@ export const getQuestionGeneration = async (generationId) => {
 
   return {
     ...record,
+    id: generationId,
     questions: parsed.questions || [],
   };
+};
+
+/**
+ * Update an existing question generation set (rename or persist edited/added/deleted questions)
+ */
+export const updateQuestionGeneration = async (generationId, { questions, jobRole }) => {
+  const user = await getAuthenticatedUser();
+  if (!generationId) throw new Error('Generation ID is required.');
+
+  const { data: record, error: fetchError } = await supabase
+    .from('generated_questions')
+    .select('storage_path, job_role, question_count')
+    .eq('id', generationId)
+    .eq('user_id', user.id)
+    .single();
+
+  if (fetchError || !record) {
+    throw new Error('Question bank not found.');
+  }
+
+  const nextJobRole = typeof jobRole === 'string' && jobRole.trim() ? jobRole.trim() : record.job_role;
+  const nextQuestions = Array.isArray(questions) ? questions : null;
+
+  if (nextQuestions) {
+    const jsonPayload = JSON.stringify({
+      generationId,
+      userId: user.id,
+      jobRole: nextJobRole,
+      questionCount: nextQuestions.length,
+      updatedAt: new Date().toISOString(),
+      questions: nextQuestions,
+    }, null, 2);
+
+    const blob = new Blob([jsonPayload], { type: 'application/json' });
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET_NAME)
+      .upload(record.storage_path, blob, {
+        contentType: 'application/json',
+        upsert: true,
+      });
+
+    if (uploadError) {
+      throw new Error(`Failed to update question bank file: ${uploadError.message}`);
+    }
+  }
+
+  const updates = {
+    job_role: nextJobRole,
+    updated_at: new Date().toISOString(),
+  };
+  if (nextQuestions) {
+    updates.question_count = nextQuestions.length;
+  }
+
+  const { data: updated, error: dbError } = await supabase
+    .from('generated_questions')
+    .update(updates)
+    .eq('id', generationId)
+    .eq('user_id', user.id)
+    .select()
+    .single();
+
+  if (dbError) {
+    throw new Error(`Failed to update question bank metadata: ${dbError.message}`);
+  }
+
+  return updated;
 };
 
 /**

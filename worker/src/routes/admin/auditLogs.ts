@@ -1,7 +1,7 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
-import { parsePaginationParams } from '../../../../shared/validation/schemas';
+import { parsePaginationParams, sanitizeSearchString } from '../../../../shared/validation/schemas';
 
 export async function handleGetAuditLogs(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const url = new URL(request.url);
@@ -14,7 +14,10 @@ export async function handleGetAuditLogs(request: Request, env: Env, auth: Admin
     let query = supabase.from('admin_audit_logs').select('*', { count: 'exact' });
 
     if (pagination.search) {
-      query = query.or(`action.ilike.%${pagination.search}%,actor_email.ilike.%${pagination.search}%,resource_type.ilike.%${pagination.search}%`);
+      const clean = sanitizeSearchString(pagination.search);
+      if (clean) {
+        query = query.or(`action.ilike.%${clean}%,actor_email.ilike.%${clean}%,resource_type.ilike.%${clean}%`);
+      }
     }
 
     if (actionFilter && actionFilter !== 'all') {

@@ -185,18 +185,24 @@ const ResumeScreeningReportPDF = ({
   // Gauge calculations
   const gaugeAngle = Math.min(180, Math.max(0, (scoreVal / 100) * 180));
 
-  // Dynamic Requirements Matrix Pagination:
-  // Chunk skills into 5 items per page for generous card height and readable typography.
+  // Dynamic Page 3 & Requirements Matrix Pagination:
+  // Pack initial Requirements Matrix cards onto Page 3 beneath Recommendations when space permits,
+  // avoiding sparse half-empty pages when there are few recommendations or skills.
   const SKILLS_PER_PAGE = 5;
+  const maxPage3Skills = recommendations.length === 0
+    ? 5
+    : recommendations.length <= 2
+    ? Math.max(1, 4 - recommendations.length)
+    : 0;
+  const page3Skills = skills.slice(0, maxPage3Skills);
+  const remainingSkills = skills.slice(maxPage3Skills);
+
   const skillChunks = [];
-  for (let i = 0; i < skills.length; i += SKILLS_PER_PAGE) {
-    skillChunks.push(skills.slice(i, i + SKILLS_PER_PAGE));
-  }
-  if (skillChunks.length === 0) {
-    skillChunks.push([]);
+  for (let i = 0; i < remainingSkills.length; i += SKILLS_PER_PAGE) {
+    skillChunks.push(remainingSkills.slice(i, i + SKILLS_PER_PAGE));
   }
 
-  // Total pages = Page 1 (Overview) + Page 2 (Rubric & ATS) + Page 3 (Recommendations) + skillChunks.length
+  // Total pages = Page 1 (Overview) + Page 2 (Rubric & ATS) + Page 3 (Recommendations + initial Matrix) + extra Matrix pages
   const totalPages = 3 + skillChunks.length;
 
   return (
@@ -497,6 +503,32 @@ const ResumeScreeningReportPDF = ({
           </div>
         </div>
 
+        {/* Executive Audit Summary (fills Page 1 naturally with full, untruncated rationale) */}
+        <div style={{ marginTop: '14px', padding: '14px 18px', borderRadius: '12px', backgroundColor: '#F7F8F3', border: '1px solid #DDE3DD' }}>
+          <div style={{ display: 'table', width: '100%', marginBottom: '8px' }}>
+            <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#17221B' }}>Executive Audit Summary</span>
+            </div>
+            <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
+              <span style={{ fontSize: '9px', fontFamily: 'monospace', color: '#2F6B4F', fontWeight: 700, textTransform: 'uppercase' }}>
+                {confidenceLevel} Confidence · {keywordMatchPct}% Keyword Match
+              </span>
+            </div>
+          </div>
+          <div style={{ fontSize: '10px', color: '#374151', lineHeight: 1.45, marginBottom: '6px' }}>
+            <strong style={{ color: '#17221B' }}>Role Alignment: </strong>
+            {jobMatch?.explanation || 'Evidence-based evaluation against target job description requirements.'}
+          </div>
+          <div style={{ fontSize: '10px', color: '#374151', lineHeight: 1.45, marginBottom: '6px' }}>
+            <strong style={{ color: '#17221B' }}>ATS Parseability: </strong>
+            {atsCompat?.explanation || 'Document structure evaluated for automated applicant tracking system compatibility.'}
+          </div>
+          <div style={{ fontSize: '10px', color: '#374151', lineHeight: 1.45 }}>
+            <strong style={{ color: '#17221B' }}>Audit Confidence: </strong>
+            {confidenceExplanation}
+          </div>
+        </div>
+
         {/* Page 1 Running Footer */}
         <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
           <div style={{ display: 'table-cell', textAlign: 'left' }}>
@@ -616,20 +648,24 @@ const ResumeScreeningReportPDF = ({
               </div>
 
               <div>
-                {atsCategories.map((item, idx) => (
-                  <div key={idx} style={{ padding: '6px 8px', borderRadius: '6px', backgroundColor: '#F7F8F3', border: '1px solid #E5E9E5', marginBottom: '6px' }}>
-                    <div style={{ display: 'table', width: '100%' }}>
-                      <div style={{ display: 'table-cell', verticalAlign: 'middle', fontSize: '10px', fontWeight: 600, color: '#17221B' }}>
-                        {item.category}
-                      </div>
-                      <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <span style={{ fontSize: '9.5px', fontWeight: 700, padding: '2px 6px', borderRadius: '8px', backgroundColor: item.status.includes('Optimal') || item.status.includes('Clean') || item.status.includes('compatible') ? '#D8E8DC' : '#FEF3C7', color: item.status.includes('Optimal') || item.status.includes('Clean') || item.status.includes('compatible') ? '#1B4332' : '#92400E', marginRight: '6px' }}>
-                          {item.score}%
-                        </span>
+                {atsCategories.map((item, idx) => {
+                  const itemScore = typeof item.score === 'number' ? item.score : 0;
+                  const isOptimal = itemScore >= 85;
+                  return (
+                    <div key={idx} style={{ padding: '7px 10px', borderRadius: '6px', backgroundColor: '#F7F8F3', border: '1px solid #E5E9E5', marginBottom: '6px' }}>
+                      <div style={{ display: 'table', width: '100%' }}>
+                        <div style={{ display: 'table-cell', verticalAlign: 'middle', fontSize: '10px', fontWeight: 600, color: '#17221B' }}>
+                          {item.category}
+                        </div>
+                        <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '8px', backgroundColor: isOptimal ? '#D8E8DC' : '#FEF3C7', color: isOptimal ? '#1B4332' : '#92400E' }}>
+                            {itemScore}%
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -682,6 +718,16 @@ const ResumeScreeningReportPDF = ({
           </div>
         </div>
 
+        {/* Deterministic Evidence Verification Standard Box */}
+        <div style={{ padding: '12px 16px', borderRadius: '10px', backgroundColor: '#F2F7F4', border: '1.5px solid #B7D5C2', marginTop: '16px' }}>
+          <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#2F6B4F', textTransform: 'uppercase', marginBottom: '4px', letterSpacing: '0.4px' }}>
+            ✓ Deterministic Evidence Verification Standard
+          </div>
+          <p style={{ margin: 0, fontSize: '9.5px', color: '#4B5563', lineHeight: 1.45 }}>
+            NavAI evaluates candidates without subjective hallucinations or speculative assumptions. All rubric categories, match percentages, and recommendations are mathematically computed from verified verbatim evidence extracted from the candidate's document.
+          </p>
+        </div>
+
         {/* Page 2 Running Footer */}
         <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
           <div style={{ display: 'table-cell', textAlign: 'left' }}>
@@ -694,236 +740,260 @@ const ResumeScreeningReportPDF = ({
       </div>
 
       {/* ========================================================
-          PAGE 3: Targeted Recommendations & Strategic Action Plan
+          PAGE 3: Targeted Recommendations & Initial Requirements Matrix
           ======================================================== */}
-      <div
-        className="pdf-page pdf-page-break-after"
-        style={{
-          width: '794px',
-          height: '1122px',
-          padding: '34px 40px 24px 40px',
-          boxSizing: 'border-box',
-          position: 'relative',
-          backgroundColor: '#FFFFFF',
-        }}
-      >
-        {/* Running Header */}
-        <div style={{ paddingBottom: '10px', borderBottom: '1.5px solid #DDE3DD', marginBottom: '16px', display: 'table', width: '100%' }}>
-          <div style={{ display: 'table-cell', textAlign: 'left' }}>
-            <span style={{ fontSize: '13px', fontWeight: 800, color: '#17221B', letterSpacing: '-0.2px' }}>
-              NavAI Screening Audit — Targeted Recommendations & Action Plan
-            </span>
-          </div>
-          <div style={{ display: 'table-cell', textAlign: 'right', fontSize: '10px', color: '#667168', fontFamily: 'monospace' }}>
-            {fileName}
-          </div>
-        </div>
+      {(() => {
+        const isPage3Final = skillChunks.length === 0;
+        const renderSkillCard = (item, globalIndex) => {
+          const isDem = item.normalizedStatus === 'demonstrated';
+          const isPart = item.normalizedStatus === 'partially_demonstrated';
 
-        {/* Recommendations Section */}
-        <div style={{ marginBottom: '14px' }}>
-          <div style={{ display: 'table', width: '100%', marginBottom: '10px' }}>
-            <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
-              <div style={{ fontSize: '18px', fontWeight: 700, color: '#17221B' }}>
-                Targeted Resume Recommendations ({recommendations.length} Action Items)
-              </div>
-              <div style={{ fontSize: '11px', color: '#667168', marginTop: '2px' }}>
-                Prioritized strategic guidance to bridge candidate qualification and ATS gaps
-              </div>
-            </div>
-            <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
-              <span style={{ fontSize: '9.5px', fontFamily: 'monospace', backgroundColor: '#F7F8F3', padding: '3px 8px', borderRadius: '6px', border: '1px solid #DDE3DD', fontWeight: 600 }}>
-                Strategic Action Plan
-              </span>
-            </div>
-          </div>
-
-          <div>
-            {recommendations.map((rec, idx) => {
-              const isHigh = rec.priority === 'high' || rec.priority === 'HIGH';
-              return (
-                <div key={idx} style={{ backgroundColor: '#F7F8F3', padding: '12px 14px', borderRadius: '10px', border: '1px solid #DDE3DD', marginBottom: '10px' }}>
-                  <div style={{ display: 'table', width: '100%', marginBottom: '6px' }}>
-                    <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#17221B' }}>
-                        {rec.issue}
+          return (
+            <div
+              key={globalIndex}
+              style={{
+                padding: '10px 14px',
+                borderRadius: '10px',
+                backgroundColor: '#F7F8F3',
+                border: '1px solid #DDE3DD',
+                marginBottom: '9px',
+              }}
+            >
+              {/* Header Row: Title on Left, Status Badge on Right */}
+              <div style={{ display: 'table', width: '100%', marginBottom: '4px' }}>
+                <div style={{ display: 'table-cell', verticalAlign: 'top', width: '540px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#17221B', lineHeight: 1.3, marginBottom: '3px' }}>
+                    {item.skill}
+                  </div>
+                  <div>
+                    <span style={{ display: 'inline-block', fontSize: '9px', textTransform: 'uppercase', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#667168', border: '1px solid #DDE3DD', fontFamily: 'monospace', marginRight: '6px' }}>
+                      {item.importance || 'Required'}
+                    </span>
+                    {item.resume_section && (
+                      <span style={{ display: 'inline-block', fontSize: '9.5px', color: '#667168', fontFamily: 'monospace' }}>
+                        via {item.resume_section}
                       </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Status Badge */}
+                <div style={{ display: 'table-cell', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, padding: '3px 10px', borderRadius: '12px', backgroundColor: isDem ? '#D8E8DC' : isPart ? '#FEF3C7' : '#FFFFFF', color: isDem ? '#1B4332' : isPart ? '#92400E' : '#667168', border: isDem ? '1.5px solid #B7D5C2' : isPart ? '1.5px solid #FDE68A' : '1px solid #DDE3DD' }}>
+                    {formatStatus(item.normalizedStatus)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Reasoning */}
+              <p style={{ margin: '0 0 4px 0', fontSize: '10.5px', color: '#4B5563', lineHeight: 1.4 }}>
+                {item.reasoning || 'Evaluated against job description criteria.'}
+              </p>
+
+              {/* Verbatim Resume Evidence */}
+              {item.evidence && (
+                <div style={{ padding: '6px 10px', borderRadius: '6px', backgroundColor: '#FFFFFF', border: '1px solid #E5E9E5', fontSize: '9.5px', fontFamily: 'monospace', color: '#17221B', lineHeight: 1.3, marginBottom: '4px' }}>
+                  <strong style={{ color: '#2F6B4F' }}>Evidence: </strong>"{item.evidence}"
+                </div>
+              )}
+
+              {/* Actionable Guidance */}
+              {item.recommendation && (
+                <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600, lineHeight: 1.3 }}>
+                  💡 Recommendation: {item.recommendation}
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        const renderAuditSeal = () => (
+          <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#F2F7F4', border: '1.5px solid #B7D5C2', marginTop: '10px' }}>
+            <div style={{ display: 'table', width: '100%', marginBottom: '3px' }}>
+              <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2F6B4F', display: 'inline-block', marginRight: '6px' }} />
+                <strong style={{ fontSize: '11px', color: '#17221B' }}>NavAI Evidence-Based Audit Verification</strong>
+              </div>
+              <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
+                <span style={{ fontSize: '9px', fontFamily: 'monospace', color: '#2F6B4F', fontWeight: 700 }}>
+                  VERIFIED CALCULATION
+                </span>
+              </div>
+            </div>
+            <p style={{ margin: 0, fontSize: '9.5px', color: '#4B5563', lineHeight: 1.35 }}>
+              Evaluated deterministically using multi-layer resume parsing, structural validation, and mathematical rubric scoring. Decision Weights: Skills 35% · Experience 25% · Mandatory 15% · Projects 15% · Preferred 10%.
+            </p>
+          </div>
+        );
+
+        return (
+          <>
+            <div
+              className={`pdf-page ${isPage3Final ? '' : 'pdf-page-break-after'}`}
+              style={{
+                width: '794px',
+                height: '1122px',
+                padding: '34px 40px 24px 40px',
+                boxSizing: 'border-box',
+                position: 'relative',
+                backgroundColor: '#FFFFFF',
+              }}
+            >
+              {/* Running Header */}
+              <div style={{ paddingBottom: '10px', borderBottom: '1.5px solid #DDE3DD', marginBottom: '14px', display: 'table', width: '100%' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#17221B', letterSpacing: '-0.2px' }}>
+                    NavAI Screening Audit — Action Plan & Evidence Matrix
+                  </span>
+                </div>
+                <div style={{ display: 'table-cell', textAlign: 'right', fontSize: '10px', color: '#667168', fontFamily: 'monospace' }}>
+                  {fileName}
+                </div>
+              </div>
+
+              {/* Recommendations Section */}
+              {recommendations.length > 0 && (
+                <div style={{ marginBottom: '14px' }}>
+                  <div style={{ display: 'table', width: '100%', marginBottom: '10px' }}>
+                    <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+                      <div style={{ fontSize: '16px', fontWeight: 700, color: '#17221B' }}>
+                        Targeted Resume Recommendations ({recommendations.length} {recommendations.length === 1 ? 'Action Item' : 'Action Items'})
+                      </div>
+                      <div style={{ fontSize: '10.5px', color: '#667168', marginTop: '2px' }}>
+                        Prioritized strategic guidance to bridge candidate qualification and ATS gaps
+                      </div>
                     </div>
-                    <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <span style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: '6px', backgroundColor: isHigh ? '#FEE2E2' : '#FEF3C7', color: isHigh ? '#991B1B' : '#92400E', border: isHigh ? '1px solid #FCA5A5' : '1px solid #FDE68A', fontFamily: 'monospace' }}>
-                        {isHigh ? 'High Priority' : 'Medium Priority'}
+                    <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
+                      <span style={{ fontSize: '9.5px', fontFamily: 'monospace', backgroundColor: '#F7F8F3', padding: '3px 8px', borderRadius: '6px', border: '1px solid #DDE3DD', fontWeight: 600 }}>
+                        Strategic Action Plan
                       </span>
                     </div>
                   </div>
 
-                  <p style={{ margin: '0 0 6px 0', fontSize: '10.5px', color: '#4B5563', lineHeight: 1.45 }}>
-                    {rec.reason || rec.action}
-                  </p>
+                  <div>
+                    {recommendations.map((rec, idx) => {
+                      const isHigh = rec.priority === 'high' || rec.priority === 'HIGH';
+                      return (
+                        <div key={idx} style={{ backgroundColor: '#F7F8F3', padding: '11px 14px', borderRadius: '10px', border: '1px solid #DDE3DD', marginBottom: '9px' }}>
+                          <div style={{ display: 'table', width: '100%', marginBottom: '5px' }}>
+                            <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+                              <span style={{ fontSize: '12px', fontWeight: 700, color: '#17221B' }}>
+                                {rec.issue}
+                              </span>
+                            </div>
+                            <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <span style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: '6px', backgroundColor: isHigh ? '#FEE2E2' : '#FEF3C7', color: isHigh ? '#991B1B' : '#92400E', border: isHigh ? '1px solid #FCA5A5' : '1px solid #FDE68A', fontFamily: 'monospace' }}>
+                                {isHigh ? 'High Priority' : 'Medium Priority'}
+                              </span>
+                            </div>
+                          </div>
 
-                  {rec.suggested_rewrite && (
-                    <div style={{ padding: '8px 10px', borderRadius: '6px', backgroundColor: '#FFFFFF', border: '1px solid #E5E9E5', fontSize: '10px', fontFamily: 'monospace', color: '#17221B', lineHeight: 1.35 }}>
-                      <strong style={{ color: '#2F6B4F' }}>Suggested Action / Rewrite: </strong>
-                      "{rec.suggested_rewrite}"
+                          <p style={{ margin: '0 0 4px 0', fontSize: '10.5px', color: '#4B5563', lineHeight: 1.45 }}>
+                            {rec.reason || rec.action}
+                          </p>
+
+                          {rec.suggested_rewrite && (
+                            <div style={{ padding: '8px 10px', borderRadius: '6px', backgroundColor: '#FFFFFF', border: '1px solid #E5E9E5', fontSize: '10px', fontFamily: 'monospace', color: '#17221B', lineHeight: 1.35, marginTop: '4px' }}>
+                              <strong style={{ color: '#2F6B4F' }}>Suggested Action / Rewrite: </strong>
+                              "{rec.suggested_rewrite}"
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Initial Requirements Matrix on Page 3 when space permits */}
+              {page3Skills.length > 0 && (
+                <div style={{ marginTop: recommendations.length > 0 ? '6px' : '0' }}>
+                  <div style={{ display: 'table', width: '100%', marginBottom: '10px', paddingTop: recommendations.length > 0 ? '10px' : '0', borderTop: recommendations.length > 0 ? '1px solid #DDE3DD' : 'none' }}>
+                    <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: '#17221B' }}>
+                        Requirements Matching Matrix & Textual Evidence (1–{page3Skills.length} of {totalSkills})
+                      </div>
                     </div>
-                  )}
+                    <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right', fontSize: '10px', color: '#667168', fontFamily: 'monospace' }}>
+                      {demonstratedCount}/{totalSkills} Demonstrated
+                    </div>
+                  </div>
+                  <div>
+                    {page3Skills.map((item, idx) => renderSkillCard(item, idx))}
+                  </div>
+                </div>
+              )}
+
+              {/* Audit Verification Seal when Page 3 is the Final Page */}
+              {isPage3Final && renderAuditSeal()}
+
+              {/* Page 3 Running Footer */}
+              <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
+                <div style={{ display: 'table-cell', textAlign: 'left' }}>
+                  NavAI Resume Screener · {isPage3Final ? 'Evidence-Driven Candidate Audit' : 'Targeted Recommendations & Action Plan'}
+                </div>
+                <div style={{ display: 'table-cell', textAlign: 'right', fontWeight: 600 }}>
+                  Page 3 of {totalPages}
+                </div>
+              </div>
+            </div>
+
+            {/* ========================================================
+                PAGES 4+: Remaining Requirements Matching Matrix (Chunked at 5 Items Per Page)
+                ======================================================== */}
+            {skillChunks.map((chunk, chunkIdx) => {
+              const pageNum = 4 + chunkIdx;
+              const isFinalPage = pageNum === totalPages;
+              const startIndex = page3Skills.length + chunkIdx * SKILLS_PER_PAGE;
+
+              return (
+                <div
+                  key={chunkIdx}
+                  className={`pdf-page ${isFinalPage ? '' : 'pdf-page-break-after'}`}
+                  style={{
+                    width: '794px',
+                    height: '1122px',
+                    padding: '34px 40px 24px 40px',
+                    boxSizing: 'border-box',
+                    position: 'relative',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  {/* Running Header */}
+                  <div style={{ paddingBottom: '10px', borderBottom: '1.5px solid #DDE3DD', marginBottom: '14px', display: 'table', width: '100%' }}>
+                    <div style={{ display: 'table-cell', textAlign: 'left' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#17221B', letterSpacing: '-0.2px' }}>
+                        Requirements Matching Matrix & Textual Evidence ({startIndex + 1}–{Math.min(startIndex + chunk.length, totalSkills)} of {totalSkills})
+                      </span>
+                    </div>
+                    <div style={{ display: 'table-cell', textAlign: 'right', fontSize: '10px', color: '#667168', fontFamily: 'monospace' }}>
+                      {demonstratedCount}/{totalSkills} Demonstrated
+                    </div>
+                  </div>
+
+                  {/* Criteria Cards */}
+                  <div>
+                    {chunk.map((item, idx) => renderSkillCard(item, startIndex + idx))}
+                  </div>
+
+                  {/* If Final Page, Render the Official Audit Verification Seal */}
+                  {isFinalPage && renderAuditSeal()}
+
+                  {/* Page Running Footer */}
+                  <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
+                    <div style={{ display: 'table-cell', textAlign: 'left' }}>
+                      NavAI Resume Screener · Evidence-Driven Candidate Audit
+                    </div>
+                    <div style={{ display: 'table-cell', textAlign: 'right', fontWeight: 600 }}>
+                      Page {pageNum} of {totalPages}
+                    </div>
+                  </div>
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Deterministic Evidence Verification Standard Box */}
-        <div style={{ padding: '12px 16px', borderRadius: '10px', backgroundColor: '#F2F7F4', border: '1.5px solid #B7D5C2', marginTop: '14px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#2F6B4F', textTransform: 'uppercase', marginBottom: '4px', letterSpacing: '0.4px' }}>
-            ✓ Deterministic Evidence Verification Standard
-          </div>
-          <p style={{ margin: 0, fontSize: '10px', color: '#4B5563', lineHeight: 1.4 }}>
-            NavAI evaluates candidates without subjective hallucinations or speculative assumptions. All rubric categories, match percentages, and recommendations are mathematically computed from verified verbatim evidence extracted from the candidate's document.
-          </p>
-        </div>
-
-        {/* Page 3 Running Footer */}
-        <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
-          <div style={{ display: 'table-cell', textAlign: 'left' }}>
-            NavAI Resume Screener · Targeted Recommendations & Strategic Action Plan
-          </div>
-          <div style={{ display: 'table-cell', textAlign: 'right', fontWeight: 600 }}>
-            Page 3 of {totalPages}
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================
-          PAGES 4+: Requirements Matching Matrix (All Assessed Criteria Chunked at 5 Items Per Page)
-          ======================================================== */}
-      {skillChunks.map((chunk, chunkIdx) => {
-        const pageNum = 4 + chunkIdx;
-        const isFinalPage = pageNum === totalPages;
-        const startIndex = chunkIdx * SKILLS_PER_PAGE;
-
-        return (
-          <div
-            key={chunkIdx}
-            className={`pdf-page ${isFinalPage ? '' : 'pdf-page-break-after'}`}
-            style={{
-              width: '794px',
-              height: '1122px',
-              padding: '34px 40px 24px 40px',
-              boxSizing: 'border-box',
-              position: 'relative',
-              backgroundColor: '#FFFFFF',
-            }}
-          >
-            {/* Running Header */}
-            <div style={{ paddingBottom: '10px', borderBottom: '1.5px solid #DDE3DD', marginBottom: '14px', display: 'table', width: '100%' }}>
-              <div style={{ display: 'table-cell', textAlign: 'left' }}>
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#17221B', letterSpacing: '-0.2px' }}>
-                  Requirements Matching Matrix & Textual Evidence ({startIndex + 1}–{Math.min(startIndex + SKILLS_PER_PAGE, totalSkills)} of {totalSkills})
-                </span>
-              </div>
-              <div style={{ display: 'table-cell', textAlign: 'right', fontSize: '10px', color: '#667168', fontFamily: 'monospace' }}>
-                {demonstratedCount}/{totalSkills} Demonstrated
-              </div>
-            </div>
-
-            {/* Criteria Cards */}
-            <div>
-              {chunk.map((item, idx) => {
-                const globalIndex = startIndex + idx;
-                const isDem = item.normalizedStatus === 'demonstrated';
-                const isPart = item.normalizedStatus === 'partially_demonstrated';
-
-                return (
-                  <div
-                    key={globalIndex}
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: '10px',
-                      backgroundColor: '#F7F8F3',
-                      border: '1px solid #DDE3DD',
-                      marginBottom: '9px',
-                    }}
-                  >
-                    {/* Header Row: Title on Left, Status Badge on Right */}
-                    <div style={{ display: 'table', width: '100%', marginBottom: '4px' }}>
-                      <div style={{ display: 'table-cell', verticalAlign: 'top', width: '540px' }}>
-                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#17221B', lineHeight: 1.3, marginBottom: '3px' }}>
-                          {item.skill}
-                        </div>
-                        <div>
-                          <span style={{ display: 'inline-block', fontSize: '9px', textTransform: 'uppercase', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#667168', border: '1px solid #DDE3DD', fontFamily: 'monospace', marginRight: '6px' }}>
-                            {item.importance || 'Required'}
-                          </span>
-                          {item.resume_section && (
-                            <span style={{ display: 'inline-block', fontSize: '9.5px', color: '#667168', fontFamily: 'monospace' }}>
-                              via {item.resume_section}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Status Badge */}
-                      <div style={{ display: 'table-cell', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 700, padding: '3px 10px', borderRadius: '12px', backgroundColor: isDem ? '#D8E8DC' : isPart ? '#FEF3C7' : '#FFFFFF', color: isDem ? '#1B4332' : isPart ? '#92400E' : '#667168', border: isDem ? '1.5px solid #B7D5C2' : isPart ? '1.5px solid #FDE68A' : '1px solid #DDE3DD' }}>
-                          {formatStatus(item.normalizedStatus)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Reasoning */}
-                    <p style={{ margin: '0 0 4px 0', fontSize: '10.5px', color: '#4B5563', lineHeight: 1.4 }}>
-                      {item.reasoning || 'Evaluated against job description criteria.'}
-                    </p>
-
-                    {/* Verbatim Resume Evidence */}
-                    {item.evidence && (
-                      <div style={{ padding: '6px 10px', borderRadius: '6px', backgroundColor: '#FFFFFF', border: '1px solid #E5E9E5', fontSize: '9.5px', fontFamily: 'monospace', color: '#17221B', lineHeight: 1.3, marginBottom: '4px' }}>
-                        <strong style={{ color: '#2F6B4F' }}>Evidence: </strong>"{item.evidence}"
-                      </div>
-                    )}
-
-                    {/* Actionable Guidance */}
-                    {item.recommendation && (
-                      <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600, lineHeight: 1.3 }}>
-                        💡 Recommendation: {item.recommendation}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* If Final Page, Render the Official Audit Verification Seal */}
-            {isFinalPage && (
-              <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#F2F7F4', border: '1.5px solid #B7D5C2', marginTop: '10px' }}>
-                <div style={{ display: 'table', width: '100%', marginBottom: '3px' }}>
-                  <div style={{ display: 'table-cell', verticalAlign: 'middle' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2F6B4F', display: 'inline-block', marginRight: '6px' }} />
-                    <strong style={{ fontSize: '11px', color: '#17221B' }}>NavAI Evidence-Based Audit Verification</strong>
-                  </div>
-                  <div style={{ display: 'table-cell', verticalAlign: 'middle', textAlign: 'right' }}>
-                    <span style={{ fontSize: '9px', fontFamily: 'monospace', color: '#2F6B4F', fontWeight: 700 }}>
-                      VERIFIED CALCULATION
-                    </span>
-                  </div>
-                </div>
-                <p style={{ margin: 0, fontSize: '9.5px', color: '#4B5563', lineHeight: 1.35 }}>
-                  Evaluated deterministically using multi-layer resume parsing, structural validation, and mathematical rubric scoring. Decision Weights: Skills 35% · Experience 25% · Mandatory 15% · Projects 15% · Preferred 10%.
-                </p>
-              </div>
-            )}
-
-            {/* Page Running Footer */}
-            <div style={{ position: 'absolute', bottom: '20px', left: '40px', right: '40px', borderTop: '1px solid #DDE3DD', paddingTop: '8px', fontSize: '9.5px', color: '#667168', display: 'table', width: 'calc(100% - 80px)' }}>
-              <div style={{ display: 'table-cell', textAlign: 'left' }}>
-                NavAI Resume Screener · Evidence-Driven Candidate Audit
-              </div>
-              <div style={{ display: 'table-cell', textAlign: 'right', fontWeight: 600 }}>
-                Page {pageNum} of {totalPages}
-              </div>
-            </div>
-          </div>
+          </>
         );
-      })}
+      })()}
     </div>
   );
 };

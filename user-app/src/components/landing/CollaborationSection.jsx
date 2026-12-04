@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
 export const CollaborationSection = () => {
   // Convergence slider value: 0 (raw experience) to 100 (fully optimized for hiring)
   const [convergence, setConvergence] = useState(65);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const humanTraits = [
     'Real-World Engineering Impact',
@@ -67,7 +75,7 @@ export const CollaborationSection = () => {
             {/* Left: The Candidate's Authentic Background */}
             <motion.div
               style={{
-                x: (convergence / 100) * 80,
+                x: isMobile ? 0 : (convergence / 100) * 80,
                 opacity: 0.6 + (1 - convergence / 100) * 0.4,
               }}
               className="flex-1 w-full p-6 sm:p-8 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col justify-between"
@@ -108,7 +116,7 @@ export const CollaborationSection = () => {
             {/* Right: The NavAI Engine */}
             <motion.div
               style={{
-                x: -(convergence / 100) * 80,
+                x: isMobile ? 0 : -(convergence / 100) * 80,
                 opacity: 0.6 + (1 - convergence / 100) * 0.4,
               }}
               className="flex-1 w-full p-6 sm:p-8 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex flex-col justify-between"

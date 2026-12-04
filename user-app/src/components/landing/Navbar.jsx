@@ -75,7 +75,7 @@ export const Navbar = ({ onNavigateSection }) => {
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className={`pointer-events-auto flex items-center justify-between gap-4 lg:gap-6 px-4 sm:px-6 py-2.5 rounded-full transition-all duration-500 max-w-5xl w-full ${
+        className={`pointer-events-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-3 sm:px-6 py-2.5 rounded-full transition-all duration-500 max-w-5xl w-full ${
           scrolled
             ? 'bg-[#F7F8F3]/90 dark:bg-[#121212]/90 backdrop-blur-xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]'
             : 'bg-[#F7F8F3]/50 dark:bg-[#121212]/50 backdrop-blur-sm border border-[#DDE3DD]/60 dark:border-white/10'
@@ -162,7 +162,7 @@ export const Navbar = ({ onNavigateSection }) => {
         </div>
 
         {/* Right Action Buttons */}
-        <div className="flex items-center gap-2.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
           {/* Top Theme Changer Button */}
           <ThemeToggle />
 
@@ -175,7 +175,7 @@ export const Navbar = ({ onNavigateSection }) => {
           <button
             onClick={() => navigate('/register')}
             data-cursor="JOIN"
-            className="group relative inline-flex items-center justify-center px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] dark:bg-[#FF7028] dark:hover:bg-[#E05C18] rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
+            className="group relative inline-flex items-center justify-center px-3 sm:px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] dark:bg-[#FF7028] dark:hover:bg-[#E05C18] rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
           >
             <span>Get Started</span>
             <span className="inline-block ml-1.5 transform group-hover:translate-x-0.5 transition-transform duration-200">
@@ -186,7 +186,7 @@ export const Navbar = ({ onNavigateSection }) => {
           {/* Mobile menu toggle button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] focus:outline-none ml-1"
+            className="md:hidden p-1.5 text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] focus:outline-none"
             aria-label="Toggle Navigation Menu"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

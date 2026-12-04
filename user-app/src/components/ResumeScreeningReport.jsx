@@ -217,7 +217,7 @@ const ResumeScreeningReport = ({
               {jobMatchScore}
             </span>
           </div>
-          <span className="text-[11px] text-[#667168] truncate block" title={jobMatch?.explanation || 'Evidence-based fit'}>
+          <span className="text-[11px] text-[#667168] line-clamp-2 leading-relaxed" title={jobMatch?.explanation || 'Evidence-based fit'}>
             {jobMatch?.explanation || 'Evidence-based fit'}
           </span>
         </div>
@@ -230,7 +230,7 @@ const ResumeScreeningReport = ({
               {atsScore}
             </span>
           </div>
-          <span className="text-[11px] text-[#667168] truncate block" title={atsCompat?.explanation || 'Parsing risk assessment'}>
+          <span className="text-[11px] text-[#667168] line-clamp-2 leading-relaxed" title={atsCompat?.explanation || 'Parsing risk assessment'}>
             {atsCompat?.explanation || 'Parsing risk assessment'}
           </span>
         </div>
@@ -243,7 +243,7 @@ const ResumeScreeningReport = ({
               {reqsMatchedText}
             </span>
           </div>
-          <span className="text-[11px] text-[#667168] truncate block" title={reqsDetailText}>
+          <span className="text-[11px] text-[#667168] line-clamp-2 leading-relaxed" title={reqsDetailText}>
             {reqsDetailText}
           </span>
         </div>
@@ -256,7 +256,7 @@ const ResumeScreeningReport = ({
               {confidenceLevel}
             </span>
           </div>
-          <span className="text-[11px] text-[#667168] truncate block" title={confidenceExplanation}>
+          <span className="text-[11px] text-[#667168] line-clamp-2 leading-relaxed" title={confidenceExplanation}>
             {confidenceExplanation}
           </span>
         </div>
@@ -289,10 +289,10 @@ const ResumeScreeningReport = ({
             <div className="space-y-3">
               {skills.map((item, idx) => (
                 <div key={idx} className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] break-inside-avoid">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="text-sm font-bold text-[#17221B]">{item.skill}</span>
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white text-[#667168] border border-[#DDE3DD]">
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white text-[#667168] border border-[#DDE3DD] flex-shrink-0">
                         {item.importance || 'Required'}
                       </span>
                       {item.resume_section && (
@@ -302,7 +302,7 @@ const ResumeScreeningReport = ({
                       )}
                     </div>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                      className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-semibold border ${
                         item.status === 'demonstrated'
                           ? 'bg-[#D8E8DC] text-[#2F6B4F] border-[#2F6B4F]/20'
                           : item.status === 'partially_demonstrated'
@@ -416,12 +416,12 @@ const ResumeScreeningReport = ({
                 <h4 className="text-sm font-bold text-[#17221B] mb-3">ATS Parser Compatibility Rubric</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {atsCompat.categories.map((cat, idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-between break-inside-avoid">
-                      <div>
-                        <p className="text-xs font-semibold text-[#17221B]">{cat.category}</p>
-                        <p className="text-[11px] text-[#667168] mt-0.5">{cat.status}</p>
+                    <div key={idx} className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-between gap-3 break-inside-avoid">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#17221B] leading-snug">{cat.category}</p>
+                        <p className="text-[11px] text-[#667168] mt-0.5 leading-snug">{cat.status}</p>
                       </div>
-                      <span className="text-sm font-mono font-bold text-[#17221B]">{cat.score}%</span>
+                      <span className="text-sm font-mono font-bold text-[#17221B] flex-shrink-0">{cat.score}%</span>
                     </div>
                   ))}
                 </div>
@@ -467,7 +467,7 @@ const ResumeScreeningReport = ({
       ) : (
         <>
 {/* Tabs navigation */}
-      <div className="flex items-center gap-2 border-b border-[#DDE3DD] pb-3 mb-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#DDE3DD] pb-3 mb-6">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
@@ -563,10 +563,10 @@ const ResumeScreeningReport = ({
                   className="flex items-center justify-between gap-4 py-3 px-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]"
                 >
                   <div className="min-w-0 pr-2">
-                    <h4 className="text-sm font-semibold text-[#17221B] tracking-tight truncate">
+                    <h4 className="text-sm font-semibold text-[#17221B] tracking-tight">
                       {item.skill}
                     </h4>
-                    <p className="text-xs text-[#667168] mt-0.5 truncate">
+                    <p className="text-xs text-[#667168] mt-0.5 line-clamp-2 leading-relaxed">
                       {item.reasoning || 'Evidence-based evaluation'}
                     </p>
                   </div>
@@ -648,10 +648,10 @@ const ResumeScreeningReport = ({
                 key={idx}
                 className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD]"
               >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="text-sm font-bold text-[#17221B]">{item.skill}</span>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white text-[#667168] border border-[#DDE3DD]">
+                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white text-[#667168] border border-[#DDE3DD] flex-shrink-0">
                       {item.importance || 'Required'}
                     </span>
                     {item.resume_section && (
@@ -661,7 +661,7 @@ const ResumeScreeningReport = ({
                     )}
                   </div>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                    className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-semibold border ${
                       item.status === 'demonstrated'
                         ? 'bg-[#D8E8DC] text-[#2F6B4F] border-[#2F6B4F]/20'
                         : item.status === 'partially_demonstrated'
@@ -729,13 +729,13 @@ const ResumeScreeningReport = ({
                 {atsCompat.categories.map((cat, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-between"
+                    className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <p className="text-xs font-semibold text-[#17221B]">{cat.category}</p>
-                      <p className="text-[11px] text-[#667168] mt-0.5">{cat.status}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#17221B] leading-snug">{cat.category}</p>
+                      <p className="text-[11px] text-[#667168] mt-0.5 leading-snug">{cat.status}</p>
                     </div>
-                    <span className="text-sm font-mono font-bold text-[#17221B]">{cat.score}%</span>
+                    <span className="text-sm font-mono font-bold text-[#17221B] flex-shrink-0">{cat.score}%</span>
                   </div>
                 ))}
               </div>

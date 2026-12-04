@@ -84,11 +84,11 @@ export const SystemSettings = () => {
 
   return (
     <div className="space-y-6">
-      <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+      <div className="pb-2 border-b border-[#DDE3DD] dark:border-white/10">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
           Global System Settings
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
           Configure platform maintenance flags, public registration gates, AI throttles, and private storage quotas.
         </p>
       </div>
@@ -116,13 +116,13 @@ export const SystemSettings = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Maintenance Mode Toggle */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0]">
                 Platform Maintenance Mode
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
                 Temporarily pause user access during major database upgrades or security patch deployments.
               </p>
             </div>
@@ -137,7 +137,7 @@ export const SystemSettings = () => {
             </span>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+          <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] text-xs text-[#66615C] dark:text-[#B2ADA7] space-y-1">
             <p><strong>Notice to Users:</strong> "{maintenanceSetting?.value?.notice || 'NavAI is undergoing maintenance.'}"</p>
           </div>
 
@@ -159,13 +159,13 @@ export const SystemSettings = () => {
         </div>
 
         {/* Public Registration Gate */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0]">
                 Public Candidate Signups
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
                 Controls whether new candidate registrations are accepted or temporarily restricted.
               </p>
             </div>
@@ -180,7 +180,7 @@ export const SystemSettings = () => {
             </span>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+          <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] text-xs text-[#66615C] dark:text-[#B2ADA7] space-y-1">
             <p>When paused, existing registered users can still log in, but new accounts cannot be created.</p>
           </div>
 
@@ -202,18 +202,18 @@ export const SystemSettings = () => {
         </div>
 
         {/* Storage Quotas */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-blue-500" />
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
             <span>Private Storage Quotas</span>
           </h3>
 
-          <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <div className="space-y-2 text-xs text-[#171615] dark:text-[#F5F3F0]">
+            <div className="flex justify-between py-1.5 border-b border-[#DDE3DD] dark:border-white/10">
               <span>Max Resumes Per Account:</span>
               <span className="font-mono font-bold">{quotaSetting?.value?.maxResumes || 2} documents</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex justify-between py-1.5 border-b border-[#DDE3DD] dark:border-white/10">
               <span>Max Question Sets:</span>
               <span className="font-mono font-bold">{quotaSetting?.value?.maxQuestionSets || 2} batches</span>
             </div>
@@ -225,24 +225,24 @@ export const SystemSettings = () => {
         </div>
 
         {/* AI Rate Limits */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] flex items-center gap-2">
             <Shield className="w-4 h-4 text-purple-500" />
             <span>AI Throttles & Protections</span>
           </h3>
 
-          <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+          <div className="space-y-2 text-xs text-[#171615] dark:text-[#F5F3F0]">
+            <div className="flex justify-between py-1.5 border-b border-[#DDE3DD] dark:border-white/10">
               <span>Max Invocations Per Min:</span>
               <span className="font-mono font-bold">{rateLimitSetting?.value?.maxRequestsPerMinute || 30} req/m</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex justify-between py-1.5 border-b border-[#DDE3DD] dark:border-white/10">
               <span>Cooldown Window:</span>
               <span className="font-mono font-bold">{rateLimitSetting?.value?.cooldownSeconds || 60} seconds</span>
             </div>
             <div className="flex justify-between py-1.5">
               <span>Failover Provider:</span>
-              <span className="font-mono font-bold text-blue-500">OpenRouter Free Open-Weights</span>
+              <span className="font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028]">OpenRouter Free Open-Weights</span>
             </div>
           </div>
         </div>

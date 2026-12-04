@@ -24,8 +24,19 @@ export function createScopedUserClient(env: Env, accessToken: string): SupabaseC
  * ONLY accessed from behind verified role authorization middleware.
  */
 export function createAdminServiceClient(env: Env): SupabaseClient {
-  // Use service role if available, fallback to anon key for dev environments
-  const key = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || 'sb_publishable_KdYZfekqJsmU1IdIAAa_lQ_rYolu9YA';
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) {
+    if (env.ENVIRONMENT === 'production') {
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY is required in production Worker environment.');
+    }
+    const devFallback = env.SUPABASE_ANON_KEY || 'sb_publishable_KdYZfekqJsmU1IdIAAa_lQ_rYolu9YA';
+    return createClient(env.SUPABASE_URL, devFallback, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+  }
   return createClient(env.SUPABASE_URL, key, {
     auth: {
       persistSession: false,

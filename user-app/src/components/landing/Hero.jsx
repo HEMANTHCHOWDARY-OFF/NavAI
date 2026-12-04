@@ -123,8 +123,8 @@ export const Hero = ({ onExploreClick }) => {
           </motion.div>
         </div>
 
-        {/* Right Column / Interactive Career Intelligence Matrix */}
-        <div className="lg:col-span-4 relative h-[420px] sm:h-[480px] w-full mt-6 lg:mt-0 flex items-center justify-center">
+        {/* Right Column / Interactive Career Intelligence Matrix — hidden on mobile, shown sm+ */}
+        <div className="hidden sm:flex lg:col-span-4 relative h-[420px] sm:h-[480px] w-full mt-6 lg:mt-0 items-center justify-center">
           
           {/* Ambient Orbital Rings */}
           <div className="absolute w-[340px] h-[340px] sm:w-[420px] sm:h-[420px] rounded-full border border-[#DDE3DD]/60 dark:border-white/10 border-dashed animate-[spin_40s_linear_infinite] pointer-events-none" />

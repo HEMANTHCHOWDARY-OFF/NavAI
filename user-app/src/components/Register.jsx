@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../contexts/ThemeContext';
+import { subscribeToSystemSettings } from '../services/systemSettingsService';
+import AuthShowcasePanel from './AuthShowcasePanel';
 
 const Register = () => {
 
@@ -19,6 +21,16 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToSystemSettings((settings) => {
+      if (settings?.registrationOpen) {
+        setRegistrationOpen(settings.registrationOpen.enabled);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -30,6 +42,10 @@ const Register = () => {
   };
 
   const handleGoogleLogin = async () => {
+    if (!registrationOpen) {
+      setError('New registrations are currently paused by the platform administrator.');
+      return;
+    }
     try {
       setIsLoading(true);
       setError('');
@@ -80,6 +96,10 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!registrationOpen) {
+      setError('New registrations are currently paused by the platform administrator.');
+      return;
+    }
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -109,26 +129,22 @@ const Register = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-6 py-12 relative overflow-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
-      {/* Top right Theme Toggle */}
-      <div className="fixed top-5 right-6 z-30">
-        <ThemeToggle showLabel />
-      </div>
-
       {/* Background ambient accents */}
       <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 dark:bg-[#A63812]/15 blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl w-full relative z-10">
-        <div className="bg-[#FFFFFF] dark:bg-[#0E0E0E] rounded-3xl shadow-[0_20px_50px_rgba(23,34,27,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] border border-[#DDE3DD] dark:border-white/10 overflow-hidden">
-          <div className="flex flex-col lg:flex-row items-center">
+        <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E0E] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
+          <div className="flex flex-col lg:flex-row items-stretch">
             
             {/* Form Side */}
-            <div className="flex-1 w-full p-8 lg:p-12">
+            <div className="flex-1 w-full py-2 sm:py-4 lg:p-12 max-w-md mx-auto lg:max-w-none">
               <div className="mb-8">
-                <div
-                  className="flex items-center space-x-3 mb-5 cursor-pointer group"
-                  onClick={() => navigate('/')}
-                >
+                <div className="flex items-center justify-between mb-5">
+                  <div
+                    className="flex items-center space-x-3 cursor-pointer group"
+                    onClick={() => navigate('/')}
+                  >
                   <div className="relative w-9 h-9 flex items-center justify-center">
                     <svg viewBox="0 0 32 32" className="w-8 h-8 transform group-hover:rotate-12 transition-transform duration-500 ease-out" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
@@ -141,6 +157,8 @@ const Register = () => {
                   <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
                     Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
                   </h1>
+                  </div>
+                  <ThemeToggle showLabel />
                 </div>
 
                 <div>
@@ -152,6 +170,12 @@ const Register = () => {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {!registrationOpen && (
+                  <div className="bg-amber-50 dark:bg-[#171514] border border-amber-200 dark:border-[#FF7028]/30 text-amber-800 dark:text-[#FFD078] px-4 py-3 rounded-xl text-xs font-medium">
+                    Public candidate registration is currently paused by the administrator. Existing accounts can still sign in.
+                  </div>
+                )}
+
                 {error && (
                   <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-400 px-4 py-3 rounded-xl text-xs space-y-2">
                     <div className="flex items-center justify-between">
@@ -184,7 +208,7 @@ const Register = () => {
                     value={formData.fullName}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                    className="w-full px-4 py-3 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
@@ -197,7 +221,7 @@ const Register = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                    className="w-full px-4 py-3 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
@@ -212,7 +236,7 @@ const Register = () => {
                       value={formData.password}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 pr-12 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                      className="w-full px-4 py-3 pr-12 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
@@ -245,7 +269,7 @@ const Register = () => {
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 pr-12 bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm"
+                      className="w-full px-4 py-3 pr-12 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
@@ -319,31 +343,7 @@ const Register = () => {
             </div>
 
             {/* Right Side Showcase */}
-            <div className="hidden lg:flex flex-col justify-between bg-[#F7F8F3]/60 dark:bg-[#0A0A0A] border-l border-[#DDE3DD] dark:border-white/10 p-10 w-96 self-stretch">
-              <div>
-                <h3 className="text-xl font-bold text-[#17221B] dark:text-[#F5F3F0] leading-tight mb-3">
-                  Join a new standard of human and machine collaboration.
-                </h3>
-                <p className="text-xs text-[#667168] dark:text-[#8E8B85] leading-relaxed mb-6">
-                  Get instant access to ATS-grade resume engineering, autonomous interview simulation, and deep research co-workers.
-                </p>
-
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 shadow-sm space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#17221B] dark:text-[#E8E6E3]">Setup Time:</span>
-                    <span className="font-mono text-[#2F6B4F] dark:text-[#FF9B32] font-bold">&lt; 30 seconds</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#17221B] dark:text-[#E8E6E3]">Free Tier:</span>
-                    <span className="font-mono text-[#2F6B4F] dark:text-[#FF9B32] font-bold">Included</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-8 border-t border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#667168] dark:text-[#7A756D]">
-                © 2026 NavAI Technologies Inc.
-              </div>
-            </div>
+            <AuthShowcasePanel mode="register" />
           </div>
         </div>
       </div>

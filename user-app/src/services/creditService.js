@@ -37,19 +37,24 @@ class CreditService {
       // ignore
     }
 
+    const isDemo = userId === 'demo-guest-user';
+    const baseCredits = isDemo ? PAID_BASE_CREDITS : FREE_BASE_CREDITS;
+    const planType = isDemo ? 'PRO' : 'FREE';
+    const subStatus = isDemo ? 'ACTIVE' : 'FREE';
+
     const now = new Date();
     const nextReset = new Date(now.getTime() + FREE_RESET_DAYS * 24 * 60 * 60 * 1000);
 
     const initialState = {
       user_id: userId,
-      plan_type: 'FREE',
-      subscription_status: 'FREE',
-      credits_remaining: FREE_BASE_CREDITS,
-      credit_limit: FREE_BASE_CREDITS,
+      plan_type: planType,
+      subscription_status: subStatus,
+      credits_remaining: baseCredits,
+      credit_limit: baseCredits,
       credit_period_started_at: now.toISOString(),
       next_credit_reset_at: nextReset.toISOString(),
-      subscription_started_at: null,
-      subscription_expires_at: null,
+      subscription_started_at: isDemo ? now.toISOString() : null,
+      subscription_expires_at: isDemo ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
       total_credits_consumed: 0,
       server_time: now.toISOString(),
     };
@@ -58,10 +63,10 @@ class CreditService {
     this._addLocalLedger(userId, {
       feature: 'SYSTEM',
       transaction_type: 'INITIAL_GRANT',
-      credits: FREE_BASE_CREDITS,
+      credits: baseCredits,
       balance_before: 0,
-      balance_after: FREE_BASE_CREDITS,
-      metadata: { note: 'Initial Free Tier grant' },
+      balance_after: baseCredits,
+      metadata: { note: isDemo ? 'Demo Mode Pro Grant' : 'Initial Free Tier grant' },
     });
 
     return initialState;
@@ -183,6 +188,13 @@ class CreditService {
   async getUserCredits(userId) {
     if (!userId) return null;
 
+    if (userId === 'demo-guest-user') {
+      let state = this._getLocalState(userId);
+      state = this._evaluateLazyResetAndExpiration(state);
+      this._saveLocalState(userId, state);
+      return state;
+    }
+
     try {
       // 1. Try Supabase RPC first
       const { data, error } = await supabase.rpc('get_user_credits', {
@@ -230,6 +242,42 @@ class CreditService {
     const cost = CREDIT_COSTS[resolvedFeature];
     if (typeof cost !== 'number') {
       throw new Error(`Unrecognized feature for credit consumption: "${feature}"`);
+    }
+
+    if (userId === 'demo-guest-user') {
+      let state = this._getLocalState(userId);
+      state = this._evaluateLazyResetAndExpiration(state);
+      if (state.credits_remaining < cost) {
+        return {
+          success: false,
+          code: 'INSUFFICIENT_CREDITS',
+          required: cost,
+          remaining: state.credits_remaining,
+          nextResetAt: state.next_credit_reset_at,
+          planType: state.plan_type,
+        };
+      }
+      const prevBal = state.credits_remaining;
+      state.credits_remaining -= cost;
+      state.total_credits_consumed = (state.total_credits_consumed || 0) + cost;
+      this._saveLocalState(userId, state);
+      this._addLocalLedger(userId, {
+        feature: resolvedFeature,
+        transaction_type: 'USAGE',
+        credits: -cost,
+        balance_before: prevBal,
+        balance_after: state.credits_remaining,
+        metadata,
+      });
+      return {
+        success: true,
+        cost,
+        creditsDeducted: cost,
+        remaining: state.credits_remaining,
+        creditsRemaining: state.credits_remaining,
+        planType: state.plan_type,
+        nextResetAt: state.next_credit_reset_at,
+      };
     }
 
     try {

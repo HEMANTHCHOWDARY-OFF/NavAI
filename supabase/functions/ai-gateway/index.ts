@@ -53,6 +53,7 @@ serve(async (req: Request) => {
       provider = 'openrouter',
       prompt = '',
       systemPrompt = '',
+      systemInstruction = '',
       messages = [],
       model,
       temperature = 0.7,
@@ -68,41 +69,61 @@ serve(async (req: Request) => {
       );
     }
 
-    // Authoritative Server-side Credit Enforcement
-    const authHeader = req.headers.get('authorization') || '';
+    // Authoritative Server-side Authentication & Credit Enforcement
+    const authHeader = req.headers.get('authorization') || req.headers.get('Authorization') || '';
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
 
-    const featureToCharge = task ? TASK_TO_FEATURE_MAP[task] : null;
-    if (authHeader && featureToCharge && supabaseUrl && supabaseAnonKey) {
-      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } },
-      });
-      const { data: { user } } = await userClient.auth.getUser();
-      if (user) {
-        const { data: creditResult, error: creditErr } = await userClient.rpc('consume_user_credits', {
-          p_feature: featureToCharge,
-          p_metadata: { task, provider },
-          p_user_id: user.id,
-        });
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ success: false, code: 'AUTH_REQUIRED', error: 'Authentication bearer token is required.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-        if (creditErr || (creditResult && !creditResult.success)) {
-          return new Response(
-            JSON.stringify({
-              success: false,
-              code: 'INSUFFICIENT_CREDITS',
-              error: creditResult?.error || creditErr?.message || 'Insufficient credits for AI operation.',
-              ...creditResult,
-            }),
-            { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Supabase environment not configured on Edge Function.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ success: false, code: 'SESSION_INVALID', error: 'Unauthorized: Invalid or expired session.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const featureToCharge = task ? TASK_TO_FEATURE_MAP[task] : null;
+    if (featureToCharge) {
+      const { data: creditResult, error: creditErr } = await userClient.rpc('consume_user_credits', {
+        p_feature: featureToCharge,
+        p_metadata: { task, provider },
+        p_user_id: user.id,
+      });
+
+      if (creditErr || (creditResult && !creditResult.success)) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            code: 'INSUFFICIENT_CREDITS',
+            error: creditResult?.error || creditErr?.message || 'Insufficient credits for AI operation.',
+            ...creditResult,
+          }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
     }
 
     // Resolve system prompt based on specific NavAI use case
     const resolvedSystemPrompt =
-      systemPrompt || (task && TASK_SYSTEM_PROMPTS[task]) || TASK_SYSTEM_PROMPTS['career-preparation'];
+      systemPrompt || systemInstruction || (task && TASK_SYSTEM_PROMPTS[task]) || TASK_SYSTEM_PROMPTS['career-preparation'];
 
     // Provider routing
     if (provider.toLowerCase() === 'openrouter' || provider.toLowerCase() === 'qwen') {

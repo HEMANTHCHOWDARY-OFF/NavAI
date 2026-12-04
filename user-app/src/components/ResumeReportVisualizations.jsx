@@ -42,11 +42,11 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
   const missingPct = totalSkills > 0 ? Math.round((missingCount / totalSkills) * 100) : 0;
   const unclearPct = totalSkills > 0 ? Math.max(0, 100 - demPct - partialPct - missingPct) : 0;
 
-  // Donut chart segments
+  // Donut chart segments (IDs match normalizedStatus in filteredSkills & filter pills)
   const segments = [
     { id: 'demonstrated', label: 'Demonstrated', count: demonstratedCount, pct: demPct, color: '#2F6B4F', hoverColor: '#23523c', bgLight: '#D8E8DC' },
-    { id: 'partial', label: 'Partially Demonstrated', count: partialCount, pct: partialPct, color: '#F59E0B', hoverColor: '#d97706', bgLight: '#FEF3C7' },
-    { id: 'missing', label: 'Not Demonstrated', count: missingCount, pct: missingPct, color: '#EF4444', hoverColor: '#dc2626', bgLight: '#FEE2E2' },
+    { id: 'partially_demonstrated', label: 'Partially Demonstrated', count: partialCount, pct: partialPct, color: '#F59E0B', hoverColor: '#d97706', bgLight: '#FEF3C7' },
+    { id: 'not_demonstrated', label: 'Not Demonstrated', count: missingCount, pct: missingPct, color: '#EF4444', hoverColor: '#dc2626', bgLight: '#FEE2E2' },
   ];
 
   if (unclearCount > 0) {
@@ -55,10 +55,10 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
     });
   }
 
-  // Calculate SVG arc paths for the Donut Chart
+  // Calculate SVG arc paths for the Donut Chart (leave generous padding so hover strokeWidth never clips)
   const size = 220;
-  const strokeWidth = 28;
-  const radius = (size - strokeWidth) / 2;
+  const strokeWidth = 24;
+  const radius = (size - strokeWidth) / 2 - 8;
   const center = size / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -154,7 +154,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
         {/* Chart 1: Interactive Requirements Match Donut Chart */}
         <div className="bg-[#FFFFFF] p-6 rounded-3xl border border-[#DDE3DD] shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DDE3DD]">
+            <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[#DDE3DD]">
               <div>
                 <h4 className="text-base font-bold text-[#17221B] tracking-tight">
                   Requirements Match Distribution
@@ -163,7 +163,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   Proportion of required skills verified with textual evidence
                 </p>
               </div>
-              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD]">
+              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD] flex-shrink-0 whitespace-nowrap">
                 Pie Chart
               </span>
             </div>
@@ -171,11 +171,12 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
             {/* Donut & Legend Container */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-4">
               {/* SVG Donut */}
-              <div className="relative flex items-center justify-center">
+              <div className="relative flex items-center justify-center flex-shrink-0">
                 <svg
                   width={size}
                   height={size}
-                  className="transform -rotate-90 filter drop-shadow-sm transition-transform duration-300"
+                  viewBox={`0 0 ${size} ${size}`}
+                  className="transform -rotate-90 filter drop-shadow-sm transition-transform duration-300 overflow-visible"
                 >
                   {/* Background Track */}
                   <circle
@@ -265,9 +266,11 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                           className="w-3.5 h-3.5 rounded-md flex-shrink-0"
                           style={{ backgroundColor: seg.color }}
                         />
-                        <div className="truncate">
+                        <div className="min-w-0">
                           <p className="text-xs font-semibold text-[#17221B] truncate">{seg.label}</p>
-                          <p className="text-[10px] text-[#667168] font-mono">{seg.count} criteria</p>
+                          <p className="text-[10px] text-[#667168] font-mono">
+                            {seg.count} {seg.count === 1 ? 'criterion' : 'criteria'}
+                          </p>
                         </div>
                       </div>
                       <span className="text-xs font-mono font-bold text-[#17221B] ml-2 flex-shrink-0">
@@ -288,7 +291,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
         {/* Chart 2: Role Fit Speedometer / Alignment Gauge */}
         <div className="bg-[#FFFFFF] p-6 rounded-3xl border border-[#DDE3DD] shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DDE3DD]">
+            <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[#DDE3DD]">
               <div>
                 <h4 className="text-base font-bold text-[#17221B] tracking-tight">
                   Application Decision Fit Gauge
@@ -297,7 +300,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   Overall role match benchmarked against the 3 hiring decision bands
                 </p>
               </div>
-              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD]">
+              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD] flex-shrink-0 whitespace-nowrap">
                 Radial Gauge
               </span>
             </div>
@@ -406,7 +409,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
 
         {/* Chart 3: Rubric Category Weight vs Score Comparison Bar Chart */}
         <div className="bg-[#FFFFFF] p-6 rounded-3xl border border-[#DDE3DD] shadow-sm">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DDE3DD]">
+          <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[#DDE3DD]">
             <div>
               <h4 className="text-base font-bold text-[#17221B] tracking-tight">
                 Rubric Category Performance
@@ -415,7 +418,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                 Candidate score earned vs mathematical weight in the hiring decision
               </p>
             </div>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD]">
+            <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD] flex-shrink-0 whitespace-nowrap">
               Bar Chart
             </span>
           </div>
@@ -470,7 +473,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   </div>
 
                   {cat.evidence_summary && (
-                    <p className="text-[11px] text-[#667168] mt-1.5 line-clamp-1">
+                    <p className="text-[11px] text-[#667168] mt-1.5 line-clamp-2 leading-relaxed">
                       {cat.evidence_summary}
                     </p>
                   )}
@@ -488,7 +491,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
         {/* Chart 4: Semantic Keyword Coverage & ATS Parser Rubric */}
         <div className="bg-[#FFFFFF] p-6 rounded-3xl border border-[#DDE3DD] shadow-sm flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DDE3DD]">
+            <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[#DDE3DD]">
               <div>
                 <h4 className="text-base font-bold text-[#17221B] tracking-tight">
                   Semantic Keyword Alignment & ATS Matrix
@@ -497,7 +500,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   Job description keyword extraction match rate & machine parseability
                 </p>
               </div>
-              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD]">
+              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD] flex-shrink-0 whitespace-nowrap">
                 Coverage & Metrics
               </span>
             </div>
@@ -575,28 +578,67 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
 
             {/* ATS Categories Progress Bars */}
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2.5">
                 <span className="text-xs font-bold text-[#17221B]">ATS Parser Compatibility</span>
                 <span className="text-xs font-mono text-[#2F6B4F] font-bold">{atsScore}% Overall</span>
               </div>
-              <div className="space-y-2">
-                {atsCategories.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-3 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                    <span className="text-[#17221B] font-medium text-xs truncate mr-2">{item.category}</span>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                        item.status === 'Optimal'
-                          ? 'bg-[#D8E8DC] text-[#2F6B4F]'
-                          : item.status === 'Good'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-800'
-                      }`}>
-                        {item.status}
-                      </span>
-                      <span className="font-mono text-xs font-bold text-[#17221B]">{item.score}%</span>
+              <div className="space-y-2.5">
+                {atsCategories.map((item, idx) => {
+                  const itemScore = typeof item.score === 'number' ? item.score : 0;
+                  const statusText = typeof item.status === 'string' ? item.status.trim() : '';
+                  const isShortLabel = ['Optimal', 'Good', 'Needs Attention', 'Fair', 'Poor'].includes(statusText);
+                  const badgeLabel = isShortLabel
+                    ? statusText
+                    : itemScore >= 85
+                    ? 'Optimal'
+                    : itemScore >= 70
+                    ? 'Good'
+                    : 'Needs Attention';
+                  const badgeStyle =
+                    badgeLabel === 'Optimal'
+                      ? 'bg-[#D8E8DC] text-[#2F6B4F]'
+                      : badgeLabel === 'Good'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-rose-100 text-rose-800';
+                  const barColor =
+                    itemScore >= 85
+                      ? 'bg-[#2F6B4F]'
+                      : itemScore >= 70
+                      ? 'bg-amber-500'
+                      : 'bg-rose-500';
+
+                  return (
+                    <div
+                      key={idx}
+                      className="py-2.5 px-3 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[#17221B] font-semibold text-xs leading-snug">
+                          {item.category}
+                        </span>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badgeStyle}`}>
+                            {badgeLabel}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-[#17221B] w-8 text-right">
+                            {itemScore}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#E5EAE5] overflow-hidden mt-2">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                          style={{ width: `${Math.min(100, Math.max(0, itemScore))}%` }}
+                        />
+                      </div>
+                      {statusText && !isShortLabel && (
+                        <p className="text-[11px] text-[#667168] mt-1.5 leading-snug">
+                          {statusText}
+                        </p>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -636,6 +678,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
               { id: 'demonstrated', label: `Demonstrated (${demonstratedCount})` },
               { id: 'partially_demonstrated', label: `Partial (${partialCount})` },
               { id: 'not_demonstrated', label: `Not Demonstrated (${missingCount})` },
+              ...(unclearCount > 0 ? [{ id: 'unclear', label: `Unclear (${unclearCount})` }] : []),
             ].map((f) => (
               <button
                 key={f.id}
@@ -691,7 +734,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   </div>
 
                   {item.evidence && (
-                    <div className="p-2 rounded-xl bg-white border border-[#DDE3DD] text-[10px] font-mono text-[#17221B] line-clamp-2">
+                    <div className="p-2.5 rounded-xl bg-white border border-[#DDE3DD] text-[11px] font-mono text-[#17221B] line-clamp-3 leading-relaxed">
                       "{item.evidence}"
                     </div>
                   )}

@@ -207,3 +207,4 @@ const sections = [
   console.log(`Console errors captured: ${consoleErrors.length}`);
   console.log(`Detailed JSON saved to: responsive-report/verification-results.json`);
 })();
+

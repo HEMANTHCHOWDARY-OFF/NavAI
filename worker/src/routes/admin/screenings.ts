@@ -1,7 +1,7 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
-import { parsePaginationParams } from '../../../../shared/validation/schemas';
+import { parsePaginationParams, sanitizeSearchString } from '../../../../shared/validation/schemas';
 import { logAdminEvent } from '../../services/auditService';
 
 export async function handleGetScreenings(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
@@ -14,7 +14,10 @@ export async function handleGetScreenings(request: Request, env: Env, auth: Admi
     let query = supabase.from('screening_results').select('*, profiles(email, full_name)', { count: 'exact' });
 
     if (pagination.search) {
-      query = query.or(`file_name.ilike.%${pagination.search}%,job_role.ilike.%${pagination.search}%`);
+      const clean = sanitizeSearchString(pagination.search);
+      if (clean) {
+        query = query.or(`file_name.ilike.%${clean}%,job_role.ilike.%${clean}%`);
+      }
     }
 
     if (statusFilter && statusFilter !== 'all') {

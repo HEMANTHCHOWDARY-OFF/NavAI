@@ -83,12 +83,18 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
       0
     );
 
-    // 9. AI provider errors & telemetry in period
+    // 9. AI provider requests & errors telemetry in period
+    let aiTotalQuery = supabase.from('ai_request_telemetry').select('*', { count: 'exact', head: true });
     let aiQuery = supabase.from('ai_request_telemetry').select('*', { count: 'exact', head: true }).eq('status', 'ERROR');
     if (dateFilter) {
+      aiTotalQuery = aiTotalQuery.gte('created_at', dateFilter);
       aiQuery = aiQuery.gte('created_at', dateFilter);
     }
-    const { count: aiProviderErrors } = await aiQuery;
+    const [{ count: aiTotalRequests }, { count: aiProviderErrors }] = await Promise.all([aiTotalQuery, aiQuery]);
+    const apiSuccessRate =
+      aiTotalRequests && aiTotalRequests > 0
+        ? Number((((aiTotalRequests - (aiProviderErrors ?? 0)) / aiTotalRequests) * 100).toFixed(1))
+        : 100;
 
     // 10. Recent security & admin audit events in period
     let auditQuery = supabase.from('admin_audit_logs').select('*', { count: 'exact', head: true });
@@ -110,7 +116,7 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
           abandonedInterviews: abandonedInterviews ?? 0,
           questionGenerations: totalQuestions ?? 0,
           totalCreditsConsumed,
-          apiSuccessRate: 99.8,
+          apiSuccessRate,
           aiProviderErrors: aiProviderErrors ?? 0,
           recentSecurityEvents: recentSecurityEvents ?? 0,
           timeRange,

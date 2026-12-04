@@ -151,19 +151,11 @@ img, video, canvas, svg {
   --sal: env(safe-area-inset-left, 0px);
 }
 
-/* iOS form zoom prevention (inputs >= 16px on mobile viewports) */
-@media (max-width: 639px) {
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="tel"],
-  input[type="number"],
-  input[type="search"],
-  input[type="url"],
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
+/* Consistent placeholder sizing on mobile & desktop */
+input::placeholder,
+textarea::placeholder {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 /* Accessible touch targets & overflow wraps */

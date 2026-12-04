@@ -35,7 +35,7 @@ export const LoginAnalytics = () => {
       header: 'Actor',
       accessor: 'actor_email',
       render: (row) => (
-        <span className="font-medium text-slate-800 dark:text-slate-200">
+        <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
           {row.actor_email || 'System Gate'}
         </span>
       ),
@@ -43,7 +43,7 @@ export const LoginAnalytics = () => {
     {
       header: 'Security Action',
       accessor: 'action',
-      render: (row) => <span className="font-mono text-xs text-blue-600 dark:text-blue-400">{row.action}</span>,
+      render: (row) => <span className="font-mono text-xs text-[#2F6B4F] dark:text-[#FF7028]">{row.action}</span>,
     },
     {
       header: 'Outcome',
@@ -58,7 +58,7 @@ export const LoginAnalytics = () => {
       header: 'Timestamp',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-slate-500">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -68,10 +68,10 @@ export const LoginAnalytics = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
           Login & Session Analytics
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
           Supabase Auth identity monitoring, session integrity, and suspicious event telemetry.
         </p>
       </div>
@@ -104,36 +104,36 @@ export const LoginAnalytics = () => {
       </div>
 
       {/* Security Architecture Panel */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-          <Lock className="w-4 h-4 text-blue-500" />
+      <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
+        <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-3 flex items-center gap-2">
+          <Lock className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
           <span>Active Authentication Architecture</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
-            <span className="text-slate-400 block mb-1">Identity Provider</span>
-            <span className="font-semibold text-slate-900 dark:text-white">Supabase Auth (PostgreSQL)</span>
-            <p className="text-[11px] text-slate-500 mt-1">Multi-tab session sync with secure refresh rotation</p>
+          <div className="p-3.5 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10/60">
+            <span className="text-[#858079] dark:text-[#79736D] block mb-1">Identity Provider</span>
+            <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">Supabase Auth (PostgreSQL)</span>
+            <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] mt-1">Multi-tab session sync with secure refresh rotation</p>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
-            <span className="text-slate-400 block mb-1">Authorization Enforcement</span>
-            <span className="font-semibold text-slate-900 dark:text-white">Cloudflare Worker Middleware</span>
-            <p className="text-[11px] text-slate-500 mt-1">Validates JWT bearer token on every single request</p>
+          <div className="p-3.5 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10/60">
+            <span className="text-[#858079] dark:text-[#79736D] block mb-1">Authorization Enforcement</span>
+            <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">Cloudflare Worker Middleware</span>
+            <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] mt-1">Validates JWT bearer token on every single request</p>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
-            <span className="text-slate-400 block mb-1">Gateway Protection</span>
-            <span className="font-semibold text-slate-900 dark:text-white">Cloudflare Access Compatible</span>
-            <p className="text-[11px] text-slate-500 mt-1">Pre-gateway zero-trust allowlist option supported</p>
+          <div className="p-3.5 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10/60">
+            <span className="text-[#858079] dark:text-[#79736D] block mb-1">Gateway Protection</span>
+            <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">Cloudflare Access Compatible</span>
+            <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] mt-1">Pre-gateway zero-trust allowlist option supported</p>
           </div>
         </div>
       </div>
 
       {/* Recent Security & Session Events */}
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0]">
           Recent Administrative Session Events
         </h3>
         <DataTable

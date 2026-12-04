@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useCredits } from '../contexts/CreditContext';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -249,6 +250,25 @@ const ResumeScreenerMain = () => {
         user,
       });
 
+      // Persist screening telemetry to PostgreSQL for authenticated users (non-blocking)
+      if (user?.id && !user?.isDemo) {
+        supabase
+          .from('screening_results')
+          .insert({
+            user_id: user.id,
+            file_name: uploadedFile.name,
+            job_role: jobDescription.trim().split('\n')[0]?.slice(0, 120) || 'Target Role',
+            match_score: result.jobMatchScore ?? result.atsScore ?? null,
+            status: 'completed',
+            model_version: result.modelUsed || 'gemini-2.5-flash',
+            report_storage_path: `users/${user.id}/screening-reports/${reportId}/report.json`,
+          })
+          .then(({ error: dbErr }) => {
+            if (dbErr) console.warn('[ResumeScreener] screening_results insert notice:', dbErr.message);
+          })
+          .catch(() => {});
+      }
+
       applyResult(result, reportId);
       setProcessingState('completed');
       setProcessingMessage('');
@@ -286,15 +306,20 @@ const ResumeScreenerMain = () => {
   const hasResults = atsScore !== null && screeningReport !== null;
 
   return (
-    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
-      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
+    <main className={`flex-1 min-w-0 w-full overflow-x-hidden pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+      <div className="px-4 py-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
 
         {/* Page header */}
-        <div className="mb-8">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="mb-5 sm:mb-8"
+        >
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-[#17221B] tracking-tight">Resume Screener</h1>
-              <p className="text-sm text-[#667168] mt-0.5">
+              <p className="text-xs md:text-sm text-[#667168] mt-1 md:mt-0.5 leading-relaxed">
                 Upload your resume and provide the target job description to run an evidence-based ATS audit and job match analysis.
               </p>
             </div>
@@ -307,22 +332,27 @@ const ResumeScreenerMain = () => {
               Powered by NavAI Intelligent Resume Screening Engine: 10-phase evidence-based audit, ATS formatting analysis, and transparent requirement matching.
             </p>
           </div>
-        </div>
+        </motion.div>
 
         {/* Input Row: Upload + Job Description side by side */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-5 md:mb-6">
 
           {/* Card 1: Upload Dropzone */}
-          <div className="bg-[#FFFFFF] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] flex flex-col justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.06 }}
+            className="bg-[#FFFFFF] rounded-2xl md:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] flex flex-col justify-between"
+          >
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-[#D8E8DC] text-[#2F6B4F] rounded-xl flex items-center justify-center font-bold">
+                  <div className="w-9 h-9 md:w-10 md:h-10 bg-[#D8E8DC] text-[#2F6B4F] rounded-xl flex items-center justify-center font-bold text-sm">
                     ↑
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-[#17221B] tracking-tight">Upload Document</h2>
-                    <p className="text-xs text-[#667168]">PDF, DOCX format up to 10MB</p>
+                    <h2 className="text-sm md:text-lg font-bold text-[#17221B] tracking-tight">Upload Document</h2>
+                    <p className="text-[11px] md:text-xs text-[#667168]">PDF, DOCX format up to 10MB</p>
                   </div>
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F7F8F3] border border-[#2F6B4F]/30 text-[#2F6B4F] font-semibold">
@@ -374,7 +404,7 @@ const ResumeScreenerMain = () => {
                   </div>
                 </div>
               ) : (
-                <div className="border-2 border-dashed border-[#DDE3DD] rounded-2xl p-8 text-center bg-[#F7F8F3]/50 hover:bg-[#F7F8F3] hover:border-[#2F6B4F]/40 transition-colors mt-4">
+                <div className="border-2 border-dashed border-[#DDE3DD] rounded-2xl p-5 sm:p-8 text-center bg-[#F7F8F3]/50 hover:bg-[#F7F8F3] hover:border-[#2F6B4F]/40 transition-colors mt-4">
                   <input
                     type="file"
                     accept=".pdf,.doc,.docx"
@@ -437,18 +467,23 @@ const ResumeScreenerMain = () => {
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 2: Job Description Input */}
-          <div className="bg-[#FFFFFF] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] flex flex-col">
-            <div className="flex items-center justify-between mb-4">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.12 }}
+            className="bg-[#FFFFFF] rounded-2xl md:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)] flex flex-col"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-[#D8E8DC] text-[#2F6B4F] rounded-xl flex items-center justify-center font-bold text-sm">
+                <div className="w-9 h-9 md:w-10 md:h-10 bg-[#D8E8DC] text-[#2F6B4F] rounded-xl flex items-center justify-center font-bold text-xs md:text-sm">
                   JD
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-[#17221B] tracking-tight">Job Description</h2>
-                  <p className="text-xs text-[#667168]">Required — Target role to audit against</p>
+                  <h2 className="text-sm md:text-lg font-bold text-[#17221B] tracking-tight">Job Description</h2>
+                  <p className="text-[11px] md:text-xs text-[#667168]">Required — Target role to audit against</p>
                 </div>
               </div>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F7F8F3] border border-[#2F6B4F]/30 text-[#2F6B4F] font-semibold">
@@ -465,8 +500,8 @@ const ResumeScreenerMain = () => {
               }}
               placeholder={`Paste the target job description here (Required)...\n\ne.g. We are looking for a Senior Backend Engineer with 5+ years of experience in Node.js, PostgreSQL, and cloud infrastructure (AWS/GCP). Responsibilities include designing scalable microservices, leading API architecture reviews, and mentoring junior engineers...`}
               disabled={loading}
-              rows={10}
-              className={`flex-1 w-full resize-none rounded-2xl border p-4 text-xs text-[#17221B] placeholder-[#9BA89E] font-mono leading-relaxed focus:outline-none transition-colors ${
+              rows={7}
+              className={`flex-1 w-full min-h-[170px] sm:min-h-[220px] resize-none rounded-2xl border p-3.5 sm:p-4 text-xs text-[#17221B] placeholder-[#9BA89E] font-mono leading-relaxed focus:outline-none transition-colors ${
                 error && !jobDescription.trim()
                   ? 'border-rose-400 bg-rose-50/20 focus:border-rose-500'
                   : 'border-[#DDE3DD] bg-[#F7F8F3]/60 focus:border-[#2F6B4F] focus:bg-white'
@@ -489,7 +524,7 @@ const ResumeScreenerMain = () => {
                 </button>
               )}
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Error notification if any */}
@@ -516,7 +551,12 @@ const ResumeScreenerMain = () => {
         )}
 
         {/* Step 03: Analyze Action Banner */}
-        <div ref={resultsRef} className={`rounded-3xl p-6 sm:p-7 border shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4 transition-all ${
+        <motion.div
+          ref={resultsRef}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.18 }}
+          className={`rounded-2xl md:rounded-3xl p-4 sm:p-7 border shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4 transition-all ${
           hasResults 
             ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] border-[#B7D5C2]' 
             : 'bg-[#FFFFFF] border-[#DDE3DD]'
@@ -562,7 +602,7 @@ const ResumeScreenerMain = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-stretch sm:justify-end">
             {hasResults && currentReportId ? (
               <>
                 <button
@@ -624,7 +664,7 @@ const ResumeScreenerMain = () => {
               </>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
     </main>
   );

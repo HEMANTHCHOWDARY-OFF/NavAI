@@ -325,8 +325,8 @@ const AIInterviewMain = () => {
   };
 
   return (
-    <main className={`flex-1 pt-16 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
-      <div className="p-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
+    <main className={`flex-1 min-w-0 w-full overflow-x-hidden pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+      <div className="px-4 py-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
         
         {/* Step 1: Welcome Overview */}
         {currentStep === 1 && (
@@ -335,29 +335,29 @@ const AIInterviewMain = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="mb-8">
+            <div className="mb-5 sm:mb-8">
               <h1 className="text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">AI Mock Interview</h1>
-              <p className="text-sm text-[#667168] dark:text-[#8E9B91] mt-0.5">
+              <p className="text-xs md:text-sm text-[#667168] dark:text-[#8E9B91] mt-1 md:mt-0.5 leading-relaxed">
                 Practice a realistic, professional voice-to-voice interview conducted by human-like AI hiring managers.
               </p>
             </div>
 
             {/* Intro Hero Card */}
-            <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 mb-6 shadow-sm dark:shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
+            <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl p-4 sm:p-8 border border-[#DDE3DD] dark:border-white/10 mb-6 shadow-sm dark:shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     
                   </div>
-                  <h2 className="text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] mb-1">Voice-to-Voice Mock Interview</h2>
-                  <p className="text-sm text-[#667168] dark:text-[#B2ADA7]">
+                  <h2 className="text-sm md:text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] mb-1">Voice-to-Voice Mock Interview</h2>
+                  <p className="text-xs md:text-sm text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
                     Experience round-specific questions, difficulty-calibrated follow-ups, and post-interview scoring.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleStartSetup}
-                  className="flex-shrink-0 bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-white px-5 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)]"
+                  className="w-full sm:w-auto flex-shrink-0 bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-white px-5 py-2.5 rounded-xl font-semibold md:font-medium text-xs md:text-sm transition-all shadow-sm dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)] text-center"
                 >
                   Configure Interview →
                 </button>
@@ -415,7 +415,7 @@ const AIInterviewMain = () => {
                     <span className="w-6 h-6 rounded-full bg-[#1B6344] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-2xs dark:shadow-[0_2px_10px_rgba(255,112,40,0.35)]">
                       1
                     </span>
-                    <h2 className="text-base sm:text-lg font-bold text-[#14221A] dark:text-[#F5F3F0]">
+                    <h2 className="text-sm sm:text-lg font-bold text-[#14221A] dark:text-[#F5F3F0]">
                       Select Interviewer Voice
                     </h2>
                   </div>
@@ -467,7 +467,7 @@ const AIInterviewMain = () => {
                       <div
                         key={voice.key}
                         onClick={() => handleOptionChange('voiceType', voice.key)}
-                        className={`relative cursor-pointer p-5 rounded-2xl transition-all duration-200 flex flex-col justify-between ${
+                        className={`relative cursor-pointer p-4 sm:p-5 rounded-2xl transition-all duration-200 flex flex-col justify-between ${
                           isSelected
                             ? 'border-2 border-[#208351] dark:border-[#FF7028] bg-white dark:bg-[#1C1613] shadow-[0_4px_16px_rgba(32,131,81,0.08)] dark:shadow-[0_0_24px_rgba(255,112,40,0.18)]'
                             : 'border border-[#E2E7E2] dark:border-white/10 bg-white dark:bg-[#111111] hover:border-[#208351]/40 hover:dark:border-[#FF7028]/40 hover:dark:bg-[#171514] hover:shadow-2xs'
@@ -495,7 +495,7 @@ const AIInterviewMain = () => {
                               }}
                             />
                             <div className="min-w-0">
-                              <h3 className="text-base font-bold text-[#14221A] dark:text-[#F5F3F0] leading-tight">
+                              <h3 className="text-sm sm:text-base font-bold text-[#14221A] dark:text-[#F5F3F0] leading-tight">
                                 {voice.name}
                               </h3>
                               <span className="text-xs text-[#5C6E62] dark:text-[#B2ADA7] block mt-0.5 font-medium">
@@ -647,7 +647,7 @@ const AIInterviewMain = () => {
 
               {/* Right Column: Interview Settings (4 cols) - Moved down to align with voice cards and match Pro Tip bottom */}
               <div className="lg:col-span-4 flex flex-col pt-0 lg:pt-[54px]">
-                <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-[#E2E7E2] dark:border-white/10 shadow-[0_2px_12px_rgba(20,34,26,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] flex-1 flex flex-col justify-between">
+                <div className="bg-white dark:bg-[#111111] rounded-2xl p-4 sm:p-6 border border-[#E2E7E2] dark:border-white/10 shadow-[0_2px_12px_rgba(20,34,26,0.02)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] flex-1 flex flex-col justify-between">
                   
                   <div className="space-y-4">
                     {/* Settings Heading */}
@@ -656,7 +656,7 @@ const AIInterviewMain = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
-                      <h3 className="text-base font-bold text-[#14221A] dark:text-[#F5F3F0]">Interview Settings</h3>
+                      <h3 className="text-sm sm:text-base font-bold text-[#14221A] dark:text-[#F5F3F0]">Interview Settings</h3>
                     </div>
 
                     {/* Setting 1: Language & Accent */}
@@ -899,7 +899,7 @@ const AIInterviewMain = () => {
             transition={{ duration: 0.4 }}
             className="w-full max-w-3xl mx-auto"
           >
-            <div className="bg-white dark:bg-[#111111] rounded-3xl p-6 sm:p-10 border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgba(23,34,27,0.04)] dark:shadow-none space-y-6">
+            <div className="bg-white dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgba(23,34,27,0.04)] dark:shadow-none space-y-5 sm:space-y-6">
               
               {/* Header Badge */}
               <div className="flex items-center justify-between flex-wrap gap-3 pb-5 border-b border-[#EEF2EE] dark:border-white/10">
@@ -919,7 +919,7 @@ const AIInterviewMain = () => {
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EEF7F1] dark:bg-[#1C1613] border border-[#CCE5D5] dark:border-[#FF7028]/30 flex items-center justify-center text-3xl shadow-sm">
                   🎙️
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#14221A] dark:text-[#F5F3F0] tracking-tight">
+                <h2 className="text-base sm:text-2xl font-bold text-[#14221A] dark:text-[#F5F3F0] tracking-tight">
                   Your Interview is Live in the New Tab
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C6E62] dark:text-[#8E9B91] max-w-lg mx-auto leading-relaxed">

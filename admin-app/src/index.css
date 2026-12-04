@@ -1,30 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   NAVAI DESIGN TOKENS (Matched with User Application)
+   ========================================================================== */
+:root {
+  --bg-main: #FAF9F7;
+  --bg-secondary: #F2F0ED;
+  --surface-elevated: #FFFFFF;
+  --surface-secondary: #F2F0ED;
+  --surface-tertiary: #ECE9E4;
+  --text-primary: #171615;
+  --text-secondary: #66615C;
+  --text-muted: #858079;
+  --accent-primary: #2F6B4F;
+  --accent-secondary: #23533c;
+  --accent-amber: #E96125;
+  --accent-gold: #E7B65A;
+  --border-main: #DDE3DD;
+  --border-subtle: rgba(0, 0, 0, 0.06);
+}
+
+html.dark {
+  --bg-main: #050505;
+  --bg-secondary: #0A0A0A;
+  --surface-elevated: #111111;
+  --surface-secondary: #171514;
+  --surface-tertiary: #1E1B19;
+  --text-primary: #F5F3F0;
+  --text-secondary: #B2ADA7;
+  --text-muted: #79736D;
+  --accent-primary: #FF7028;
+  --accent-secondary: #FF9B32;
+  --accent-amber: #FF7028;
+  --accent-gold: #FFD078;
+  --border-main: rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --glow-warm: 0 0 35px rgba(255, 112, 40, 0.28);
+}
+
 @layer base {
+  html,
   body {
-    @apply selection:bg-blue-600 selection:text-white;
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  ::selection {
+    background-color: #D8E8DC;
+    color: #17221B;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(255, 112, 40, 0.35);
+    color: #FFFFFF;
   }
 }
 
-/* Custom Scrollbars */
+/* Custom Scrollbars (Matched with User Application) */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #FAF9F7;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #050505;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
-  border-radius: 9999px;
+  background: #DDE3DD;
+  border-radius: 4px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+  background: #2F6B4F;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #FF7028;
 }
 
 .no-scrollbar::-webkit-scrollbar {

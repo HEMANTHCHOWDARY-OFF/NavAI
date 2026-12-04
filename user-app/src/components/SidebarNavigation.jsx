@@ -3,8 +3,8 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
 
-const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSection }) => {
-  const { logout } = useAuth();
+const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSection, mobileOnly = false }) => {
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const { isCollapsed, toggleCollapse } = useSidebar();
 
@@ -34,7 +34,7 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
       <aside
         className={`fixed left-0 top-0 h-screen bg-[#FFFFFF] dark:bg-[#0A0A0A] shadow-[4px_0_24px_rgba(23,34,27,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.6)] z-50 border-r border-[#DDE3DD] dark:border-white/10 transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } md:translate-x-0 w-72 max-w-[85vw] ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
+        } ${mobileOnly ? 'md:hidden' : 'md:translate-x-0'} w-72 max-w-[85vw] ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
       >
         <div className={`flex flex-col h-full ${isCollapsed ? 'p-2 sm:p-3' : 'p-5'}`}>
           {/* Header Area: Logo + ChatGPT-style Collapse Toggle + Mobile Close */}
@@ -168,6 +168,24 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
               </svg>
               {!isCollapsed && <span>Help / FAQ</span>}
             </div>
+
+            {/* Support & Feedback */}
+            <div
+              className={`flex items-center rounded-xl cursor-pointer transition-all text-xs font-medium ${
+                isCollapsed ? 'justify-center p-2.5' : 'space-x-3 p-3'
+              } ${
+                activeSection === 'support'
+                  ? 'bg-[#D8E8DC] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 font-semibold shadow-sm'
+                  : 'text-[#667168] dark:text-[#8E8B85] hover:bg-[#F7F8F3] dark:hover:bg-white/5 hover:text-[#17221B] dark:hover:text-[#F5F3F0]'
+              }`}
+              onClick={() => handleSectionClick('support')}
+              title="Support & Feedback"
+            >
+              <svg className={`w-4 h-4 flex-shrink-0 ${activeSection === 'support' ? 'text-[#2F6B4F] dark:text-[#FF7028]' : 'text-[#667168] dark:text-[#8E8B85]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+              </svg>
+              {!isCollapsed && <span>Support & Feedback</span>}
+            </div>
           </nav>
 
           {/* Logout Button - Bottom */}
@@ -177,12 +195,16 @@ const SidebarNavigation = ({ isOpen, toggleSidebar, activeSection, setActiveSect
                 isCollapsed ? 'justify-center p-2.5' : 'space-x-3 p-2.5'
               }`}
               onClick={handleLogout}
-              title="Logout"
+              title={user?.isDemo ? "Exit Demo" : "Logout"}
             >
               <svg className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
-              {!isCollapsed && <span className="font-semibold text-rose-600 dark:text-rose-400 text-xs">Logout</span>}
+              {!isCollapsed && (
+                <span className="font-semibold text-rose-600 dark:text-rose-400 text-xs">
+                  {user?.isDemo ? 'Exit Demo' : 'Logout'}
+                </span>
+              )}
             </div>
           </div>
         </div>

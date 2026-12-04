@@ -1,12 +1,41 @@
 import React from 'react';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
 
-const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
+const AIQuestionGeneratorSidebar = ({
+  isOpen,
+  toggleSidebar,
+  onNewQuestionSet,
+  currentStep = 1,
+  savedGenerations = [],
+  activeGenerationId = null,
+  onSelectSavedGeneration,
+  onDeleteSavedGeneration,
+}) => {
   const { isCollapsed, toggleCollapse } = useSidebar();
 
   const handleNewQuestionSet = () => {
-    window.location.reload();
+    if (onNewQuestionSet) {
+      onNewQuestionSet();
+    }
   };
+
+  const steps = [
+    {
+      num: 1,
+      title: 'Choose Source',
+      desc: 'Target role or uploaded resume.',
+    },
+    {
+      num: 2,
+      title: 'Calibrate Depth',
+      desc: 'Select format, difficulty, and count.',
+    },
+    {
+      num: 3,
+      title: 'Practice & Export',
+      desc: 'Check results or export PDF / CSV.',
+    },
+  ];
 
   return (
     <>
@@ -25,7 +54,7 @@ const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
         } md:translate-x-0 w-72 max-w-[85vw] ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
       >
         <div className={`h-full flex flex-col ${isCollapsed ? 'px-2 py-5' : 'p-6'}`}>
-          {/* Header Area: Logo + ChatGPT-style Collapse Toggle + Mobile Close */}
+          {/* Header Area: Logo + Collapse Toggle + Mobile Close */}
           <div className={`flex items-center mb-8 ${isCollapsed ? 'justify-center flex-col gap-3' : 'justify-between'}`}>
             <div className={`flex items-center space-x-3 ${isCollapsed ? 'justify-center' : ''}`}>
               <div className="relative w-8 h-8 flex items-center justify-center">
@@ -55,22 +84,20 @@ const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
               </svg>
             </button>
 
-            {/* Desktop Collapse / Expand Toggle Button (ChatGPT style) */}
+            {/* Desktop Collapse / Expand Toggle Button */}
             <button
               onClick={toggleCollapse}
               data-cursor="TOGGLE"
-              title={isCollapsed ? "Open sidebar" : "Close sidebar"}
+              title={isCollapsed ? 'Open sidebar' : 'Close sidebar'}
               className="hidden md:flex items-center justify-center p-1.5 rounded-lg text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
             >
               {isCollapsed ? (
-                /* Expand Icon */
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <path d="M9 3v18" />
                   <path d="M13 15l3-3-3-3" />
                 </svg>
               ) : (
-                /* Collapse Icon */
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <path d="M9 3v18" />
@@ -80,7 +107,7 @@ const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
             </button>
           </div>
 
-          {/* New Question Set Button */}
+          {/* New Question Bank Button */}
           {isCollapsed ? (
             <button
               onClick={handleNewQuestionSet}
@@ -96,7 +123,7 @@ const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
             <button
               onClick={handleNewQuestionSet}
               data-cursor="NEW"
-              className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white p-3 rounded-xl transition-all font-medium text-xs tracking-tight mb-8 flex items-center justify-center space-x-2 shadow-[0_4px_16px_rgba(47,107,79,0.2)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)]"
+              className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white p-3 rounded-xl transition-all font-medium text-xs tracking-tight mb-6 flex items-center justify-center space-x-2 shadow-[0_4px_16px_rgba(47,107,79,0.2)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)]"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -105,67 +132,111 @@ const AIQuestionGeneratorSidebar = ({ isOpen, toggleSidebar }) => {
             </button>
           )}
 
-          {/* Instructions / How it Works */}
+          {/* Workflow Steps + Saved Question Banks */}
           {!isCollapsed && (
-            <div className="flex-1 overflow-y-auto no-scrollbar">
-              <h3 className="text-xs font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028] uppercase tracking-wider mb-4">
-                Synthesis Mode
-              </h3>
+            <div className="flex-1 overflow-y-auto no-scrollbar space-y-6">
+              <div>
+                <h3 className="text-xs font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028] uppercase tracking-wider mb-4">
+                  Synthesis Mode
+                </h3>
 
-              <div className="space-y-6 relative">
-                {/* Stepper connecting line */}
-                <div className="absolute left-[15px] top-2 bottom-3 w-0.5 bg-[#DDE3DD] dark:bg-white/10 pointer-events-none" />
+                <div className="space-y-5 relative">
+                  <div className="absolute left-[15px] top-2 bottom-3 w-0.5 bg-[#DDE3DD] dark:bg-white/10 pointer-events-none" />
 
-                {/* Step 1 */}
-                <div
-                  className="relative flex items-start space-x-4"
-                  title="Step 1: Choose Source (Target spec or uploaded resume)"
-                >
-                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
-                    1
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Choose Source</h4>
-                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">Target spec or uploaded resume.</p>
-                  </div>
-                </div>
-
-                {/* Step 2 */}
-                <div
-                  className="relative flex items-start space-x-4"
-                  title="Step 2: Calibrate Depth (Select difficulty and count)"
-                >
-                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#2F6B4F] dark:text-[#FF7028]">
-                    2
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Calibrate Depth</h4>
-                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">Select difficulty and count.</p>
-                  </div>
-                </div>
-
-                {/* Step 3 */}
-                <div
-                  className="relative flex items-start space-x-4"
-                  title="Step 3: Export Format (Download structured PDF or CSV)"
-                >
-                  <div className="z-10 w-8 h-8 rounded-full bg-[#FFFFFF] dark:bg-[#111111] border-2 border-[#E7B65A] dark:border-[#FFD078] flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold text-[#17221B] dark:text-[#FFD078]">
-                    3
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Export Format</h4>
-                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">Download structured PDF or CSV.</p>
-                  </div>
+                  {steps.map((s) => {
+                    const isCompleted = currentStep > s.num;
+                    const isActive = currentStep === s.num;
+                    return (
+                      <div key={s.num} className="relative flex items-start space-x-3.5" title={`Step ${s.num}: ${s.title}`}>
+                        <div
+                          className={`z-10 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm text-xs font-bold border-2 transition-colors ${
+                            isCompleted
+                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] border-[#2F6B4F] dark:border-[#FF7028] text-white'
+                              : isActive
+                                ? 'bg-[#FFFFFF] dark:bg-[#111111] border-[#2F6B4F] dark:border-[#FF7028] text-[#2F6B4F] dark:text-[#FF7028]'
+                                : 'bg-[#FFFFFF] dark:bg-[#111111] border-[#DDE3DD] dark:border-white/20 text-[#8C968E]'
+                          }`}
+                        >
+                          {isCompleted ? '✓' : s.num}
+                        </div>
+                        <div>
+                          <h4
+                            className={`font-semibold text-xs ${
+                              isActive || isCompleted
+                                ? 'text-[#17221B] dark:text-[#F5F3F0]'
+                                : 'text-[#667168] dark:text-[#8E8B85]'
+                            }`}
+                          >
+                            {s.title}
+                          </h4>
+                          <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">
+                            {s.desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
+              {/* Saved Question Banks */}
+              {savedGenerations.length > 0 && (
+                <div className="pt-4 border-t border-[#DDE3DD] dark:border-white/10">
+                  <h3 className="text-[10px] font-mono font-bold text-[#667168] dark:text-[#8E8B85] uppercase tracking-wider mb-2.5">
+                    Saved Banks ({savedGenerations.length})
+                  </h3>
+                  <div className="space-y-1.5">
+                    {savedGenerations.map((gen) => {
+                      const isSelected = activeGenerationId === gen.id;
+                      return (
+                        <div
+                          key={gen.id}
+                          className={`group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-xs transition-colors ${
+                            isSelected
+                              ? 'bg-[#D8E8DC]/60 dark:bg-[#FF7028]/15 border-[#2F6B4F]/40 dark:border-[#FF7028]/40 text-[#17221B] dark:text-[#F5F3F0] font-semibold'
+                              : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F]/40'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onSelectSavedGeneration && onSelectSavedGeneration(gen.id)}
+                            className="flex-1 text-left truncate"
+                            title={gen.job_role || 'Saved Question Bank'}
+                          >
+                            <span className="block truncate">{gen.job_role || 'Question Bank'}</span>
+                            <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                              {gen.question_count} questions
+                            </span>
+                          </button>
+                          {onDeleteSavedGeneration && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteSavedGeneration(gen.id);
+                              }}
+                              title="Delete question bank"
+                              className="p-1 rounded-lg text-[#667168] hover:text-rose-600 opacity-70 group-hover:opacity-100 transition-opacity"
+                            >
+                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Pro Tip */}
-              <div className="mt-8 bg-[#D8E8DC]/50 dark:bg-[#171514] p-4 rounded-2xl border border-[#2F6B4F]/20 dark:border-white/10">
+              <div className="bg-[#D8E8DC]/50 dark:bg-[#171514] p-4 rounded-2xl border border-[#2F6B4F]/20 dark:border-white/10">
                 <span className="text-[10px] font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028] uppercase block mb-1">
                   SYNTHESIS TIP
                 </span>
                 <p className="text-xs text-[#2F6B4F] dark:text-[#A39E93] leading-relaxed">
-                  Add specific instructions like "Focus on Distributed Systems" for tailored questions.
+                  Add specific instructions like &quot;Focus on Spring Boot JWT &amp; Distributed Systems&quot; for tailored questions.
                 </p>
               </div>
             </div>
