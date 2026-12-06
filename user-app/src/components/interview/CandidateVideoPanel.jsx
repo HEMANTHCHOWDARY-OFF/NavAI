@@ -17,7 +17,8 @@ export const CandidateVideoPanel = ({
 }) => {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const [permissionState, setPermissionState] = useState('requesting'); // 'requesting' | 'granted' | 'denied' | 'unavailable'
+  const [permissionState, setPermissionState] = useState('requesting'); // 'requesting' | 'granted' | 'denied' | 'unavailable' | 'insecure'
+  const [retryCount, setRetryCount] = useState(0);
 
   // Helper to attach stream to video element and initiate playback
   const attachStreamToVideo = (stream) => {
@@ -59,20 +60,41 @@ export const CandidateVideoPanel = ({
       }
 
       try {
+        if (typeof window !== 'undefined' && !window.isSecureContext) {
+          if (isMounted) setPermissionState('insecure');
+          return;
+        }
         if (!navigator?.mediaDevices?.getUserMedia) {
           if (isMounted) setPermissionState('unavailable');
           return;
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: 'user',
-          },
-          // Audio is handled separately to prevent feedback loops in local preview
-          audio: false,
-        });
+        if (isMounted) setPermissionState('requesting');
+
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              facingMode: 'user',
+            },
+            // Audio is handled separately to prevent feedback loops in local preview
+            audio: false,
+          });
+        } catch (constraintErr) {
+          if (
+            constraintErr?.name === 'OverconstrainedError' ||
+            constraintErr?.name === 'ConstraintNotSatisfiedError'
+          ) {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'user' },
+              audio: false,
+            });
+          } else {
+            throw constraintErr;
+          }
+        }
 
         if (!isMounted) {
           stream.getTracks().forEach((t) => t.stop());
@@ -103,7 +125,7 @@ export const CandidateVideoPanel = ({
         streamRef.current = null;
       }
     };
-  }, [cameraEnabled]);
+  }, [cameraEnabled, retryCount]);
 
   const initials = candidateName
     .split(' ')
@@ -140,14 +162,16 @@ export const CandidateVideoPanel = ({
 
         {/* Sleek Fallback Card when camera is turned off, denied, or unavailable */}
         {(!cameraEnabled || permissionState !== 'granted') && (
-          <div className="flex flex-col items-center justify-center text-center p-6 space-y-3 z-10">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#176B55]/30 dark:bg-[#FF7028]/25 border-2 border-[#176B55]/50 dark:border-[#FF7028]/45 flex items-center justify-center text-white text-2xl font-bold font-mono shadow-inner">
+          <div className="flex flex-col items-center justify-center text-center px-4 pt-12 pb-16 sm:p-6 space-y-2 sm:space-y-3 z-10">
+            <div className="w-14 h-14 sm:w-24 sm:h-24 rounded-full bg-[#176B55]/30 dark:bg-[#FF7028]/25 border-2 border-[#176B55]/50 dark:border-[#FF7028]/45 flex items-center justify-center text-white text-lg sm:text-2xl font-bold font-mono shadow-inner">
               {initials}
             </div>
 
             <div className="max-w-xs">
               <p className="text-xs sm:text-sm font-semibold text-white/90">
-                {permissionState === 'denied'
+                {permissionState === 'insecure'
+                  ? 'HTTPS Required for Camera'
+                  : permissionState === 'denied'
                   ? 'Camera Permission Denied'
                   : permissionState === 'unavailable'
                   ? 'Camera Not Detected'
@@ -156,13 +180,25 @@ export const CandidateVideoPanel = ({
                   : 'Initializing Camera Preview...'}
               </p>
               <p className="text-[11px] text-white/50 mt-1 leading-relaxed">
-                {permissionState === 'denied'
-                  ? 'Please enable camera permissions in your browser address bar to show your live video feed.'
+                {permissionState === 'insecure'
+                  ? 'Mobile browsers block camera access over HTTP. Open this app over HTTPS (or localhost) to enable video.'
+                  : permissionState === 'denied'
+                  ? 'Please allow camera access in your browser settings, then tap Retry Camera below.'
                   : !cameraEnabled
                   ? 'Click "Turn On Camera" below whenever you are ready to stream your video.'
                   : 'Voice and text responses remain fully active.'}
               </p>
             </div>
+
+            {cameraEnabled && (permissionState === 'denied' || permissionState === 'unavailable') && (
+              <button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="text-xs font-semibold px-4 py-2 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+              >
+                <span>Retry Camera</span>
+              </button>
+            )}
 
             {!cameraEnabled && (
               <button

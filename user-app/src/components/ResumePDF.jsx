@@ -15,6 +15,7 @@
 
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Link } from '@react-pdf/renderer';
+import { resolveSectionConfig } from '../utils/resumeSectionConfig';
 
 // Helper to strip protocol and trailing slashes for clean ATS display
 const cleanUrl = (url) => {
@@ -325,7 +326,7 @@ const Section = ({ title, children }) => {
 };
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-const ResumePDF = ({ data }) => {
+const ResumePDF = ({ data, user = null }) => {
   const {
     personalInfo        = {},
     professionalSummary = '',
@@ -338,7 +339,10 @@ const ResumePDF = ({ data }) => {
     volunteer           = [],
     languages           = [],
     references          = [],
+    customSections      = [],
   } = data || {};
+
+  const orderedSections = resolveSectionConfig(data, user).sections.filter(s => s.visible);
 
   // Location string (City, Country/State)
   const locStr = personalInfo.location
@@ -421,231 +425,261 @@ const ResumePDF = ({ data }) => {
           ) : null}
         </View>
 
-        {/* ── 2. PROFESSIONAL SUMMARY ───────────────────────────────────── */}
-        {hasSummary && (
-          <Section title="Professional Summary">
-            {cleanSummary(professionalSummary).split('\n\n').map((para, idx) => (
-              <Text key={idx} style={[S.summaryText, idx > 0 ? { marginTop: 4 } : {}]}>
-                {para}
-              </Text>
-            ))}
-          </Section>
-        )}
-
-        {/* ── 3. TECHNICAL SKILLS ───────────────────────────────────────── */}
-        {hasSkill && (
-          <Section title="Technical Skills">
-            {skills.map((skill, i) => {
-              const valid = (skill.items || []).filter(it => it && it.trim());
-              const cat = (skill.category || '').trim().replace(/:\s*$/, '');
-              return cat && valid.length > 0 ? (
-                <Text key={i} style={S.skillLine}>
-                  <Text style={S.skillCat}>{cat}: </Text>
-                  <Text style={S.skillItems}>{valid.join(', ')}</Text>
-                </Text>
+        {/* ── DYNAMIC SECTIONS IN CUSTOMIZED / SMART ORDER ───────────── */}
+        {orderedSections.map((sec) => {
+          switch (sec.id) {
+            case 'summary':
+              return hasSummary ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {cleanSummary(professionalSummary).split('\n\n').map((para, idx) => (
+                    <Text key={idx} style={[S.summaryText, idx > 0 ? { marginTop: 4 } : {}]}>
+                      {para}
+                    </Text>
+                  ))}
+                </Section>
               ) : null;
-            })}
-          </Section>
-        )}
 
-        {/* ── 4. EXPERIENCE ─────────────────────────────────────────────── */}
-        {hasExp && (
-          <Section title="Experience">
-            {workExperience.map((exp, i) =>
-              (exp.jobTitle || exp.company) ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    <Text style={S.entryTitle}>{exp.jobTitle || ''}</Text>
-                    {exp.duration ? (
-                      <Text style={S.entryDate}>{exp.duration}</Text>
-                    ) : null}
-                  </View>
-                  <Text style={S.entrySub}>
-                    {[
-                      exp.company,
-                      exp.location?.city,
-                      exp.location?.country,
-                    ].filter(Boolean).join(', ')}
-                  </Text>
-                  <BulletList bullets={exp.bullets} />
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
+            case 'skills':
+              return hasSkill ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {skills.map((skill, i) => {
+                    const valid = (skill.items || []).filter(it => it && it.trim());
+                    const cat = (skill.category || '').trim().replace(/:\s*$/, '');
+                    return cat && valid.length > 0 ? (
+                      <Text key={i} style={S.skillLine}>
+                        <Text style={S.skillCat}>{cat}: </Text>
+                        <Text style={S.skillItems}>{valid.join(', ')}</Text>
+                      </Text>
+                    ) : null;
+                  })}
+                </Section>
+              ) : null;
 
-        {/* ── 5. PROJECTS ───────────────────────────────────────────────── */}
-        {hasProj && (
-          <Section title="Projects">
-            {projects.map((proj, i) =>
-              proj.title ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    <Text style={S.entryTitle}>{proj.title}</Text>
-                    {proj.duration ? (
-                      <Text style={S.entryDate}>{proj.duration}</Text>
-                    ) : null}
-                  </View>
-                  {proj.technologies ? (
-                    <Text style={S.entrySub}>
-                      {typeof proj.technologies === 'string' && proj.technologies.toLowerCase().startsWith('tech stack:')
-                        ? proj.technologies
-                        : `Tech Stack: ${
-                            typeof proj.technologies === 'string'
+            case 'experience':
+              return hasExp ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {workExperience.map((exp, i) =>
+                    (exp.jobTitle || exp.company) ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          <Text style={S.entryTitle}>{exp.jobTitle || ''}</Text>
+                          {exp.duration ? (
+                            <Text style={S.entryDate}>{exp.duration}</Text>
+                          ) : null}
+                        </View>
+                        <Text style={S.entrySub}>
+                          {[
+                            exp.company,
+                            exp.location?.city,
+                            exp.location?.country,
+                          ].filter(Boolean).join(', ')}
+                        </Text>
+                        <BulletList bullets={exp.bullets} />
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
+
+            case 'projects':
+              return hasProj ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {projects.map((proj, i) =>
+                    proj.title ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          <Text style={S.entryTitle}>{proj.title}</Text>
+                          {proj.duration ? (
+                            <Text style={S.entryDate}>{proj.duration}</Text>
+                          ) : null}
+                        </View>
+                        {proj.technologies ? (
+                          <Text style={S.entrySub}>
+                            {typeof proj.technologies === 'string' && proj.technologies.toLowerCase().startsWith('tech stack:')
                               ? proj.technologies
-                              : (proj.technologies || []).filter(Boolean).join(', ')
-                          }`}
-                    </Text>
-                  ) : null}
-                  <BulletList bullets={proj.bullets} />
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
+                              : `Tech Stack: ${
+                                  typeof proj.technologies === 'string'
+                                    ? proj.technologies
+                                    : (proj.technologies || []).filter(Boolean).join(', ')
+                                }`}
+                          </Text>
+                        ) : null}
+                        <BulletList bullets={proj.bullets} />
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
 
-        {/* ── 6. EDUCATION ──────────────────────────────────────────────── */}
-        {hasEdu && (
-          <Section title="Education">
-            {education.map((edu, i) =>
-              (edu.degree || edu.institution) ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    <Text style={S.entryTitle}>{edu.degree || ''}</Text>
-                    {(edu.duration || edu.graduationYear) ? (
-                      <Text style={S.entryDate}>{edu.duration || edu.graduationYear}</Text>
-                    ) : null}
-                  </View>
-                  <Text style={S.entrySub}>
-                    {[
-                      edu.institution,
-                      edu.cgpaPercentage,
-                    ].filter(Boolean).join(' | ')}
+            case 'education':
+              return hasEdu ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {education.map((edu, i) =>
+                    (edu.degree || edu.institution) ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          <Text style={S.entryTitle}>{edu.degree || ''}</Text>
+                          {(edu.duration || edu.graduationYear) ? (
+                            <Text style={S.entryDate}>{edu.duration || edu.graduationYear}</Text>
+                          ) : null}
+                        </View>
+                        <Text style={S.entrySub}>
+                          {[
+                            edu.institution,
+                            edu.cgpaPercentage,
+                          ].filter(Boolean).join(' | ')}
+                        </Text>
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
+
+            case 'languages':
+              return hasLang ? (
+                <Section key={sec.id} title={sec.heading}>
+                  <Text style={S.languageLine}>
+                    {languages
+                      .filter(l => l.name || l.language)
+                      .map(l => `${l.name || l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`)
+                      .join(' · ')}
                   </Text>
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
+                </Section>
+              ) : null;
 
-        {/* ── 7. SPOKEN LANGUAGES (Single line with middots) ───────────── */}
-        {hasLang && (
-          <Section title="Spoken Languages">
-            <Text style={S.languageLine}>
-              {languages
-                .filter(l => l.name || l.language)
-                .map(l => `${l.name || l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`)
-                .join(' · ')}
-            </Text>
-          </Section>
-        )}
+            case 'certifications':
+              return hasCert ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {certifications.map((cert, i) => {
+                    if (!cert.name) return null;
+                    const certLink = (cert.link || cert.url || cert.credentialUrl || cert.certificateLink || '').trim();
+                    const certHref = certLink ? (certLink.startsWith('http') ? certLink : `https://${certLink}`) : null;
+                    const certText = certLink ? formatCertLinkText(certLink) : '';
 
-        {/* ── OPTIONAL: CERTIFICATIONS ──────────────────────────────────── */}
-        {hasCert && (
-          <Section title="Certifications">
-            {certifications.map((cert, i) => {
-              if (!cert.name) return null;
-              const certLink = (cert.link || cert.url || cert.credentialUrl || cert.certificateLink || '').trim();
-              const certHref = certLink ? (certLink.startsWith('http') ? certLink : `https://${certLink}`) : null;
-              const certText = certLink ? formatCertLinkText(certLink) : '';
+                    return (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          {certHref ? (
+                            <Link src={certHref} style={S.entryTitle}>
+                              {cert.name}
+                            </Link>
+                          ) : (
+                            <Text style={S.entryTitle}>{cert.name}</Text>
+                          )}
+                          {(cert.completionYear || cert.validity) ? (
+                            <Text style={S.entryDate}>{cert.completionYear || cert.validity}</Text>
+                          ) : null}
+                        </View>
+                        {(cert.authority || certLink) ? (
+                          <View style={S.certSubRow}>
+                            {cert.authority ? (
+                              <Text style={S.certSubText}>{cert.authority}</Text>
+                            ) : null}
+                            {cert.authority && certLink ? (
+                              <Text style={S.certSep}> | </Text>
+                            ) : null}
+                            {certLink ? (
+                              <Link src={certHref} style={S.certLink}>
+                                {certText}
+                              </Link>
+                            ) : null}
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </Section>
+              ) : null;
 
-              return (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    {certHref ? (
-                      <Link src={certHref} style={S.entryTitle}>
-                        {cert.name}
-                      </Link>
-                    ) : (
-                      <Text style={S.entryTitle}>{cert.name}</Text>
-                    )}
-                    {(cert.completionYear || cert.validity) ? (
-                      <Text style={S.entryDate}>{cert.completionYear || cert.validity}</Text>
-                    ) : null}
-                  </View>
-                  {(cert.authority || certLink) ? (
-                    <View style={S.certSubRow}>
-                      {cert.authority ? (
-                        <Text style={S.certSubText}>{cert.authority}</Text>
-                      ) : null}
-                      {cert.authority && certLink ? (
-                        <Text style={S.certSep}> | </Text>
-                      ) : null}
-                      {certLink ? (
-                        <Link src={certHref} style={S.certLink}>
-                          {certText}
-                        </Link>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
+            case 'achievements':
+              return hasAch ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {achievements.map((ach, i) =>
+                    (ach.title || ach.description) ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          {ach.title ? <Text style={S.entryTitle}>{ach.title}</Text> : null}
+                          {ach.date ? <Text style={S.entryDate}>{ach.date}</Text> : null}
+                        </View>
+                        {ach.issuer ? <Text style={S.entrySub}>{ach.issuer}</Text> : null}
+                        {ach.description ? (
+                          <Text style={S.achievementDesc}>
+                            {cleanBulletText(ach.description)}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
+
+            case 'volunteer':
+              return hasVol ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {volunteer.map((vol, i) =>
+                    vol.role ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <View style={S.rowSpread}>
+                          <Text style={S.entryTitle}>{vol.role}</Text>
+                          {vol.duration ? <Text style={S.entryDate}>{vol.duration}</Text> : null}
+                        </View>
+                        {vol.organization ? <Text style={S.entrySub}>{vol.organization}</Text> : null}
+                        <BulletList bullets={vol.contributions} />
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
+
+            case 'references':
+              return hasRef ? (
+                <Section key={sec.id} title={sec.heading}>
+                  {references.map((ref, i) =>
+                    ref.name ? (
+                      <View key={i} style={S.entry} wrap={false}>
+                        <Text style={S.entryTitle}>{ref.name}</Text>
+                        {(ref.designation || ref.company) ? (
+                          <Text style={S.entrySub}>
+                            {[ref.designation, ref.company].filter(Boolean).join(', ')}
+                          </Text>
+                        ) : null}
+                        {(ref.email || ref.phone) ? (
+                          <Text style={{ fontSize: T.fBody, color: T.mid, marginTop: 0.5 }}>
+                            {[ref.email, ref.phone].filter(Boolean).join(' | ')}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null
+                  )}
+                </Section>
+              ) : null;
+
+            default: {
+              const customSec = customSections.find(cs => cs.id === sec.id);
+              if (!customSec) return null;
+              const validItems = (customSec.items || []).filter(
+                it => it.title?.trim() || it.subtitle?.trim() || it.bullets?.some(b => b && b.trim())
               );
-            })}
-          </Section>
-        )}
-
-        {/* ── OPTIONAL: ACHIEVEMENTS ────────────────────────────────────── */}
-        {hasAch && (
-          <Section title="Achievements">
-            {achievements.map((ach, i) =>
-              (ach.title || ach.description) ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    {ach.title ? <Text style={S.entryTitle}>{ach.title}</Text> : null}
-                    {ach.date ? <Text style={S.entryDate}>{ach.date}</Text> : null}
-                  </View>
-                  {ach.issuer ? <Text style={S.entrySub}>{ach.issuer}</Text> : null}
-                  {ach.description ? (
-                    <Text style={S.achievementDesc}>
-                      {cleanBulletText(ach.description)}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
-
-        {/* ── OPTIONAL: VOLUNTEER ───────────────────────────────────────── */}
-        {hasVol && (
-          <Section title="Volunteer Experience">
-            {volunteer.map((vol, i) =>
-              vol.role ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <View style={S.rowSpread}>
-                    <Text style={S.entryTitle}>{vol.role}</Text>
-                    {vol.duration ? <Text style={S.entryDate}>{vol.duration}</Text> : null}
-                  </View>
-                  {vol.organization ? <Text style={S.entrySub}>{vol.organization}</Text> : null}
-                  <BulletList bullets={vol.contributions} />
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
-
-        {/* ── OPTIONAL: REFERENCES ──────────────────────────────────────── */}
-        {hasRef && (
-          <Section title="References">
-            {references.map((ref, i) =>
-              ref.name ? (
-                <View key={i} style={S.entry} wrap={false}>
-                  <Text style={S.entryTitle}>{ref.name}</Text>
-                  {(ref.designation || ref.company) ? (
-                    <Text style={S.entrySub}>
-                      {[ref.designation, ref.company].filter(Boolean).join(', ')}
-                    </Text>
-                  ) : null}
-                  {(ref.email || ref.phone) ? (
-                    <Text style={{ fontSize: T.fBody, color: T.mid, marginTop: 0.5 }}>
-                      {[ref.email, ref.phone].filter(Boolean).join(' | ')}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null
-            )}
-          </Section>
-        )}
+              if (!validItems.length) return null;
+              return (
+                <Section key={sec.id} title={sec.heading}>
+                  {validItems.map((item, i) => (
+                    <View key={i} style={S.entry} wrap={false}>
+                      {(item.title || item.date) ? (
+                        <View style={S.rowSpread}>
+                          <Text style={S.entryTitle}>{item.title || ''}</Text>
+                          {item.date ? <Text style={S.entryDate}>{item.date}</Text> : null}
+                        </View>
+                      ) : null}
+                      {item.subtitle ? <Text style={S.entrySub}>{item.subtitle}</Text> : null}
+                      <BulletList bullets={item.bullets} />
+                    </View>
+                  ))}
+                </Section>
+              );
+            }
+          }
+        })}
 
       </Page>
     </Document>

@@ -19,6 +19,7 @@ import { callGemini } from './geminiService.js';
 import { supabase } from './supabaseClient.js';
 import { PERSONA_SPECIFICATIONS } from './interviewQuestionEngine.js';
 import { createStreamExtractor, createSentenceBuffer } from './sentenceStreamBuffer.js';
+import { normalizeInterviewType } from './interviewMasterPrompt.js';
 
 export const INTERVIEW_RULES = {
   MIN_PRIMARY_QUESTIONS: 10,
@@ -824,12 +825,13 @@ export const planInterviewQuestions = async ({
   experienceLevel = 'Mid-Level',
   existingQuestions = [],
 }) => {
+  const normalizedMode = normalizeInterviewType(interviewMode);
   const targetCount = INTERVIEW_RULES.DEFAULT_PRIMARY_QUESTIONS; // 12 questions
 
   const modeInstructions = {
-    Technical: `Generate purely role-specific technical questions covering core programming, architecture, debugging, distributed systems, algorithms, APIs, and real engineering trade-offs.`,
-    Behavioral: `Generate scenario-based behavioral questions probing teamwork, ownership, handling conflict, cross-functional communication, adaptability, and decision-making under ambiguity using STAR methodology.`,
-    Combined: `Generate a balanced 50/50 blend of technical deep-dive questions (6 questions) and behavioral/leadership scenario questions (6 questions).`
+    Technical: `Generate purely role-specific technical questions covering core programming, architecture, debugging, distributed systems, algorithms, APIs, and real engineering trade-offs. ZERO behavioral/HR questions.`,
+    Behavioral: `Generate STRICTLY behavioral/HR questions ("Tell me about a time...") probing teamwork, ownership, handling conflict, failure, pressure, feedback, adaptability, and decision-making using STAR methodology. ZERO technical, coding, architecture, or tool-trivia questions.`,
+    Combined: `Generate a balanced alternating 50/50 blend of technical deep-dive questions (6 questions) and behavioral/leadership STAR questions (6 questions), alternating Technical, Behavioral, Technical, Behavioral.`,
   };
 
   const skillsList = resumeAnalysis
@@ -843,7 +845,17 @@ export const planInterviewQuestions = async ({
     .map((p) => `${p.name} (Tech: ${(p.technologies || []).join(', ')}; Description: ${p.description || ''})`)
     .join('\n');
 
-  const resumeGroundingRules = `
+  const resumeGroundingRules =
+    normalizedMode === 'Behavioral'
+      ? `
+MANDATORY RESUME-GROUNDING RULES (BEHAVIORAL ONLY):
+1. NEVER use the same fixed question sequence for every candidate.
+2. Ground at least 4 of the 12 behavioral questions in real projects, roles, or team experiences from the candidate's resume:
+   - Projects/Experiences: ${projectsList || 'Extracted from resume text'}
+3. Ask ONLY about people, teamwork, decisions, conflict, ownership, pressure, failure, and outcomes ("Tell me about a time in [Project/Role]...").
+4. NEVER ask technical implementation, architecture, or tool-trivia questions, even though the resume lists technical skills.
+5. For each question grounded in resume evidence, populate "relatedResumeEvidence" with the exact project or role name.`
+      : `
 MANDATORY RESUME-GROUNDING RULES:
 1. NEVER use the same fixed question sequence for every candidate.
 2. At least 6 of the 12 questions MUST be directly grounded in the candidate's uploaded resume.
@@ -856,13 +868,13 @@ MANDATORY RESUME-GROUNDING RULES:
 7. For each question grounded in resume evidence, populate "relatedResumeEvidence" with the exact project name or skill.`;
 
   const systemPrompt = `You are an expert Lead Interview Architect.
-Create a structured interview plan of EXACTLY ${targetCount} primary interview questions for a ${interviewMode} interview (${difficulty} difficulty, ${experienceLevel}) for the role of ${targetRole}.
+Create a structured interview plan of EXACTLY ${targetCount} primary interview questions for a ${normalizedMode} interview (${difficulty} difficulty, ${experienceLevel}) for the role of ${targetRole}.
 
 RULES:
 1. Generate between 10 and 15 primary questions (strictly target: ${targetCount}).
 2. Do NOT duplicate topics or rephrase the same primary question.
 3. Each primary question must assess a distinct, important competency.
-4. ${modeInstructions[interviewMode] || modeInstructions.Technical}
+4. ${modeInstructions[normalizedMode]}
 ${(resumeText || resumeAnalysis) ? resumeGroundingRules : '5. If resume context or job description is provided, ground questions directly in candidate experiences.'}
 5. Return STRICTLY a JSON object matching this schema:
 {
@@ -922,7 +934,7 @@ ${Array.isArray(existingQuestions) && existingQuestions.length > 0 ? `Incorporat
 
   // If planning returned fewer than 10 questions or failed, merge with deterministic fallback
   if (plannedList.length < INTERVIEW_RULES.MIN_PRIMARY_QUESTIONS) {
-    const fallbackPool = generateFallbackQuestionPlan({ interviewMode, difficulty, targetRole, resumeAnalysis });
+    const fallbackPool = generateFallbackQuestionPlan({ interviewMode: normalizedMode, difficulty, targetRole, resumeAnalysis });
     for (const fb of fallbackPool) {
       if (!isDuplicateQuestion(fb.questionText, plannedList)) {
         plannedList.push(fb);
@@ -957,6 +969,7 @@ export const generateFallbackQuestionPlan = ({
   targetRole = 'Software Engineer',
   resumeAnalysis = null,
 }) => {
+  const normalizedMode = normalizeInterviewType(interviewMode);
   const resumeCustomQuestions = [];
   if (resumeAnalysis) {
     const projects = resumeAnalysis.projects || [];
@@ -966,46 +979,70 @@ export const generateFallbackQuestionPlan = ({
       ...(resumeAnalysis.programmingLanguages || []),
     ];
 
-    if (projects.length > 0) {
-      const p1 = projects[0];
-      const p1Tech = (p1.technologies || []).join(', ') || 'its core tech stack';
-      resumeCustomQuestions.push({
-        text: `In your resume you mentioned working on ${p1.name}. Could you walk me through the overall system architecture and how you chose ${p1Tech}?`,
-        topic: `${p1.name} Architecture`,
-        evidence: `Resume Project: ${p1.name}`,
-      });
-      resumeCustomQuestions.push({
-        text: `In ${p1.name}, how did you handle data flow, error handling, and API communication between the services?`,
-        topic: `${p1.name} Communication & Resilience`,
-        evidence: `Resume Project: ${p1.name}`,
-      });
-    }
+    if (normalizedMode === 'Behavioral') {
+      if (projects.length > 0) {
+        const p1 = projects[0];
+        resumeCustomQuestions.push({
+          text: `In your resume you listed ${p1.name}. Tell me about a time you faced a tough priority conflict or disagreement while working on it—what did you do?`,
+          topic: 'Conflict & Collaboration',
+          evidence: `Resume Project: ${p1.name}`,
+        });
+        resumeCustomQuestions.push({
+          text: `During ${p1.name}, tell me about a setback or unexpected pressure you ran into and how you took ownership to get things back on track.`,
+          topic: 'Ownership Under Pressure',
+          evidence: `Resume Project: ${p1.name}`,
+        });
+      }
+      if (projects.length > 1) {
+        const p2 = projects[1];
+        resumeCustomQuestions.push({
+          text: `On ${p2.name}, tell me about a time you had to adapt quickly to feedback or changing expectations from teammates or stakeholders.`,
+          topic: 'Adaptability & Feedback',
+          evidence: `Resume Project: ${p2.name}`,
+        });
+      }
+    } else {
+      if (projects.length > 0) {
+        const p1 = projects[0];
+        const p1Tech = (p1.technologies || []).join(', ') || 'its core tech stack';
+        resumeCustomQuestions.push({
+          text: `In your resume you mentioned working on ${p1.name}. Could you walk me through the overall system architecture and how you chose ${p1Tech}?`,
+          topic: `${p1.name} Architecture`,
+          evidence: `Resume Project: ${p1.name}`,
+        });
+        resumeCustomQuestions.push({
+          text: `In ${p1.name}, how did you handle data flow, error handling, and API communication between the services?`,
+          topic: `${p1.name} Communication & Resilience`,
+          evidence: `Resume Project: ${p1.name}`,
+        });
+      }
 
-    if (projects.length > 1) {
-      const p2 = projects[1];
-      resumeCustomQuestions.push({
-        text: `You also highlighted ${p2.name} on your resume. What was the most challenging technical hurdle or bug you encountered while building it, and how did you resolve it?`,
-        topic: `${p2.name} Problem Solving`,
-        evidence: `Resume Project: ${p2.name}`,
-      });
-    }
+      if (projects.length > 1) {
+        const p2 = projects[1];
+        resumeCustomQuestions.push({
+          text: `You also highlighted ${p2.name} on your resume. What was the most challenging technical hurdle or bug you encountered while building it, and how did you resolve it?`,
+          topic: `${p2.name} Problem Solving`,
+          evidence: `Resume Project: ${p2.name}`,
+        });
+      }
 
-    if (skills.length > 0) {
-      const topSkill = skills[0];
-      resumeCustomQuestions.push({
-        text: `Your resume emphasizes experience with ${topSkill}. How do you approach performance optimization, memory management, and testing in ${topSkill}?`,
-        topic: `${topSkill} Deep Dive`,
-        evidence: `Resume Skill: ${topSkill}`,
-      });
-    }
+      if (skills.length > 0) {
+        const topSkill = skills[0];
+        resumeCustomQuestions.push({
+          text: `Your resume emphasizes experience with ${topSkill}. How do you approach performance optimization, memory management, and testing in ${topSkill}?`,
+          topic: `${topSkill} Deep Dive`,
+          evidence: `Resume Skill: ${topSkill}`,
+        });
+      }
 
-    if (skills.length > 1) {
-      const secondSkill = skills[1];
-      resumeCustomQuestions.push({
-        text: `Can you explain how you utilized ${secondSkill} in a production environment, and what architectural trade-offs you considered?`,
-        topic: `${secondSkill} Implementation`,
-        evidence: `Resume Skill: ${secondSkill}`,
-      });
+      if (skills.length > 1) {
+        const secondSkill = skills[1];
+        resumeCustomQuestions.push({
+          text: `Can you explain how you utilized ${secondSkill} in a production environment, and what architectural trade-offs you considered?`,
+          topic: `${secondSkill} Implementation`,
+          evidence: `Resume Skill: ${secondSkill}`,
+        });
+      }
     }
   }
 
@@ -1040,13 +1077,14 @@ export const generateFallbackQuestionPlan = ({
   ];
 
   let rawList = technicalQuestions;
-  if (interviewMode === 'Behavioral') {
+  if (normalizedMode === 'Behavioral') {
     rawList = behavioralQuestions;
-  } else if (interviewMode === 'Combined') {
-    rawList = [
-      ...technicalQuestions.slice(0, 6),
-      ...behavioralQuestions.slice(0, 6),
-    ];
+  } else if (normalizedMode === 'Combined') {
+    rawList = [];
+    for (let i = 0; i < 6; i++) {
+      rawList.push(technicalQuestions[i]);
+      rawList.push(behavioralQuestions[i]);
+    }
   }
 
   // If resume custom questions exist, prioritize them at the front
@@ -3051,7 +3089,7 @@ Respond in JSON matching the schema. Start JSON now:`;
               });
             }
           } else {
-            throw new Error('Gemini cascade returned invalid JSON');
+            throw new Error('AI response returned invalid JSON');
           }
         } catch (geminiErr) {
           if (signal?.aborted) throw geminiErr;
@@ -3281,6 +3319,7 @@ export const initializeInterviewSession = async ({
   targetRole = 'Software Engineer',
   resumeFileName = '',
 }) => {
+  const normalizedMode = normalizeInterviewType(interviewMode);
   const sanitizedDuration = validateDurationInput(targetDurationMinutes);
   const now = Date.now();
   const startedAt = new Date(now).toISOString();
@@ -3288,7 +3327,7 @@ export const initializeInterviewSession = async ({
 
   // Generate 10-15 primary questions plan (grounded in candidate's resume analysis)
   const plannedQuestions = await planInterviewQuestions({
-    interviewMode,
+    interviewMode: normalizedMode,
     difficulty,
     resumeText,
     resumeAnalysis,
@@ -3301,7 +3340,7 @@ export const initializeInterviewSession = async ({
   const sessionRecord = {
     id: sessionId,
     user_id: userId,
-    interview_mode: interviewMode,
+    interview_mode: normalizedMode,
     difficulty,
     current_difficulty_level: difficulty,
     consecutive_strong_answers: 0,
@@ -3337,12 +3376,12 @@ export const initializeInterviewSession = async ({
       await supabase.from('interview_sessions').insert([{
         id: sessionId,
         user_id: userId,
-        category: interviewMode,
+        category: normalizedMode,
         role: targetRole,
         difficulty,
         status: 'in_progress',
         session_state: 'INTRODUCTION',
-        interview_mode: interviewMode,
+        interview_mode: normalizedMode,
         target_duration_minutes: sanitizedDuration,
         session_deadline: sessionDeadline,
         planned_questions: plannedQuestions,

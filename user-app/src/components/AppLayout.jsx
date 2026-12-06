@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useUIStateStore } from '../stores/uiStateStore.js';
 import SidebarNavigation from './SidebarNavigation.jsx';
 import MainContent from './MainContent.jsx';
 import ResumeBuilder from './ResumeBuilder.jsx';
 import ResumeScreener from './ResumeScreener.jsx';
 import AIInterview from './AIInterview.jsx';
 import AIQuestionGenerator from './AIQuestionGenerator.jsx';
-import LottieLoadingAnimation from './LottieLoadingAnimation.jsx';
+import PageLoadingSkeleton from './PageLoadingSkeleton.jsx';
 import { ThemeToggle } from '../contexts/ThemeContext.jsx';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
 import HeaderCreditPill from './HeaderCreditPill.jsx';
@@ -17,13 +18,11 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { isCollapsed } = useSidebar();
-  const [activeSection, setActiveSection] = useState(() => {
-    try {
-      return sessionStorage.getItem('navai_active_section') || 'home';
-    } catch {
-      return 'home';
-    }
-  });
+  const activeSection = useUIStateStore((s) => s.activeSection);
+  const visitedSections = useUIStateStore((s) => s.visitedSections);
+  const setActiveSection = useUIStateStore((s) => s.setActiveSection);
+  const saveScrollPosition = useUIStateStore((s) => s.saveScrollPosition);
+  const getScrollPosition = useUIStateStore((s) => s.getScrollPosition);
   const [isLoading, setIsLoading] = useState(false);
   const { logout, user } = useAuth();
 
@@ -35,21 +34,59 @@ const AppLayout = () => {
     logout();
   };
 
-  const handleNavigation = (section) => {
+  const handleNavigation = useCallback((section, { replaceHistory = false } = {}) => {
     try {
       sessionStorage.setItem('navai_active_section', section);
       localStorage.setItem('navai_active_section', section);
     } catch {}
 
     if (section === activeSection) return;
+
+    // Preserve current section's scroll position before switching
+    saveScrollPosition(activeSection, window.scrollY || 0);
     setActiveSection(section);
     setIsLoading(false);
-  };
 
-  // Scroll to top of page whenever the active section changes
+    // Sync URL query param so browser Back/Forward navigation works across sections
+    try {
+      const url = new URL(window.location.href);
+      if (section === 'home') {
+        url.searchParams.delete('section');
+      } else {
+        url.searchParams.set('section', section);
+      }
+      if (replaceHistory) {
+        window.history.replaceState({ navaiSection: section }, '', url.toString());
+      } else {
+        window.history.pushState({ navaiSection: section }, '', url.toString());
+      }
+    } catch {}
+  }, [activeSection, saveScrollPosition, setActiveSection]);
+
+  // Restore saved scroll position when active section changes
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeSection]);
+    const savedY = getScrollPosition(activeSection);
+    const raf = requestAnimationFrame(() => {
+      window.scrollTo(0, savedY);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeSection, getScrollPosition]);
+
+  // Handle browser Back/Forward navigation (popstate)
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlSection = params.get('section') || 'home';
+        if (urlSection !== activeSection) {
+          saveScrollPosition(activeSection, window.scrollY || 0);
+          setActiveSection(urlSection);
+        }
+      } catch {}
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeSection, saveScrollPosition, setActiveSection]);
 
   // Synchronize when standalone interview workspace tab sends messages or closes
   useEffect(() => {
@@ -142,12 +179,12 @@ const AppLayout = () => {
       </header>
 
       {/* Desktop Top Floating Navigation Bar (>= md) - Exact Original Editorial Pill */}
-      <header className={`hidden md:flex fixed top-4 left-0 ${isCollapsed ? 'md:left-16' : 'md:left-64'} right-0 z-30 justify-center px-4 sm:px-6 pointer-events-none transition-all duration-300 ease-in-out`}>
-        <nav className="pointer-events-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-5 py-2 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgba(23,34,27,0.06)]">
+      <header className={`hidden md:flex fixed top-4 left-0 ${isCollapsed ? 'md:left-16' : 'md:left-64'} right-0 z-30 justify-center px-3 lg:px-6 pointer-events-none transition-all duration-300 ease-in-out`}>
+        <nav className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center justify-between gap-2 lg:gap-5 px-3 lg:px-5 py-2 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgba(23,34,27,0.06)]">
           
           {/* Left: Original Abstract Origami Logo and Name */}
           <div
-            className="flex items-center space-x-2.5 cursor-pointer group pr-3 border-r border-[#DDE3DD]"
+            className="flex-shrink-0 flex items-center space-x-2 cursor-pointer group pr-2.5 lg:pr-3 border-r border-[#DDE3DD]"
             onClick={() => handleNavigation('home')}
             data-cursor="HOME"
           >
@@ -177,7 +214,7 @@ const AppLayout = () => {
               <button
                 key={tab.id}
                 onClick={() => handleNavigation(tab.id)}
-                className={`whitespace-nowrap transition-all font-medium py-1.5 px-3.5 rounded-full text-xs tracking-tight ${
+                className={`whitespace-nowrap transition-all font-medium py-1.5 px-2.5 lg:px-3.5 rounded-full text-xs tracking-tight ${
                   activeSection === tab.id
                     ? 'bg-[#2F6B4F] text-white shadow-sm font-semibold'
                     : 'text-[#667168] hover:text-[#17221B] hover:bg-[#D8E8DC]/40'
@@ -189,7 +226,7 @@ const AppLayout = () => {
           </div>
 
           {/* Right: Credits Pill + Minimal Theme Toggle */}
-          <div className="flex items-center gap-2 pl-2 border-l border-[#DDE3DD]">
+          <div className="flex-shrink-0 flex items-center gap-1.5 lg:gap-2 pl-2 border-l border-[#DDE3DD]">
             {user?.isDemo && (
               <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-semibold shadow-xs">
                 Demo Mode
@@ -291,25 +328,50 @@ const AppLayout = () => {
           />
         )}
         {isLoading ? (
-          <LottieLoadingAnimation />
+          <PageLoadingSkeleton variant="workspace" />
         ) : (
-          <ErrorBoundary key={activeSection} onReset={() => setActiveSection('home')}>
-            {activeSection === 'resume-builder' ? (
-              <ResumeBuilder />
-            ) : activeSection === 'resume-screener' ? (
-              <ResumeScreener />
-            ) : activeSection === 'ai-interview' ? (
-              <AIInterview />
-            ) : activeSection === 'generate-questions' ? (
-              <AIQuestionGenerator />
-            ) : (
-              <MainContent
-                onNavigateToAIInterview={() => handleNavigation('ai-interview')}
-                activeSection={activeSection}
-                onNavigateSection={handleNavigation}
-              />
+          <>
+            {visitedSections.includes('resume-builder') && (
+              <div className={activeSection === 'resume-builder' ? 'block' : 'hidden'}>
+                <ErrorBoundary onReset={() => handleNavigation('home')}>
+                  <ResumeBuilder />
+                </ErrorBoundary>
+              </div>
             )}
-          </ErrorBoundary>
+            {visitedSections.includes('resume-screener') && (
+              <div className={activeSection === 'resume-screener' ? 'block' : 'hidden'}>
+                <ErrorBoundary onReset={() => handleNavigation('home')}>
+                  <ResumeScreener />
+                </ErrorBoundary>
+              </div>
+            )}
+            {visitedSections.includes('ai-interview') && (
+              <div className={activeSection === 'ai-interview' ? 'block' : 'hidden'}>
+                <ErrorBoundary onReset={() => handleNavigation('home')}>
+                  <AIInterview />
+                </ErrorBoundary>
+              </div>
+            )}
+            {visitedSections.includes('generate-questions') && (
+              <div className={activeSection === 'generate-questions' ? 'block' : 'hidden'}>
+                <ErrorBoundary onReset={() => handleNavigation('home')}>
+                  <AIQuestionGenerator />
+                </ErrorBoundary>
+              </div>
+            )}
+            {(!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) ||
+              visitedSections.some((s) => !['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(s))) && (
+              <div className={!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) ? 'block' : 'hidden'}>
+                <ErrorBoundary onReset={() => handleNavigation('home')}>
+                  <MainContent
+                    onNavigateToAIInterview={() => handleNavigation('ai-interview')}
+                    activeSection={activeSection}
+                    onNavigateSection={handleNavigation}
+                  />
+                </ErrorBoundary>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

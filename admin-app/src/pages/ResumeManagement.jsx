@@ -1,42 +1,43 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { FileText, Download, ExternalLink, ShieldAlert, Lock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { FilterBar } from '../components/common/FilterBar';
 import { Modal } from '../components/common/Modal';
 import { Badge } from '../components/common/Badge';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const ResumeManagement = () => {
-  const [resumes, setResumes] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const page = useAdminUiStore((s) => s.resumes.page);
+  const limit = useAdminUiStore((s) => s.resumes.limit);
+  const search = useAdminUiStore((s) => s.resumes.search);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+
+  const setSearch = (val) => setPageFilter('resumes', { search: val, page: 1 });
 
   // Signed URL Inspection Modal
   const [inspectResume, setInspectResume] = useState(null);
   const [signedUrlData, setSignedUrlData] = useState(null);
   const [isGeneratingUrl, setIsGeneratingUrl] = useState(false);
 
-  const fetchResumes = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getResumes({
-        page: pagination.page,
-        limit: pagination.limit,
-        search,
-      });
-      setResumes(res.data || []);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[ResumeManagement] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit, search]);
+  const { data: res, isLoading } = useQuery({
+    queryKey: adminQueryKeys.resumes(user?.id, { page, limit, search }),
+    queryFn: () => adminApi.getResumes({ page, limit, search }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  useEffect(() => {
-    fetchResumes();
-  }, [fetchResumes]);
+  const resumes = res?.data || [];
+  const pagination = res?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('resumes', { page: next.page || 1, limit: next.limit || 15 });
+  };
 
   const handleInspectDocument = async (resume) => {
     setInspectResume(resume);

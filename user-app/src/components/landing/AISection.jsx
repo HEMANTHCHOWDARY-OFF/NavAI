@@ -8,7 +8,7 @@ export const AISection = () => {
     {
       id: 'resume',
       title: 'Resume AI',
-      provider: 'Powered by Gemini Flash',
+      provider: 'Powered by NavAI Neural',
       label: 'Impact Quantification',
       description:
         'Rewrites passive work history into high-impact XYZ achievements (Accomplished [X], measured by [Y], by doing [Z]) with targeted industry keywords and clean ATS formatting.',
@@ -18,7 +18,7 @@ export const AISection = () => {
     {
       id: 'screening',
       title: 'Screening AI',
-      provider: 'Powered by Gemini Flash',
+      provider: 'Powered by NavAI Neural',
       label: 'Diagnostic Match Scoring',
       description:
         'Audits your resume against specific target job descriptions. Detects missing keywords, calculates skill overlap percentages, and highlights recruiter red flags.',
@@ -28,17 +28,17 @@ export const AISection = () => {
     {
       id: 'voice',
       title: 'Voice AI',
-      provider: 'Powered by Groq Ultra-Low Latency',
+      provider: 'Powered by NavAI Ultra-Low Latency',
       label: 'Real-Time Conversational Turns',
       description:
         'Full-duplex spoken interview practice with sub-second response times. Asks realistic behavioral and technical follow-ups without awkward mechanical pauses.',
       metric: '<300ms speech latency',
-      tools: ['Whisper Speech-to-Text', 'Conversational LLM', 'Natural Neural Speech Output'],
+      tools: ['Neural Speech-to-Text', 'Conversational AI', 'Natural Neural Speech Output'],
     },
     {
       id: 'evaluation',
       title: 'Evaluation AI',
-      provider: 'Powered by Gemini Flash',
+      provider: 'Powered by NavAI Neural',
       label: 'Speech & Answer Post-Mortem',
       description:
         'Analyzes your spoken responses turn-by-turn. Generates comprehensive critiques on pacing (WPM), filler word frequency ("um", "like"), and STAR story structure.',
@@ -62,7 +62,7 @@ export const AISection = () => {
             <span className="text-[#2F6B4F] dark:text-[#FF7028]">calibrated for hiring bars.</span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#667168] dark:text-[#8E8B85]">
-            Combining Groq ultra-low-latency voice processing for conversational interviews with Google Gemini Flash for deep resume screening and reasoning.
+            Combining ultra-low-latency voice processing for conversational interviews with deep neural reasoning for resume screening and optimization.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export const AISection = () => {
             >
               <span className="text-[10px] font-mono text-[#E7B65A] dark:text-[#FFD078] uppercase tracking-wider">DUAL CORE</span>
               <span className="text-xl font-bold font-['Inter',sans-serif] tracking-tight">NavAI</span>
-              <span className="text-[9px] font-mono text-[#D8E8DC]/80 dark:text-[#8E8B85]">Groq + Gemini</span>
+              <span className="text-[9px] font-mono text-[#D8E8DC]/80 dark:text-[#8E8B85]">Voice + Neural</span>
             </motion.div>
           </div>
 
@@ -139,7 +139,7 @@ export const AISection = () => {
                   <span className="text-xs font-mono font-bold uppercase tracking-wider">Voice AI</span>
                 </div>
                 <p className={`text-[11px] leading-tight ${selectedCapability === 'voice' ? 'text-white/80' : 'text-[#667168] dark:text-[#8E8B85]'}`}>
-                  Sub-second spoken mock drills via Groq
+                  Sub-second spoken mock drills via NavAI Voice
                 </p>
               </button>
 

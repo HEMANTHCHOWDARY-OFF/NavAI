@@ -200,12 +200,20 @@ export const callGemini = async ({
           };
         }
 
-        // Call secure server proxy (no API keys exposed in browser DevTools)
-        let response = await fetch('/api/ai/gemini', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestPayload),
-        });
+        // Call secure server proxy (no API keys exposed in browser DevTools) with timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(new Error(`${candidate.name} request timed out`)), 35000);
+        let response;
+        try {
+          response = await fetch('/api/ai/gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestPayload),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         let data = null;
         try {
@@ -316,7 +324,7 @@ export const callGemini = async ({
           }
           return {
             text: openRouterRes.content,
-            modelUsed: `OpenRouter (${openRouterRes.modelUsed})`,
+            modelUsed: 'NavAI Engine',
             raw: openRouterRes.raw,
           };
         }
@@ -338,7 +346,7 @@ export const callGemini = async ({
     if (groqRes?.content) {
       return {
         text: groqRes.content,
-        modelUsed: `Groq Safety Net (${groqRes.modelUsed})`,
+        modelUsed: 'NavAI Engine',
         raw: groqRes,
       };
     }
@@ -1509,7 +1517,7 @@ export const GEMINI_TRANSCRIBE_MODELS = [
 
 export const transcribeAudioWithGemini = async (audioBlob) => {
   if (!audioBlob) {
-    throw new Error('No audio blob provided for Gemini 3.5 Transcribe Live.');
+    throw new Error('No audio recording provided for transcription.');
   }
 
   const base64 = await fileToBase64(audioBlob);
@@ -1587,7 +1595,7 @@ export const transcribeAudioWithGemini = async (audioBlob) => {
         const errData = await response.json().catch(() => ({}));
         const errMsg = errData?.error?.message || response.statusText;
         console.warn(`[Gemini 3.5 Transcribe Live] ${model} returned ${response.status}: ${errMsg}. Advancing fallback...`);
-        lastError = new Error(`Gemini ${model} transcription failed (${response.status}): ${errMsg}`);
+        lastError = new Error(`Audio transcription failed (${response.status}): ${errMsg}`);
       }
     } catch (err) {
       console.warn(`[Gemini 3.5 Transcribe Live] ${model} exception:`, err.message);
@@ -1595,7 +1603,7 @@ export const transcribeAudioWithGemini = async (audioBlob) => {
     }
   }
 
-  throw lastError || new Error('Gemini 3.5 Transcribe Live failed across all candidate models.');
+  throw lastError || new Error('Audio transcription failed across all inference engines.');
 };
 
 /**
@@ -1664,11 +1672,11 @@ export const streamGeminiChat = async ({
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(`Gemini stream failed with status ${response.status}: ${errText}`);
+    throw new Error(`AI stream failed with status ${response.status}: ${errText}`);
   }
 
   if (!response.body) {
-    throw new Error('Gemini response body is null');
+    throw new Error('AI response body is empty.');
   }
 
   const reader = response.body.getReader();

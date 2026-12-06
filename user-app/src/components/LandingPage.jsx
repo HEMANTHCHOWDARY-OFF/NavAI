@@ -42,6 +42,16 @@ export const LandingPage = () => {
 
     lenisRef.current = lenis;
 
+    if (window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      setTimeout(() => {
+        const el = document.getElementById(targetId) || (targetId === 'how-it-works' ? document.getElementById('pipeline') : null);
+        if (el) {
+          lenis.scrollTo(el, { offset: -30, duration: 1.0 });
+        }
+      }, 120);
+    }
+
     let animId = null;
     function raf(time) {
       lenis.raf(time);
@@ -100,15 +110,15 @@ export const LandingPage = () => {
         {/* 06 Candidate Outcomes & Testimonials from Top Tech Loops */}
         <SocialProof />
 
-        {/* 07 Transparent Pricing & Sprint Passes (Free, Spirit ₹100, Pro ₹200) */}
+        {/* 07 Transparent Pricing (Free ₹0, Starter ₹39, Pro ₹69, Premium ₹99) */}
         <PricingSection />
 
-        {/* 08 Dramatic Emerald Accent Final CTA */}
-        <FinalCTA />
+        {/* 08 Final Call-to-Action */}
+        <FinalCTA onNavigateSection={handleNavigateSection} />
       </main>
 
       {/* Minimal Editorial Footer */}
-      <Footer />
+      <Footer onNavigateSection={handleNavigateSection} />
     </div>
   );
 };

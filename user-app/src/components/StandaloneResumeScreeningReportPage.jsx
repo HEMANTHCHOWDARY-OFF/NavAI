@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../contexts/AuthContext';
+import { CACHE_POLICIES, queryKeys } from '../lib/queryClient';
 import { getScreeningReport } from '../services/screeningReportService';
 import ResumeScreeningReport from './ResumeScreeningReport';
 import ApplicationDecisionGuide from './ApplicationDecisionGuide';
@@ -8,55 +11,35 @@ import ResumeScreeningReportPDF from './ResumeScreeningReportPDF';
 const StandaloneResumeScreeningReportPage = () => {
   const { reportId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const [loading, setLoading] = useState(true);
-  const [errorType, setErrorType] = useState(null); // 'not_found' | 'unauthorized' | 'error'
-  const [errorMessage, setErrorMessage] = useState('');
-  const [reportRecord, setReportRecord] = useState(null);
+  const {
+    data: queryResult,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: queryKeys.screeningReport(user?.id, reportId),
+    queryFn: () => getScreeningReport(reportId),
+    enabled: Boolean(reportId),
+    staleTime: CACHE_POLICIES.STATIC.staleTime,
+    gcTime: CACHE_POLICIES.STATIC.gcTime,
+  });
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchReport = async () => {
-      setLoading(true);
-      setErrorType(null);
-      setErrorMessage('');
-
-      try {
-        const result = await getScreeningReport(reportId);
-
-        if (!isMounted) return;
-
-        if (result.success && result.data) {
-          setReportRecord(result.data);
-        } else {
-          setErrorType(result.error || 'not_found');
-          setErrorMessage(result.message || 'Unable to retrieve screening report.');
-        }
-      } catch (err) {
-        if (!isMounted) return;
-        console.error('Error fetching standalone report:', err);
-        setErrorType('error');
-        setErrorMessage(err.message || 'Failed to load report.');
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    if (reportId) {
-      fetchReport();
-    } else {
-      setLoading(false);
-      setErrorType('not_found');
-      setErrorMessage('No report ID provided.');
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [reportId]);
+  const reportRecord = queryResult?.success && queryResult?.data ? queryResult.data : null;
+  const errorType = !reportId
+    ? 'not_found'
+    : queryError
+    ? 'error'
+    : queryResult && !queryResult.success
+    ? queryResult.error || 'not_found'
+    : null;
+  const errorMessage = !reportId
+    ? 'No report ID provided.'
+    : queryError
+    ? queryError.message || 'Failed to load report.'
+    : queryResult && !queryResult.success
+    ? queryResult.message || 'Unable to retrieve screening report.'
+    : '';
 
   const handleBackToScreener = () => {
     // 1. If opened in a new tab via window.open, attempt to close the tab

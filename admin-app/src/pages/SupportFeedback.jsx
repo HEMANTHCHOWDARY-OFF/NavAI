@@ -1,44 +1,67 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { LifeBuoy, RefreshCw, Search, MessageSquare, AlertCircle } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { Modal } from '../components/common/Modal';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const SupportFeedback = () => {
-  const [tickets, setTickets] = useState([]);
-  const [deskStatus, setDeskStatus] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const qc = useQueryClient();
 
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const statusFilter = useAdminUiStore((s) => s.support.statusFilter);
+  const typeFilter = useAdminUiStore((s) => s.support.typeFilter);
+  const searchQuery = useAdminUiStore((s) => s.support.searchQuery);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+
+  const setStatusFilter = (val) => setPageFilter('support', { statusFilter: val });
+  const setTypeFilter = (val) => setPageFilter('support', { typeFilter: val });
+  const setSearchQuery = (val) => setPageFilter('support', { searchQuery: val });
 
   // Selected ticket modal state
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [editStatus, setEditStatus] = useState('open');
   const [editNotes, setEditNotes] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
 
-  const fetchSupport = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getSupport({
+  const {
+    data: supportRes,
+    isLoading,
+    refetch: fetchSupport,
+  } = useQuery({
+    queryKey: adminQueryKeys.support(user?.id, {
+      status: statusFilter,
+      type: typeFilter,
+      search: searchQuery,
+    }),
+    queryFn: () =>
+      adminApi.getSupport({
         status: statusFilter,
         type: typeFilter,
         search: searchQuery,
-      });
-      setTickets(res.data || []);
-      setDeskStatus(res.supportDeskStatus);
-    } catch (err) {
-      console.error('[SupportFeedback] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [statusFilter, typeFilter, searchQuery]);
+      }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  useEffect(() => {
-    fetchSupport();
-  }, [fetchSupport]);
+  const tickets = supportRes?.data || [];
+  const deskStatus = supportRes?.supportDeskStatus || null;
+
+  const updateTicketMutation = useMutation({
+    mutationFn: ({ id, payload }) => adminApi.updateSupportTicket(id, payload),
+    onSuccess: () => {
+      setSelectedTicket(null);
+      qc.invalidateQueries({ queryKey: ['admin', user?.id, 'support'] });
+    },
+    onError: (err) => {
+      console.error('[SupportFeedback] Update error:', err);
+    },
+  });
+
+  const isSaving = updateTicketMutation.isPending;
 
   const openTicketModal = (ticket) => {
     setSelectedTicket(ticket);
@@ -46,21 +69,12 @@ export const SupportFeedback = () => {
     setEditNotes(ticket.admin_notes || '');
   };
 
-  const handleSaveTicket = async () => {
+  const handleSaveTicket = () => {
     if (!selectedTicket) return;
-    setIsSaving(true);
-    try {
-      await adminApi.updateSupportTicket(selectedTicket.id, {
-        status: editStatus,
-        admin_notes: editNotes,
-      });
-      setSelectedTicket(null);
-      await fetchSupport();
-    } catch (err) {
-      console.error('[SupportFeedback] Update error:', err);
-    } finally {
-      setIsSaving(false);
-    }
+    updateTicketMutation.mutate({
+      id: selectedTicket.id,
+      payload: { status: editStatus, admin_notes: editNotes },
+    });
   };
 
   const statusBadgeClass = (status) => {

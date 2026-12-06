@@ -1,35 +1,36 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { HelpCircle, FileJson, Clock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { FilterBar } from '../components/common/FilterBar';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const QuestionGeneratorManagement = () => {
-  const [questions, setQuestions] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const page = useAdminUiStore((s) => s.questions.page);
+  const limit = useAdminUiStore((s) => s.questions.limit);
+  const search = useAdminUiStore((s) => s.questions.search);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
 
-  const fetchQuestions = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getQuestions({
-        page: pagination.page,
-        limit: pagination.limit,
-        search,
-      });
-      setQuestions(res.data || []);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[QuestionGeneratorManagement] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit, search]);
+  const setSearch = (val) => setPageFilter('questions', { search: val, page: 1 });
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+  const { data: res, isLoading } = useQuery({
+    queryKey: adminQueryKeys.questions(user?.id, { page, limit, search }),
+    queryFn: () => adminApi.getQuestions({ page, limit, search }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
+
+  const questions = res?.data || [];
+  const pagination = res?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('questions', { page: next.page || 1, limit: next.limit || 15 });
+  };
 
   const columns = [
     {

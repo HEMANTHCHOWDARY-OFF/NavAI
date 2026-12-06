@@ -1,16 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
 import { transcribeAudioWithGroq } from '../utils/groqService.js';
 import { transcribeAudioWithGemini } from '../utils/geminiService.js';
 import {
-  processInterviewTurn,
-  processInterviewTurnStream,
-  initializeInterviewSession,
   countWords,
   boundWords,
   INTERVIEW_RULES,
   checkCandidateInactivity,
-  handlePresenceTimeout,
   resolvePresenceCheckResponse,
   isTerminalSessionState,
   transitionSessionState,
@@ -18,10 +13,19 @@ import {
   endSessionByInactivity,
   endSessionByTimeLimit,
 } from '../utils/interviewOrchestrator.js';
+import {
+  runInterviewTurn,
+  createWorkerLLM,
+  normalizeInterviewType,
+  TERMINAL,
+} from '../utils/interviewConductEngine.js';
 import { createStreamingAudioQueue } from '../utils/streamingAudioQueue.js';
 import { createSentenceBuffer } from '../utils/sentenceStreamBuffer.js';
-import { createProgressiveTextStreamer } from '../utils/progressiveTextStreamer.js';
-import { generateInterviewEvaluation } from '../utils/interviewQuestionEngine.js';
+import {
+  generateDiagnosticReport,
+  computeDeterministicReportMetrics,
+  buildDeterministicFallbackReport,
+} from '../utils/interviewReportEngine.js';
 import {
   speakInterviewUtterance,
   stopInterviewSpeech,
@@ -31,6 +35,7 @@ import {
 } from '../utils/interviewVoiceSynthesis.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { careerMetricsService } from '../services/careerMetricsService.js';
+import { supabase } from '../utils/supabaseClient.js';
 import {
   InterviewHeader,
   AIInterviewerPanel,
@@ -38,6 +43,13 @@ import {
   InterviewChatPanel,
   InterviewSplitter,
 } from './interview/index.js';
+
+// Worker route that proxies Groq chat completions (OpenAI-compatible, SSE streaming).
+const LLM_ENDPOINT = import.meta.env?.VITE_INTERVIEW_LLM_ENDPOINT || '/api/ai/groq/chat';
+
+// Presence checks allowed before the interview is ended for inactivity.
+const MAX_PRESENCE_CHECKS = 2;
+const PRESENCE_WINDOW_SECONDS = 40;
 
 const AIInterviewSession = ({
   interviewData,
@@ -50,51 +62,66 @@ const AIInterviewSession = ({
   const hasRecordedMetricsRef = useRef(false);
 
   const selectedVoiceType = interviewData.voiceType || 'brian';
-  const interviewType = interviewData.interviewType || interviewData.interview_mode || 'Technical';
+  const interviewType = normalizeInterviewType(
+    interviewData.interviewType ||
+      interviewData.interview_mode ||
+      interviewData.sessionRecord?.interview_mode ||
+      'Technical'
+  );
   const difficulty = interviewData.difficulty || 'Medium';
   const resumeContext = interviewData.resumeContext || '';
   const resumeAnalysis = interviewData.resumeAnalysis || interviewData.sessionRecord?.resume_analysis || null;
   const initialMessages = interviewData.messages || [];
 
-  // Session state from orchestrator
+  // ---------------------------------------------------------------------------
+  // Session state (orchestrator-compatible + conduct tracking)
+  // ---------------------------------------------------------------------------
   const nowIso = new Date().toISOString();
   const [session, setSession] = useState(
-    interviewData.sessionRecord ? {
-      ...interviewData.sessionRecord,
-      session_state: 'ACTIVE_INTERVIEW',
-      last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
-      created_at: interviewData.sessionRecord.created_at || nowIso,
-      presence_check_count: interviewData.sessionRecord.presence_check_count || 0,
-      current_reask_count: interviewData.sessionRecord.current_reask_count || 0,
-      current_probe_count: interviewData.sessionRecord.current_probe_count || 0,
-      current_difficulty_level: interviewData.sessionRecord.current_difficulty_level || difficulty,
-      consecutive_strong_answers: interviewData.sessionRecord.consecutive_strong_answers || 0,
-      consecutive_weak_answers: interviewData.sessionRecord.consecutive_weak_answers || 0,
-      resume_analysis: resumeAnalysis,
-    } : {
-      id: interviewData.interviewId || `session_${Date.now()}`,
-      planned_questions: interviewData.planned_questions || [],
-      planned_question_count: interviewData.planned_question_count || 12,
-      current_primary_index: 0,
-      current_followup_count: 0,
-      current_reask_count: 0,
-      current_probe_count: 0,
-      session_deadline: interviewData.session_deadline || new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-      session_state: 'ACTIVE_INTERVIEW',
-      transcript_history: [],
-      evaluation_evidence: [],
-      running_summary: '',
-      voice_type: selectedVoiceType,
-      interview_mode: interviewType,
-      difficulty,
-      current_difficulty_level: difficulty,
-      consecutive_strong_answers: 0,
-      consecutive_weak_answers: 0,
-      last_candidate_activity_at: nowIso,
-      created_at: nowIso,
-      presence_check_count: 0,
-      resume_analysis: resumeAnalysis,
-    }
+    interviewData.sessionRecord
+      ? {
+          ...interviewData.sessionRecord,
+          interview_mode: interviewType,
+          session_state: 'ACTIVE_INTERVIEW',
+          last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
+          created_at: interviewData.sessionRecord.created_at || nowIso,
+          presence_check_count: interviewData.sessionRecord.presence_check_count || 0,
+          current_reask_count: interviewData.sessionRecord.current_reask_count || 0,
+          current_probe_count: interviewData.sessionRecord.current_probe_count || 0,
+          current_difficulty_level: interviewData.sessionRecord.current_difficulty_level || difficulty,
+          consecutive_strong_answers: interviewData.sessionRecord.consecutive_strong_answers || 0,
+          consecutive_weak_answers: interviewData.sessionRecord.consecutive_weak_answers || 0,
+          evaluation_evidence: interviewData.sessionRecord.evaluation_evidence || [],
+          conduct: interviewData.sessionRecord.conduct || undefined,
+          resume_analysis: resumeAnalysis,
+        }
+      : {
+          id: interviewData.interviewId || `session_${Date.now()}`,
+          planned_questions: interviewData.planned_questions || [],
+          planned_question_count: interviewData.planned_question_count || 12,
+          current_primary_index: 0,
+          current_followup_count: 0,
+          current_reask_count: 0,
+          current_probe_count: 0,
+          session_deadline:
+            interviewData.session_deadline || new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+          session_state: 'ACTIVE_INTERVIEW',
+          transcript_history: [],
+          evaluation_evidence: [],
+          running_summary: '',
+          voice_type: selectedVoiceType,
+          interview_mode: interviewType,
+          target_role:
+            interviewData.targetRole || interviewData.role || resumeAnalysis?.targetRole || '',
+          difficulty,
+          current_difficulty_level: difficulty,
+          consecutive_strong_answers: 0,
+          consecutive_weak_answers: 0,
+          last_candidate_activity_at: nowIso,
+          created_at: nowIso,
+          presence_check_count: 0,
+          resume_analysis: resumeAnalysis,
+        }
   );
 
   const sessionRef = useRef(session);
@@ -103,27 +130,23 @@ const AIInterviewSession = ({
   }, [session]);
 
   const initialGreetingTextRef = useRef(
-    initialMessages.find((m) => m.role === 'ai')?.content ||
-    interviewData.openingMessage ||
-    ''
+    initialMessages.find((m) => m.role === 'ai')?.content || interviewData.openingMessage || ''
   );
 
   const [messages, setMessages] = useState(() => {
     if (initialMessages.length === 1 && initialMessages[0].role === 'ai') {
-      return [{
-        ...initialMessages[0],
-        content: '',
-        isStreaming: true,
-      }];
+      return [{ ...initialMessages[0], content: '', isStreaming: true }];
     }
     if (initialMessages.length === 0 && initialGreetingTextRef.current) {
-      return [{
-        role: 'ai',
-        content: '',
-        responseType: 'primary_question',
-        topicOrSkill: interviewData.planned_questions?.[0]?.topicOrSkill || 'Introduction',
-        isStreaming: true,
-      }];
+      return [
+        {
+          role: 'ai',
+          content: '',
+          responseType: 'primary_question',
+          topicOrSkill: interviewData.planned_questions?.[0]?.topicOrSkill || 'Introduction',
+          isStreaming: true,
+        },
+      ];
     }
     return initialMessages;
   });
@@ -132,9 +155,19 @@ const AIInterviewSession = ({
     messagesRef.current = messages;
   }, [messages]);
 
+  /**
+   * Single, synchronous way to mutate messages: keeps messagesRef and React state in lockstep
+   * so conclusion logic never reads a stale transcript.
+   */
+  const updateMessages = (updater) => {
+    const next = typeof updater === 'function' ? updater(messagesRef.current) : updater;
+    messagesRef.current = next;
+    setMessages(next);
+    return next;
+  };
+
   // Conversational state machine:
   // 'interviewer_speaking' | 'waiting_for_candidate' | 'listening' | 'processing_answer' | 'concluding' | 'error'
-  // Start in 'waiting_for_candidate' so UI is never stuck locked on initial load
   const [sessionState, setSessionState] = useState('waiting_for_candidate');
   const [isAudioMuted, setIsAudioMuted] = useState(interviewData.voiceSupport === false);
   const [transcript, setTranscript] = useState('');
@@ -144,10 +177,11 @@ const AIInterviewSession = ({
   const [activeSpeakingMessageIndex, setActiveSpeakingMessageIndex] = useState(null);
   const [wordCountWarning, setWordCountWarning] = useState(null);
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(null);
+  const timeRemainingRef = useRef(null);
   const [presenceCheckActive, setPresenceCheckActive] = useState(false);
-  const [presenceSecondsRemaining, setPresenceSecondsRemaining] = useState(30);
+  const [presenceSecondsRemaining, setPresenceSecondsRemaining] = useState(PRESENCE_WINDOW_SECONDS);
 
-  // Decoupled Real-time Streaming State Management
+  // Decoupled real-time streaming state
   const [conversationState, setConversationState] = useState('idle'); // 'idle' | 'thinking' | 'streaming' | 'completed' | 'error'
   const [textState, setTextState] = useState('pending'); // 'pending' | 'streaming' | 'completed' | 'error'
   const [ttsState, setTtsState] = useState('idle'); // 'idle' | 'generating' | 'completed' | 'error'
@@ -157,16 +191,35 @@ const AIInterviewSession = ({
   const activeAbortControllerRef = useRef(null);
   const activeDecisionRef = useRef(null);
   const activeTextStreamerRef = useRef(null);
+  const pendingActionRef = useRef('next_question');
+  const pendingTopicRef = useRef('');
 
-  // Candidate Camera, Microphone & Responsive Tab States
+  // LLM client (judge + speaker) created once per session
+  const llmRef = useRef(null);
+  if (!llmRef.current) {
+    llmRef.current = createWorkerLLM({
+      endpoint: LLM_ENDPOINT,
+      getHeaders: async () => {
+        try {
+          const { data } = await supabase.auth.getSession();
+          const token = data?.session?.access_token;
+          return token ? { Authorization: `Bearer ${token}` } : {};
+        } catch {
+          return {};
+        }
+      },
+    });
+  }
+
+  // Candidate camera, microphone & responsive tab states
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [micMuted, setMicMuted] = useState(false);
   const [mobileTab, setMobileTab] = useState('video'); // 'video' | 'chat'
 
-  // Draggable Split Pane State (Left vs Right Panel Resizing like LeetCode & GeeksForGeeks)
-  const MIN_LEFT_PERCENT = 20; // Min left section width (20%)
-  const MAX_LEFT_PERCENT = 70; // Max left section width (70%)
-  const DEFAULT_LEFT_PERCENT = 35; // Default 35% left (video), 65% right (chat)
+  // Draggable split pane
+  const MIN_LEFT_PERCENT = 20;
+  const MAX_LEFT_PERCENT = 70;
+  const DEFAULT_LEFT_PERCENT = 35;
   const [leftWidthPercent, setLeftWidthPercent] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -182,19 +235,17 @@ const AIInterviewSession = ({
     return DEFAULT_LEFT_PERCENT;
   });
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const splitLayoutContainerRef = useRef(null);
 
-  // Track window resize for desktop vs mobile layout
   useEffect(() => {
-    const handleResize = () => {
-      setIsDesktop(window.innerWidth >= 1024);
-    };
+    const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Dragging event listeners for split pane
   useEffect(() => {
     if (!isDraggingSplit) return;
 
@@ -207,16 +258,10 @@ const AIInterviewSession = ({
       setLeftWidthPercent(clamped);
     };
 
-    const onMouseMove = (e) => {
-      handlePointerMove(e.clientX);
-    };
-
+    const onMouseMove = (e) => handlePointerMove(e.clientX);
     const onTouchMove = (e) => {
-      if (e.touches && e.touches[0]) {
-        handlePointerMove(e.touches[0].clientX);
-      }
+      if (e.touches && e.touches[0]) handlePointerMove(e.touches[0].clientX);
     };
-
     const onPointerUp = () => {
       setIsDraggingSplit(false);
       try {
@@ -246,18 +291,13 @@ const AIInterviewSession = ({
     e.preventDefault();
     setIsDraggingSplit(true);
   };
-
-  const handleSplitTouchStart = () => {
-    setIsDraggingSplit(true);
-  };
-
+  const handleSplitTouchStart = () => setIsDraggingSplit(true);
   const handleResetSplit = () => {
     setLeftWidthPercent(DEFAULT_LEFT_PERCENT);
     try {
       localStorage.setItem('navai_interview_split_percent_v2', String(DEFAULT_LEFT_PERCENT));
     } catch {}
   };
-
   const handleSplitKeyDown = (e) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -286,8 +326,47 @@ const AIInterviewSession = ({
   const audioContextRef = useRef(null);
   const animFrameRef = useRef(null);
   const safetyTimeoutRef = useRef(null);
+  const peakVolumeRef = useRef(0);
+  const audioCtxRunningRef = useRef(false);
+  const recordingStartTimeRef = useRef(0);
+  const lastTtsEndedAtRef = useRef(0);
+  const turnPerfRef = useRef(null);
 
-  // Candidate silence & Inactivity monitoring (120s trigger -> 30s response window)
+  // Sync background-hydrated planned_questions / resumeAnalysis from standalone wrapper
+  useEffect(() => {
+    const incomingQuestions = interviewData.planned_questions;
+    const incomingAnalysis = interviewData.resumeAnalysis;
+    if (
+      (Array.isArray(incomingQuestions) && incomingQuestions.length > 0 && sessionRef.current?.planned_questions?.length === 0) ||
+      (incomingAnalysis && !sessionRef.current?.resume_analysis)
+    ) {
+      setSession((prev) => {
+        const next = {
+          ...prev,
+          id: interviewData.interviewId || prev.id,
+          planned_questions:
+            Array.isArray(incomingQuestions) && incomingQuestions.length > 0
+              ? incomingQuestions
+              : prev.planned_questions,
+          planned_question_count: interviewData.planned_question_count || prev.planned_question_count,
+          resume_analysis: incomingAnalysis || prev.resume_analysis,
+        };
+        sessionRef.current = next;
+        return next;
+      });
+    }
+  }, [interviewData.interviewId, interviewData.planned_questions, interviewData.planned_question_count, interviewData.resumeAnalysis]);
+
+  const interviewerDisplayName =
+    selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? 'Emma' : 'Brian';
+  const interviewerAvatarUrl =
+    selectedVoiceType === 'emma' || selectedVoiceType === 'female'
+      ? '/avatars/emma.jpg'
+      : '/avatars/brian.jpg';
+
+  // ---------------------------------------------------------------------------
+  // Silence & inactivity monitoring (2 min silence -> check-in; escalate; then end)
+  // ---------------------------------------------------------------------------
   useEffect(() => {
     if (
       isConcludingRef.current ||
@@ -299,7 +378,6 @@ const AIInterviewSession = ({
     }
 
     const interval = setInterval(() => {
-      // If session is already concluded or terminal, do not monitor inactivity
       if (
         isConcludingRef.current ||
         hasConcludedRef.current ||
@@ -312,19 +390,24 @@ const AIInterviewSession = ({
 
       const now = Date.now();
 
-      // Audio lock watchdog: If interview has been in 'interviewer_speaking' for >20s, force release
+      // Audio lock watchdog: force-release only if the interviewer "speaks" for >45s without finishing
       if (sessionState === 'interviewer_speaking') {
-        const speechDurationMs = speechStartTimeRef.current > 0 ? (now - speechStartTimeRef.current) : 0;
-        if (speechDurationMs > 20000) {
-          console.warn('[AIInterviewSession] Watchdog: Speech exceeded 20s or stalled. Auto-releasing turn to candidate.');
+        const speechDurationMs = speechStartTimeRef.current > 0 ? now - speechStartTimeRef.current : 0;
+        if (speechDurationMs > 45000) {
+          console.warn('[AIInterviewSession] Watchdog: speech stalled (>45s). Releasing turn to candidate.');
           stopAllAudio();
+          updateMessages((prev) =>
+            prev.map((m) => (m.role === 'ai' && m.isStreaming ? { ...m, isStreaming: false } : m))
+          );
+          setActiveSpeakingMessageIndex(null);
+          setTextState('completed');
           setSessionState('waiting_for_candidate');
           lastCandidateActivityRef.current = now;
         }
         return;
       }
 
-      // If user is actively typing, speaking (listening), or awaiting turn evaluation, don't trigger silence
+      // Candidate is speaking or an answer is being evaluated: not silence
       if (sessionState === 'listening' || sessionState === 'processing_answer') {
         lastCandidateActivityRef.current = now;
         return;
@@ -333,7 +416,6 @@ const AIInterviewSession = ({
       const inactiveMs = now - lastCandidateActivityRef.current;
 
       if (inactiveMs >= INTERVIEW_RULES.INACTIVITY_THRESHOLD_MS) {
-        console.log('[InactivityMonitor] 2 minutes of silence reached. Triggering checkCandidateInactivity...');
         const checkResult = checkCandidateInactivity({
           session: sessionRef.current,
           currentTimeMs: now,
@@ -343,46 +425,35 @@ const AIInterviewSession = ({
         if (checkResult.action === 'TRIGGER_PRESENCE_CHECK') {
           triggerPresenceCheck(checkResult);
         } else if (checkResult.action === 'TERMINATE_INACTIVITY') {
-          console.warn('[AIInterviewSession] Inactivity limit reached (3rd silence event after 2 checks). Terminating session.');
-          initiateSessionConclusion(
-            'ENDED_BY_CANDIDATE_INACTIVITY',
-            checkResult.spokenPrompt
-          );
+          initiateSessionConclusion('ENDED_BY_CANDIDATE_INACTIVITY', checkResult.spokenPrompt);
         }
       }
     }, 1000);
 
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionState, presenceCheckActive]);
 
   const triggerPresenceCheck = (checkResult = {}) => {
     setPresenceCheckActive(true);
-    setPresenceSecondsRemaining(40);
+    setPresenceSecondsRemaining(PRESENCE_WINDOW_SECONDS);
 
     const currentCount = sessionRef.current.presence_check_count || 0;
     const newCount = currentCount + 1;
 
-    const updatedSession = {
-      ...sessionRef.current,
-      presence_check_count: newCount,
-    };
+    const updatedSession = { ...sessionRef.current, presence_check_count: newCount };
     setSession(updatedSession);
     sessionRef.current = updatedSession;
 
-    const presencePrompt = checkResult.spokenPrompt || (
-      newCount === 1
-        ? "Are you still there? Can you hear me? Would you like to continue with the interview or would you prefer to conclude here?"
-        : "Are you still there? We haven't heard from you in a couple of minutes. Please let me know if you would like to continue our discussion or wrap up the interview."
-    );
+    const presencePrompt =
+      checkResult.spokenPrompt ||
+      (newCount === 1
+        ? 'Hello, are you still there? Take your time. Would you like to continue, or shall we wrap up here?'
+        : "I haven't heard from you in a while. Are you still with me? Please let me know if you'd like to continue, otherwise I'll have to end the session.");
 
-    // Stream check-in prompt simultaneously with voice into the chat
     streamSpokenMessage({
       text: presencePrompt,
-      metadata: {
-        role: 'ai',
-        isPresenceCheck: true,
-        checkNumber: newCount,
-      },
+      metadata: { role: 'ai', isPresenceCheck: true, checkNumber: newCount },
       onComplete: () => {
         setSessionState('waiting_for_candidate');
         lastCandidateActivityRef.current = Date.now();
@@ -390,7 +461,7 @@ const AIInterviewSession = ({
     });
 
     if (presenceTimerRef.current) clearInterval(presenceTimerRef.current);
-    const deadline = Date.now() + 40 * 1000;
+    const deadline = Date.now() + PRESENCE_WINDOW_SECONDS * 1000;
 
     presenceTimerRef.current = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -401,11 +472,18 @@ const AIInterviewSession = ({
           clearInterval(presenceTimerRef.current);
           presenceTimerRef.current = null;
         }
-        setPresenceCheckActive(false);
-        console.warn('[AIInterviewSession] Presence check timed out after 40s. Ending session by inactivity.');
 
-        const timeoutNotice = "The interview has ended due to no response to the check-in message. Generating your performance evaluation report.";
-        initiateSessionConclusion('ENDED_BY_CANDIDATE_INACTIVITY', timeoutNotice);
+        // Escalate through the allowed checks BEFORE ending the interview
+        if ((sessionRef.current.presence_check_count || 0) < MAX_PRESENCE_CHECKS) {
+          triggerPresenceCheck();
+          return;
+        }
+
+        setPresenceCheckActive(false);
+        initiateSessionConclusion(
+          'ENDED_BY_CANDIDATE_INACTIVITY',
+          "Since I haven't received a response after a couple of check-ins, I'll end the interview here. Thank you for your time. Your feedback report will be ready in a moment."
+        );
       }
     }, 1000);
   };
@@ -425,41 +503,59 @@ const AIInterviewSession = ({
     setSessionState('waiting_for_candidate');
 
     if (manualConfirm) {
-      const confirmMsgs = [
-        ...messagesRef.current,
-        {
-          role: 'user',
-          content: "I'm here! Ready to continue.",
+      updateMessages((prev) => [...prev, { role: 'user', content: "I'm here! Ready to continue." }]);
+      setStatusMessage('Presence confirmed. Continuing interview...');
+      const lastQuestionMsg = [...messagesRef.current]
+        .reverse()
+        .find((m) => m.role === 'ai' && !m.isPresenceCheck && !m.isSystemAlert);
+      const replyText = lastQuestionMsg?.content
+        ? `Great, glad you're here! Let's proceed with the question: ${lastQuestionMsg.content}`
+        : "Great, glad you're here! Let's proceed — please go ahead with your answer whenever you're ready.";
+      streamSpokenMessage({
+        text: replyText,
+        metadata: {
+          role: 'ai',
+          responseType: 'primary_question',
+          topicOrSkill: lastQuestionMsg?.topicOrSkill || 'Introduction',
         },
-      ];
-      setMessages(confirmMsgs);
-      messagesRef.current = confirmMsgs;
-      setStatusMessage("Presence confirmed. Take your time and answer when ready.");
+        onComplete: () => {
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+          lastCandidateActivityRef.current = Date.now();
+        },
+      });
     }
   };
 
-  // Authoritative countdown timer synchronized with backend deadline
+  // ---------------------------------------------------------------------------
+  // Authoritative countdown timer
+  // ---------------------------------------------------------------------------
   useEffect(() => {
     const updateCountdown = () => {
       const deadline = new Date(sessionRef.current.session_deadline).getTime();
       const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+      timeRemainingRef.current = remaining;
       setTimeRemainingSeconds(remaining);
 
-      // If authoritative deadline is reached, immediately stop session
-      if (remaining <= 0 && sessionState !== 'concluding' && !hasConcludedRef.current && !isConcludingRef.current) {
-        console.warn('[AIInterviewSession] Authoritative session deadline reached. Concluding interview.');
-        const timeLimitNotice =
-          "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!";
-        initiateSessionConclusion('TIME_LIMIT_REACHED', timeLimitNotice);
+      if (
+        remaining <= 0 &&
+        sessionState !== 'concluding' &&
+        !hasConcludedRef.current &&
+        !isConcludingRef.current
+      ) {
+        initiateSessionConclusion(
+          'TIME_LIMIT_REACHED',
+          "That brings us to the end of our scheduled time. Thank you so much for speaking with me today. We'll wrap up here, and your feedback report will be ready shortly."
+        );
       }
     };
 
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionState]);
 
-  // Format seconds to MM:SS
   const formatTimer = (totalSecs) => {
     if (totalSecs === null || isNaN(totalSecs)) return '30:00';
     const mins = Math.floor(totalSecs / 60);
@@ -467,32 +563,25 @@ const AIInterviewSession = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  // Auto-scroll chat on updates
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sessionState]);
 
-  // Dedicated unmount cleanup
   useEffect(() => {
     return () => {
       stopAllAudio();
       cleanupMediaStream();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Preload interview voices
   useEffect(() => {
     preloadInterviewVoices();
-    const updateVoice = () => {
-      const info = getActiveInterviewVoiceInfo(selectedVoiceType);
-      setVoiceInfo(info);
-    };
-
+    const updateVoice = () => setVoiceInfo(getActiveInterviewVoiceInfo(selectedVoiceType));
     updateVoice();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = updateVoice;
     }
-
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.onvoiceschanged = null;
@@ -502,11 +591,15 @@ const AIInterviewSession = ({
 
   const stopAllAudio = () => {
     if (activeTextStreamerRef.current) {
-      activeTextStreamerRef.current.cancel();
+      try {
+        activeTextStreamerRef.current.cancel();
+      } catch {}
       activeTextStreamerRef.current = null;
     }
     if (activeAudioQueueRef.current) {
-      activeAudioQueueRef.current.cancel();
+      try {
+        activeAudioQueueRef.current.cancel();
+      } catch {}
       activeAudioQueueRef.current = null;
     }
     if (activeAbortControllerRef.current) {
@@ -546,21 +639,14 @@ const AIInterviewSession = ({
 
   /**
    * Universal synchronized spoken message streamer.
-   * Plays voice and streams text simultaneously word-by-word into the chat.
-   * Used for greeting messages, check-ins, closing messages, fallbacks, and announcements.
+   * Plays voice and reveals text sentence-by-sentence in lockstep.
    */
-  const streamSpokenMessage = ({
-    text,
-    metadata = {},
-    targetMessageIndex = null,
-    onComplete = null,
-  }) => {
+  const streamSpokenMessage = ({ text, metadata = {}, targetMessageIndex = null, onComplete = null }) => {
     if (!text) {
       if (onComplete) onComplete();
       return;
     }
 
-    // Stop and clean up any previous in-flight audio queue
     if (activeAudioQueueRef.current) {
       try {
         activeAudioQueueRef.current.cancel();
@@ -576,51 +662,28 @@ const AIInterviewSession = ({
     const currentTurnReqId = ++turnRequestIdRef.current;
     speechStartTimeRef.current = Date.now();
 
-    // Determine target index in messages
     let msgIndex = targetMessageIndex;
     if (msgIndex === null || msgIndex === undefined) {
       msgIndex = messagesRef.current.length;
-      const initialEntry = {
-        role: 'ai',
-        content: '',
-        isStreaming: true,
-        ...metadata,
-      };
-      const nextMsgs = [...messagesRef.current, initialEntry];
-      messagesRef.current = nextMsgs;
-      setMessages(nextMsgs);
+      updateMessages((prev) => [...prev, { role: 'ai', content: '', isStreaming: true, ...metadata }]);
     } else {
-      // Target existing message slot
-      setMessages((prev) => {
+      updateMessages((prev) => {
         const copy = [...prev];
         if (copy[msgIndex]) {
-          copy[msgIndex] = {
-            ...copy[msgIndex],
-            content: '',
-            isStreaming: true,
-            ...metadata,
-          };
+          copy[msgIndex] = { ...copy[msgIndex], content: '', isStreaming: true, ...metadata };
         }
-        messagesRef.current = copy;
         return copy;
       });
     }
 
-    if (!isConcludingRef.current) {
-      setSessionState('interviewer_speaking');
-    }
+    if (!isConcludingRef.current) setSessionState('interviewer_speaking');
     setConversationState('streaming');
     setTextState('streaming');
     setActiveSpeakingMessageIndex(msgIndex);
 
-    // Split text into conversational sentences
     const sentences = [];
     try {
-      const buffer = createSentenceBuffer({
-        onSentence: (item) => {
-          sentences.push(item);
-        },
-      });
+      const buffer = createSentenceBuffer({ onSentence: (item) => sentences.push(item) });
       buffer.pushChunk(text);
       buffer.flush();
     } catch (e) {
@@ -628,62 +691,49 @@ const AIInterviewSession = ({
     }
 
     if (sentences.length === 0) {
-      sentences.push({
-        sequenceIndex: 0,
-        text,
-        cleanedText: cleanSpeechText(text),
-        isFinal: true,
-      });
+      sentences.push({ sequenceIndex: 0, text, cleanedText: cleanSpeechText(text), isFinal: true });
     }
 
-    // Create synchronized audio queue
+    const finalizeMessage = (content) => {
+      updateMessages((prev) => {
+        const copy = [...prev];
+        if (copy[msgIndex]) {
+          copy[msgIndex] = { ...copy[msgIndex], content, isStreaming: false };
+        }
+        return copy;
+      });
+    };
+
     const audioQueue = createStreamingAudioQueue({
       responseId: `msg_${currentTurnReqId}`,
       voiceType: selectedVoiceType,
       volume: 1.0,
       isMuted: isAudioMuted,
-      interSentenceGapMs: 240,
+      interSentenceGapMs: 100,
       onPlaybackStart: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         setAudioPlaybackState('playing');
-        if (!isConcludingRef.current) {
-          setSessionState('interviewer_speaking');
-        }
+        if (!isConcludingRef.current) setSessionState('interviewer_speaking');
         setActiveSpeakingMessageIndex(msgIndex);
       },
       onSentenceProgress: ({ accumulatedVisibleText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
-        setMessages((prev) => {
+        updateMessages((prev) => {
           const copy = [...prev];
           if (copy[msgIndex]) {
-            copy[msgIndex] = {
-              ...copy[msgIndex],
-              content: accumulatedVisibleText,
-              isStreaming: true,
-            };
+            copy[msgIndex] = { ...copy[msgIndex], content: accumulatedVisibleText, isStreaming: true };
           }
-          messagesRef.current = copy;
           return copy;
         });
       },
       onPlaybackAllEnded: ({ fullText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
-        setMessages((prev) => {
-          const copy = [...prev];
-          if (copy[msgIndex]) {
-            copy[msgIndex] = {
-              ...copy[msgIndex],
-              content: fullText || text,
-              isStreaming: false,
-            };
-          }
-          messagesRef.current = copy;
-          return copy;
-        });
+        finalizeMessage(fullText || text);
         setAudioPlaybackState('completed');
         setTextState('completed');
         setActiveSpeakingMessageIndex(null);
         speechStartTimeRef.current = 0;
+        lastTtsEndedAtRef.current = Date.now();
         lastCandidateActivityRef.current = Date.now();
         if (sessionRef.current) {
           sessionRef.current.last_candidate_activity_at = new Date().toISOString();
@@ -707,24 +757,13 @@ const AIInterviewSession = ({
     activeAudioQueueRef.current = audioQueue;
     activeTextStreamerRef.current = audioQueue;
 
-    // Safety watchdog timer: releases UI lock if audio playback gets blocked or stalled
+    // Safety watchdog: release the UI if audio playback gets blocked or stalls
     const wordCount = text.split(/\s+/).filter(Boolean).length;
-    const maxSafetyDurationMs = Math.min(35000, Math.max(8000, wordCount * 550 + 4000));
+    const maxSafetyDurationMs = Math.min(40000, Math.max(12000, wordCount * 650 + 6000));
     safetyTimeoutRef.current = setTimeout(() => {
       if (currentTurnReqId !== turnRequestIdRef.current) return;
       console.warn('[AIInterviewSession] streamSpokenMessage safety timer elapsed; finalizing message.');
-      setMessages((prev) => {
-        const copy = [...prev];
-        if (copy[msgIndex]) {
-          copy[msgIndex] = {
-            ...copy[msgIndex],
-            content: text,
-            isStreaming: false,
-          };
-        }
-        messagesRef.current = copy;
-        return copy;
-      });
+      finalizeMessage(text);
       setActiveSpeakingMessageIndex(null);
       speechStartTimeRef.current = 0;
       lastCandidateActivityRef.current = Date.now();
@@ -739,22 +778,19 @@ const AIInterviewSession = ({
       }
     }, maxSafetyDurationMs);
 
-    // Enqueue all sentences to the parallel TTS generation queue and mark complete
     for (let i = 0; i < sentences.length; i++) {
-      const isFinal = i === sentences.length - 1;
       audioQueue.enqueueSentence({
         sequenceIndex: i,
         text: sentences[i].text,
         cleanedText: sentences[i].cleanedText || cleanSpeechText(sentences[i].text),
-        isFinal,
+        isFinal: i === sentences.length - 1,
       });
     }
     audioQueue.markStreamComplete(sentences.length);
   };
 
   /**
-   * Speak response using the verified interviewer voice.
-   * Ensures interviewer audio finishes BEFORE opening the candidate response window.
+   * Replay a message using the browser/verified voice (used by Replay / Unmute).
    */
   const speakResponse = (text, onFinished, msgIndex = null) => {
     stopInterviewSpeech();
@@ -763,7 +799,11 @@ const AIInterviewSession = ({
       safetyTimeoutRef.current = null;
     }
 
-    if (isAudioMuted || !text) {
+    const release = () => {
+      if (safetyTimeoutRef.current) {
+        clearTimeout(safetyTimeoutRef.current);
+        safetyTimeoutRef.current = null;
+      }
       setSessionState('waiting_for_candidate');
       setActiveSpeakingMessageIndex(null);
       speechStartTimeRef.current = 0;
@@ -772,6 +812,10 @@ const AIInterviewSession = ({
         sessionRef.current.last_candidate_activity_at = new Date().toISOString();
       }
       if (onFinished) onFinished();
+    };
+
+    if (isAudioMuted || !text) {
+      release();
       return;
     }
 
@@ -779,20 +823,11 @@ const AIInterviewSession = ({
     setSessionState('interviewer_speaking');
     setActiveSpeakingMessageIndex(msgIndex);
 
-    // Safety timeout: prevents UI from locking if speech synthesis stalls or finishes silently
     const wordCount = (text || '').split(/\s+/).filter(Boolean).length;
     const maxSafetyDurationMs = Math.min(22000, Math.max(6000, wordCount * 550 + 3500));
-
     safetyTimeoutRef.current = setTimeout(() => {
       console.warn('[AIInterviewSession] Speech safety timer elapsed; releasing candidate turn.');
-      setSessionState('waiting_for_candidate');
-      setActiveSpeakingMessageIndex(null);
-      speechStartTimeRef.current = 0;
-      lastCandidateActivityRef.current = Date.now();
-      if (sessionRef.current) {
-        sessionRef.current.last_candidate_activity_at = new Date().toISOString();
-      }
-      if (onFinished) onFinished();
+      release();
     }, maxSafetyDurationMs);
 
     speakInterviewUtterance(text, {
@@ -801,39 +836,15 @@ const AIInterviewSession = ({
         setSessionState('interviewer_speaking');
         setActiveSpeakingMessageIndex(msgIndex);
       },
-      onEnd: () => {
-        if (safetyTimeoutRef.current) {
-          clearTimeout(safetyTimeoutRef.current);
-          safetyTimeoutRef.current = null;
-        }
-        setSessionState('waiting_for_candidate');
-        setActiveSpeakingMessageIndex(null);
-        speechStartTimeRef.current = 0;
-        lastCandidateActivityRef.current = Date.now();
-        if (sessionRef.current) {
-          sessionRef.current.last_candidate_activity_at = new Date().toISOString();
-        }
-        if (onFinished) onFinished();
-      },
+      onEnd: release,
       onError: (err) => {
         console.warn('[AIInterviewSession] TTS error, defaulting to candidate turn:', err);
-        if (safetyTimeoutRef.current) {
-          clearTimeout(safetyTimeoutRef.current);
-          safetyTimeoutRef.current = null;
-        }
-        setSessionState('waiting_for_candidate');
-        setActiveSpeakingMessageIndex(null);
-        speechStartTimeRef.current = 0;
-        lastCandidateActivityRef.current = Date.now();
-        if (sessionRef.current) {
-          sessionRef.current.last_candidate_activity_at = new Date().toISOString();
-        }
-        if (onFinished) onFinished();
+        release();
       },
     });
   };
 
-  // Play opening turn automatically once interview begins with simultaneous voice & text streaming
+  // Play the opening turn automatically
   useEffect(() => {
     if (hasSpokenInitialRef.current) return;
     const openingText = initialGreetingTextRef.current;
@@ -852,18 +863,13 @@ const AIInterviewSession = ({
       } catch {}
 
       const initialTopic =
-        sessionRef.current?.planned_questions?.[0]?.topicOrSkill ||
         initialMessages[0]?.topicOrSkill ||
         'Introduction';
 
       streamSpokenMessage({
         text: openingText,
         targetMessageIndex: 0,
-        metadata: {
-          role: 'ai',
-          responseType: 'primary_question',
-          topicOrSkill: initialTopic,
-        },
+        metadata: { role: 'ai', responseType: 'primary_question', topicOrSkill: initialTopic },
         onComplete: () => {
           setSessionState('waiting_for_candidate');
           setConversationState('completed');
@@ -880,14 +886,14 @@ const AIInterviewSession = ({
       isSubscribed = false;
       clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /**
-   * Start microphone audio capture
-   */
-  /**
-   * Cancel recording without submitting (used when candidate mutes mic mid-speech)
-   */
+  // ---------------------------------------------------------------------------
+  // Microphone capture
+  // ---------------------------------------------------------------------------
+
+  /** Cancel recording without submitting (used when candidate mutes mic mid-speech) */
   const cancelRecording = () => {
     if (mediaRecorderRef.current) {
       try {
@@ -906,11 +912,7 @@ const AIInterviewSession = ({
     setSessionState('waiting_for_candidate');
   };
 
-  /**
-   * Start microphone audio capture
-   */
   const startRecording = async (forceUnmute = false) => {
-    // Prevent starting mic if interviewer is speaking, processing, or already submitting
     if (
       sessionState === 'interviewer_speaking' ||
       sessionState === 'processing_answer' ||
@@ -920,63 +922,152 @@ const AIInterviewSession = ({
       return;
     }
 
-    // If candidate microphone is currently muted and not forced to unmute, do NOT record
     if (micMuted && !forceUnmute) {
       setStatusMessage('Microphone is muted. Click "Unmute" on your video panel or the mic button to speak.');
       return;
     }
-
-    if (micMuted && forceUnmute) {
-      setMicMuted(false);
-    }
+    if (micMuted && forceUnmute) setMicMuted(false);
 
     try {
-      cleanupMediaStream();
+      if (typeof window !== 'undefined' && !window.isSecureContext) {
+        setSessionState('waiting_for_candidate');
+        setStatusMessage('Microphone access requires HTTPS on mobile browsers. Please open NavAI over HTTPS or type your response below.');
+        return;
+      }
+      if (!navigator?.mediaDevices?.getUserMedia) {
+        setSessionState('waiting_for_candidate');
+        setStatusMessage('Microphone is unavailable in this browser. You can type your response below.');
+        return;
+      }
+
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+      if (audioContextRef.current) {
+        audioContextRef.current.close().catch(() => {});
+        audioContextRef.current = null;
+      }
+      setLiveVolume(0);
       setStatusMessage('');
       setWordCountWarning(null);
       lastCandidateActivityRef.current = Date.now();
       if (presenceCheckActive) handleDismissPresenceCheck();
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioStreamRef.current = stream;
-
-      // Audio volume meter
+      // Create/resume AudioContext and acquire mic stream BEFORE any async sleep
+      // so mobile browsers (iOS Safari / Android Chrome) preserve the user gesture.
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      audioContextRef.current = audioCtx;
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      const source = audioCtx.createMediaStreamSource(stream);
-      source.connect(analyser);
-
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-      const trackVolume = () => {
-        analyser.getByteFrequencyData(dataArray);
-        let sum = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-          sum += dataArray[i];
+      let audioCtx = null;
+      if (AudioCtx) {
+        try {
+          audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          audioContextRef.current = audioCtx;
+        } catch {
+          audioCtx = null;
         }
-        const avg = sum / dataArray.length;
-        setLiveVolume(Math.min(100, Math.round((avg / 128) * 100)));
-        animFrameRef.current = requestAnimationFrame(trackVolume);
-      };
-      trackVolume();
+      }
 
-      // MediaRecorder initialization
-      const mediaRecorder = new MediaRecorder(stream);
+      let stream = audioStreamRef.current;
+      const hasLiveTrack = stream?.getAudioTracks?.().some((t) => t.readyState === 'live');
+      if (!hasLiveTrack) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+              channelCount: 1,
+              sampleRate: { ideal: 16000 },
+            },
+          });
+        } catch (constraintErr) {
+          if (
+            constraintErr?.name === 'OverconstrainedError' ||
+            constraintErr?.name === 'ConstraintNotSatisfiedError' ||
+            constraintErr?.name === 'NotSupportedError'
+          ) {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } else {
+            throw constraintErr;
+          }
+        }
+        audioStreamRef.current = stream;
+      }
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = true;
+      });
+
+      const msSinceTts = Date.now() - lastTtsEndedAtRef.current;
+      if (lastTtsEndedAtRef.current > 0 && msSinceTts < 300) {
+        await new Promise((r) => setTimeout(r, 300 - msSinceTts));
+      }
+
+      peakVolumeRef.current = 0;
+      audioCtxRunningRef.current = false;
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume().catch(() => {});
+        }
+        if (audioCtx.state === 'running') {
+          audioCtxRunningRef.current = true;
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          const source = audioCtx.createMediaStreamSource(stream);
+          source.connect(analyser);
+
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          const trackVolume = () => {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const avg = sum / dataArray.length;
+            const vol = Math.min(100, Math.round((avg / 128) * 100));
+            if (vol > peakVolumeRef.current) peakVolumeRef.current = vol;
+            setLiveVolume(vol);
+            animFrameRef.current = requestAnimationFrame(trackVolume);
+          };
+          trackVolume();
+        }
+      }
+
+      const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
+        (m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(m)
+      );
+      const mediaRecorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
+      recordingStartTimeRef.current = Date.now();
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
+        if (event.data.size > 0) audioChunksRef.current.push(event.data);
       };
 
       mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        cleanupMediaStream();
-        handleAudioSubmission(audioBlob);
+        const mime = mediaRecorder.mimeType || preferredMime || 'audio/webm';
+        const audioBlob = new Blob(audioChunksRef.current, { type: mime });
+        const durationMs = Date.now() - recordingStartTimeRef.current;
+        if (animFrameRef.current) {
+          cancelAnimationFrame(animFrameRef.current);
+          animFrameRef.current = null;
+        }
+        try {
+          audioContextRef.current?.close?.();
+        } catch {}
+        audioContextRef.current = null;
+        audioStreamRef.current?.getAudioTracks().forEach((t) => {
+          t.enabled = false;
+        });
+        setLiveVolume(0);
+        handleAudioSubmission(audioBlob, {
+          durationMs,
+          mimeType: mime,
+          peakVolume: peakVolumeRef.current,
+        });
       };
 
       mediaRecorder.start();
@@ -985,18 +1076,24 @@ const AIInterviewSession = ({
       console.error('[AIInterviewSession] Microphone capture error:', err);
       setSessionState('waiting_for_candidate');
       lastCandidateActivityRef.current = Date.now();
-      setStatusMessage('Microphone access was denied or is unavailable. You can smoothly type your response below.');
+      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+        setStatusMessage('Microphone permission was denied. Allow mic access in your browser settings and tap the mic button to try again, or type your response below.');
+      } else {
+        setStatusMessage('Microphone is unavailable right now. You can type your response below.');
+      }
     }
   };
 
-  /**
-   * Stop microphone audio capture
-   */
   const stopRecording = () => {
     if (mediaRecorderRef.current && sessionState === 'listening') {
+      turnPerfRef.current = { t0: performance.now() };
       lastCandidateActivityRef.current = Date.now();
-      mediaRecorderRef.current.stop();
       setSessionState('processing_answer');
+      setTimeout(() => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      }, 300);
     }
   };
 
@@ -1005,7 +1102,6 @@ const AIInterviewSession = ({
       stopRecording();
     } else if (sessionState === 'waiting_for_candidate') {
       if (micMuted) {
-        // Automatically unmute when clicking right-side mic button
         setMicMuted(false);
         startRecording(true);
       } else {
@@ -1014,11 +1110,8 @@ const AIInterviewSession = ({
     }
   };
 
-  /**
-   * Process candidate voice answer blob
-   */
-  const handleAudioSubmission = async (blob) => {
-    // Prevent duplicate submission
+  /** Process candidate voice answer blob */
+  const handleAudioSubmission = async (blob, meta = {}) => {
     if (isSubmittingTurnRef.current) return;
 
     lastCandidateActivityRef.current = Date.now();
@@ -1028,53 +1121,117 @@ const AIInterviewSession = ({
     }
     setPresenceCheckActive(false);
 
+    const { durationMs = 0, mimeType = blob?.type || 'audio/webm', peakVolume = 100 } = meta;
+    if (durationMs > 0 && durationMs < 700) {
+      setSessionState('waiting_for_candidate');
+      lastCandidateActivityRef.current = Date.now();
+      setStatusMessage("I didn't catch that — recording was too short. Please try again.");
+      return;
+    }
+    if (audioCtxRunningRef.current && peakVolume < 4) {
+      setSessionState('waiting_for_candidate');
+      lastCandidateActivityRef.current = Date.now();
+      setStatusMessage("I didn't catch that — mic sounded silent. Please check your mic and try again.");
+      return;
+    }
+
     setSessionState('processing_answer');
-    setStatusMessage('Transcribing speech with Groq Whisper Large v3...');
+    setStatusMessage('Transcribing speech...');
+
+    const perf = turnPerfRef.current || { t0: performance.now() };
+    turnPerfRef.current = perf;
+    perf.t1 = performance.now();
+
+    const candidateName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
+    const resumeTerms = [
+      ...(resumeAnalysis?.technicalSkills || []),
+      ...(resumeAnalysis?.frameworks || []),
+      ...(resumeAnalysis?.programmingLanguages || []),
+    ].slice(0, 18);
+    const sttPrompt = `Mock job interview. Interviewer: ${interviewerDisplayName}.${
+      candidateName ? ` Candidate: ${candidateName}.` : ''
+    }${resumeTerms.length ? ` Terms: ${resumeTerms.join(', ')}.` : ''}`;
 
     try {
-      // 1. Speech-to-Text Pipeline (Groq Whisper Large v3 primary -> Gemini 3.5 Transcribe Live fallback)
       let userTranscript = '';
+      let sttProvider = 'groq:whisper-large-v3';
+      let noSpeechProb = 0;
+      let avgLogprob = 0;
       try {
-        userTranscript = await transcribeAudioWithGroq(blob);
+        const res = await transcribeAudioWithGroq(blob, { prompt: sttPrompt });
+        userTranscript = typeof res === 'string' ? res : res.text;
+        noSpeechProb = res?.noSpeechProb || 0;
+        avgLogprob = res?.avgLogprob || 0;
       } catch (whisperErr) {
-        console.warn('[AIInterviewSession] Groq Whisper failed, engaging Gemini 3.5 Transcribe Live fallback:', whisperErr?.message);
-        setStatusMessage('Groq Whisper unavailable. Transcribing with Gemini 3.5 Transcribe Live fallback...');
+        console.warn('[AIInterviewSession] whisper-large-v3 failed, retrying turbo:', whisperErr?.message);
         try {
-          userTranscript = await transcribeAudioWithGemini(blob);
-        } catch (geminiSttErr) {
-          console.warn('[AIInterviewSession] Both STT providers failed (Groq Whisper & Gemini 3.5 Transcribe Live):', geminiSttErr?.message);
-          setSessionState('waiting_for_candidate');
-          lastCandidateActivityRef.current = Date.now();
-          setStatusMessage('Transcription was temporarily interrupted. Please type your response below to continue.');
-          return;
+          const turboRes = await transcribeAudioWithGroq(blob, {
+            prompt: sttPrompt,
+            model: 'whisper-large-v3-turbo',
+          });
+          userTranscript = typeof turboRes === 'string' ? turboRes : turboRes.text;
+          noSpeechProb = turboRes?.noSpeechProb || 0;
+          avgLogprob = turboRes?.avgLogprob || 0;
+          sttProvider = 'groq:whisper-large-v3-turbo';
+        } catch (turboErr) {
+          console.warn('[AIInterviewSession] Groq turbo failed, using Gemini fallback:', turboErr?.message);
+          setStatusMessage('Primary speech engine busy. Transcribing with backup engine...');
+          try {
+            userTranscript = await transcribeAudioWithGemini(blob);
+            sttProvider = 'gemini';
+          } catch (geminiSttErr) {
+            console.warn('[AIInterviewSession] Both STT providers failed:', geminiSttErr?.message);
+            setSessionState('waiting_for_candidate');
+            lastCandidateActivityRef.current = Date.now();
+            setStatusMessage('Transcription was temporarily interrupted. Please type your response below to continue.');
+            return;
+          }
         }
       }
+      perf.t2 = performance.now();
 
-      // 2. Safeguard against empty or silent transcript
-      if (!userTranscript || !userTranscript.trim() || userTranscript.trim().length < 3) {
+      const cleanedTranscript = (userTranscript || '').trim();
+      const isHallucination =
+        noSpeechProb > 0.65 ||
+        avgLogprob < -1.2 ||
+        /^(thank you|thanks for watching|you|bye|subtitles by.*)$/i.test(cleanedTranscript.replace(/[.!?]+$/, ''));
+
+      console.info('[STT Debug]', {
+        sttProvider,
+        blobType: blob?.type,
+        mimeType,
+        blobSize: blob?.size,
+        durationMs,
+        peakVolume,
+        noSpeechProb: Number(noSpeechProb.toFixed(3)),
+        avgLogprob: Number(avgLogprob.toFixed(3)),
+        rawTranscript: cleanedTranscript,
+      });
+
+      // Empty / silent / hallucinated transcript: do NOT burn an interview turn
+      if (!cleanedTranscript || cleanedTranscript.length < 3 || isHallucination) {
         setSessionState('waiting_for_candidate');
         lastCandidateActivityRef.current = Date.now();
-        setStatusMessage("We couldn't hear an audible response. Please try speaking again or type your answer.");
+        setStatusMessage("I didn't catch that, could you repeat? (Or type your answer below.)");
         return;
       }
 
-      await submitCandidateAnswer(userTranscript.trim());
+      await submitCandidateAnswer(cleanedTranscript);
     } catch (err) {
       console.error('[AIInterviewSession] Audio processing error:', err);
       setSessionState('waiting_for_candidate');
       lastCandidateActivityRef.current = Date.now();
-      setStatusMessage('Failed to transcribe audio. You can smoothly type your response instead.');
+      setStatusMessage('Failed to transcribe audio. You can type your response instead.');
     }
   };
 
-  /**
-   * Process candidate typed text answer
-   */
+  /** Process candidate typed text answer */
   const handleTextSend = async () => {
     if (
       !transcript.trim() ||
       sessionState === 'processing_answer' ||
       sessionState === 'interviewer_speaking' ||
+      sessionState === 'concluding' ||
       isSubmittingTurnRef.current
     ) {
       return;
@@ -1089,15 +1246,49 @@ const AIInterviewSession = ({
 
     const textToSend = transcript.trim();
     setTranscript('');
+    if (
+      presenceCheckActive &&
+      /^(yes|yeah|yep|yup|i'?m here|im here|here|ready|yes i am ready|yes i'm ready|continue|proceed|let'?s continue|go ahead)[.!\s]*$/i.test(
+        textToSend
+      )
+    ) {
+      handleDismissPresenceCheck(false);
+      updateMessages((prev) => [...prev, { role: 'user', content: textToSend }]);
+      const lastQuestionMsg = [...messagesRef.current]
+        .reverse()
+        .find((m) => m.role === 'ai' && !m.isPresenceCheck && !m.isSystemAlert);
+      streamSpokenMessage({
+        text: lastQuestionMsg?.content
+          ? `Great, let's proceed! ${lastQuestionMsg.content}`
+          : "Great, let's proceed! Please go ahead with your answer.",
+        metadata: {
+          role: 'ai',
+          responseType: 'primary_question',
+          topicOrSkill: lastQuestionMsg?.topicOrSkill || 'Introduction',
+        },
+        onComplete: () => {
+          setSessionState('waiting_for_candidate');
+          setConversationState('completed');
+          lastCandidateActivityRef.current = Date.now();
+        },
+      });
+      return;
+    }
     await submitCandidateAnswer(textToSend);
   };
 
-  /**
-   * Submit validated candidate response to Interview Orchestrator
-   * Implements real-time parallel text and voice streaming lifecycle.
-   */
+  // ---------------------------------------------------------------------------
+  // Core turn: judge -> policy -> streamed spoken reply
+  // ---------------------------------------------------------------------------
   const submitCandidateAnswer = async (answerText) => {
-    if (isSubmittingTurnRef.current || isConcludingRef.current || hasConcludedRef.current || sessionState === 'concluding') return;
+    if (
+      isSubmittingTurnRef.current ||
+      isConcludingRef.current ||
+      hasConcludedRef.current ||
+      sessionState === 'concluding'
+    ) {
+      return;
+    }
     isSubmittingTurnRef.current = true;
     const currentTurnReqId = ++turnRequestIdRef.current;
 
@@ -1108,34 +1299,36 @@ const AIInterviewSession = ({
     }
     setPresenceCheckActive(false);
 
-    // 1. Phase 1 & 2: Activate Brian thinking animation immediately
     setSessionState('processing_answer');
     setConversationState('thinking');
     setTextState('pending');
     setTtsState('idle');
     setAudioPlaybackState('idle');
-    setStatusMessage(`${interviewerDisplayName} is thinking... Analyzing your response and preparing the next question.`);
+    setStatusMessage(`${interviewerDisplayName} is thinking...`);
 
-    // 1. Check word count and enforce 250-word maximum
+    // Bound very long answers
     const rawWordCount = countWords(answerText);
     let boundedAnswer = answerText;
     if (rawWordCount > INTERVIEW_RULES.MAX_CANDIDATE_ANSWER_WORDS) {
       const boundRes = boundWords(answerText, INTERVIEW_RULES.MAX_CANDIDATE_ANSWER_WORDS);
       boundedAnswer = boundRes.text;
       setWordCountWarning(
-        `Note: Your answer contained ${rawWordCount} words. In accordance with the 250-word limit, the core points were bounded for interviewer reasoning.`
+        `Note: Your answer contained ${rawWordCount} words. In accordance with the ${INTERVIEW_RULES.MAX_CANDIDATE_ANSWER_WORDS}-word limit, the core points were used for evaluation.`
       );
     } else {
       setWordCountWarning(null);
     }
 
-    // 2. Phase 1: Optimistically append candidate message to UI
-    const updatedMessages = [...messages, { role: 'user', content: answerText }];
-    setMessages(updatedMessages);
+    // History BEFORE this answer (the engine needs the question that was asked)
+    const historyBefore = messagesRef.current;
 
-    // Stop and clean up any previous in-flight audio queue or abort controller
+    // Optimistically show the candidate's message (original, unbounded text)
+    const updatedMessages = updateMessages((prev) => [...prev, { role: 'user', content: answerText }]);
+
     if (activeAudioQueueRef.current) {
-      activeAudioQueueRef.current.cancel();
+      try {
+        activeAudioQueueRef.current.cancel();
+      } catch {}
       activeAudioQueueRef.current = null;
     }
     if (activeAbortControllerRef.current) {
@@ -1148,44 +1341,72 @@ const AIInterviewSession = ({
 
     let hasCreatedAiMessage = false;
     let accumulatedAiText = '';
-    let isTextAnimationDone = false;
     let isAudioQueueDone = false;
     let finalTurnResult = null;
+    pendingActionRef.current = 'next_question';
+    pendingTopicRef.current = '';
     const aiMessageIndex = updatedMessages.length;
 
-    // Helper to evaluate full response completion (Phase 6)
+    const buildAiMessage = (content, isStreaming) => {
+      const action = pendingActionRef.current;
+      const liveTopic = pendingTopicRef.current;
+      const sess = sessionRef.current;
+      return {
+        role: 'ai',
+        content,
+        responseType: action === 'next_question' ? 'primary_question' : action,
+        topicOrSkill:
+          liveTopic ||
+          sess?.planned_questions?.[sess?.current_primary_index]?.topicOrSkill ||
+          (interviewType === 'Behavioral' ? 'Behavioral Competency' : 'Interview Progress'),
+        isFollowUp: action === 'follow_up',
+        isWarning: action === 'warn',
+        isStreaming,
+      };
+    };
+
+    // Fires once text + audio are both finished and the final decision is known
     const checkTurnFullCompletion = () => {
-      // Stale response guard
       if (currentTurnReqId !== turnRequestIdRef.current) return;
-
       const audioFinished = isAudioQueueDone || isAudioMuted;
-      if (isTextAnimationDone && audioFinished && finalTurnResult) {
-        const { decision, isInterviewComplete } = finalTurnResult;
+      if (!(audioFinished && finalTurnResult)) return;
 
-        const isClose = isInterviewComplete || decision.action === 'CLOSE' || decision.action === 'close' || decision.isTerminal;
-        if (isClose) {
-          isSubmittingTurnRef.current = false;
-          handleConcludeSession(messagesRef.current, decision.terminalReason || 'NORMAL_COMPLETION');
-        } else {
-          isSubmittingTurnRef.current = false;
-          lastCandidateActivityRef.current = Date.now();
-          setSessionState('waiting_for_candidate');
-          setConversationState('completed');
-          setActiveSpeakingMessageIndex(null);
-        }
+      const { decision, isInterviewComplete } = finalTurnResult;
+      const isClose = isInterviewComplete || decision.action === 'CLOSE' || decision.isTerminal;
+      isSubmittingTurnRef.current = false;
+      if (isClose) {
+        handleConcludeSession(messagesRef.current, decision.terminalReason || 'NORMAL_COMPLETION');
+      } else {
+        lastCandidateActivityRef.current = Date.now();
+        setSessionState('waiting_for_candidate');
+        setConversationState('completed');
+        setActiveSpeakingMessageIndex(null);
       }
     };
 
-    // 3. Phase 4 & 5: Parallel sentence-level streaming TTS and sequential audio queue
-    // Synchronized Voice & Text Engine: drives the text stream in lockstep with spoken audio
     const audioQueue = createStreamingAudioQueue({
       responseId: `turn_${currentTurnReqId}`,
       voiceType: selectedVoiceType,
       volume: 1.0,
       isMuted: isAudioMuted,
-      interSentenceGapMs: 280, // Natural conversational gap/breath between sentences
-      onPlaybackStart: ({ sequenceIndex, text }) => {
+      interSentenceGapMs: 100,
+      onPlaybackStart: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
+        if (turnPerfRef.current && !turnPerfRef.current.t9) {
+          const p = turnPerfRef.current;
+          p.t9 = performance.now();
+          const rel = (k) => (p[k] ? `${Math.round(p[k] - p.t0)} ms` : 'n/a');
+          console.info('[Turn Latency]', {
+            t1_upload: rel('t1'),
+            t2_stt: rel('t2'),
+            t3_judgeReq: rel('t3'),
+            t4_judgeDone: rel('t4'),
+            t5_speakerReq: rel('t5'),
+            t6_firstToken: rel('t6'),
+            t7_firstSentence: rel('t7'),
+            t9_firstAudio: rel('t9'),
+          });
+        }
         setAudioPlaybackState('playing');
         setSessionState('interviewer_speaking');
         setActiveSpeakingMessageIndex(aiMessageIndex);
@@ -1193,47 +1414,23 @@ const AIInterviewSession = ({
       onSentenceProgress: ({ accumulatedVisibleText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
 
-        // Phase 2: Remove thinking indicator the instant spoken sentence starts streaming!
         if (!hasCreatedAiMessage) {
+          // First spoken sentence: thinking indicator off, progressive AI message on
           hasCreatedAiMessage = true;
           setConversationState('streaming');
           setTextState('streaming');
           setSessionState('interviewer_speaking');
-
-          const topic =
-            sessionRef.current?.planned_questions?.[sessionRef.current?.current_primary_index]?.topicOrSkill ||
-            'Interview Progress';
-
-          // Phase 3: Create single progressive AI message in conversation
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'ai',
-              content: accumulatedVisibleText,
-              responseType: 'primary_question',
-              topicOrSkill: topic,
-              isFollowUp: false,
-              isStreaming: true,
-            },
-          ]);
+          updateMessages((prev) => [...prev, buildAiMessage(accumulatedVisibleText, true)]);
         } else {
-          // Parallel lockstep update: words and sentences revealed in cadence with voice-over
-          setMessages((prev) => {
+          updateMessages((prev) => {
             const copy = [...prev];
             const lastIdx = copy.length - 1;
             if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
-              copy[lastIdx] = {
-                ...copy[lastIdx],
-                content: accumulatedVisibleText,
-                isStreaming: true,
-              };
+              copy[lastIdx] = { ...copy[lastIdx], content: accumulatedVisibleText, isStreaming: true };
             }
             return copy;
           });
         }
-      },
-      onPlaybackChunkEnded: ({ sequenceIndex }) => {
-        if (currentTurnReqId !== turnRequestIdRef.current) return;
       },
       onBuffering: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
@@ -1246,34 +1443,16 @@ const AIInterviewSession = ({
       onPlaybackAllEnded: ({ fullText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         isAudioQueueDone = true;
-        isTextAnimationDone = true;
         setAudioPlaybackState('completed');
         setTextState('completed');
         setActiveSpeakingMessageIndex(null);
 
-        // If no message was created during streaming (e.g. headless/silent fallback),
-        // reveal the completed message now
         const contentToDisplay = fullText || activeDecisionRef.current?.spoken_response || accumulatedAiText;
         if (!hasCreatedAiMessage && contentToDisplay) {
           hasCreatedAiMessage = true;
-          const topic =
-            sessionRef.current?.planned_questions?.[sessionRef.current?.current_primary_index]?.topicOrSkill ||
-            'Interview Progress';
-
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'ai',
-              content: contentToDisplay,
-              responseType: 'primary_question',
-              topicOrSkill: topic,
-              isFollowUp: false,
-              isStreaming: false,
-            },
-          ]);
+          updateMessages((prev) => [...prev, buildAiMessage(contentToDisplay, false)]);
         } else {
-          // Finalize message streaming status
-          setMessages((prev) => {
+          updateMessages((prev) => {
             const copy = [...prev];
             const lastIdx = copy.length - 1;
             if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
@@ -1298,53 +1477,73 @@ const AIInterviewSession = ({
     activeTextStreamerRef.current = audioQueue;
 
     try {
-      // 4. Phase 3 & 4: Stream LLM turn via processInterviewTurnStream
-      const turnResult = await processInterviewTurnStream({
+      const turnResult = await runInterviewTurn({
         session: sessionRef.current,
-        candidateAnswerText: answerText,
+        answer: boundedAnswer,
+        history: historyBefore,
+        llm: llmRef.current,
+        persona: { name: interviewerDisplayName },
+        resumeText: resumeContext,
+        timeRemainingSeconds: timeRemainingRef.current,
         signal: turnAbortController.signal,
+        onPerfMark: (mark) => {
+          if (turnPerfRef.current && !turnPerfRef.current[mark]) {
+            turnPerfRef.current[mark] = performance.now();
+          }
+        },
+        onDecision: (plan) => {
+          if (currentTurnReqId !== turnRequestIdRef.current) return;
+          pendingActionRef.current = plan.action === 'end' ? 'close' : plan.action;
+          if (plan.nextTopic) {
+            pendingTopicRef.current = plan.nextTopic;
+          }
+        },
         onToken: (token) => {
           if (currentTurnReqId !== turnRequestIdRef.current) return;
           accumulatedAiText += token;
         },
         onSentence: (sentenceItem) => {
           if (currentTurnReqId !== turnRequestIdRef.current) return;
-          // Forward completed sentence directly to synchronized parallel audio queue
           setTtsState('generating');
           audioQueue.enqueueSentence(sentenceItem);
         },
       });
 
-      // Stale response guard
       if (currentTurnReqId !== turnRequestIdRef.current) {
-        console.warn('[AIInterviewSession] Dropping stale streaming turn for reqId:', currentTurnReqId);
+        console.warn('[AIInterviewSession] Dropping stale turn for reqId:', currentTurnReqId);
         return;
       }
 
-      const { session: nextSession, decision, isInterviewComplete } = turnResult;
+      const { session: nextSession, decision } = turnResult;
       finalTurnResult = turnResult;
       activeDecisionRef.current = decision;
       setTtsState('completed');
 
-      // Update session state in orchestrator
       setSession(nextSession);
       sessionRef.current = nextSession;
 
-      // Notify audio queue that LLM text generation is complete
+      // The audio queue may have finished before the engine returned (very short replies)
       audioQueue.markStreamComplete();
+      if (isAudioQueueDone) checkTurnFullCompletion();
     } catch (turnErr) {
-      audioQueue.cancel();
+      try {
+        audioQueue.cancel();
+      } catch {}
+
       if (turnAbortController.signal.aborted) {
-        console.log('[AIInterviewSession] Turn cancelled by candidate.');
+        console.log('[AIInterviewSession] Turn cancelled.');
+        if (currentTurnReqId === turnRequestIdRef.current) {
+          isSubmittingTurnRef.current = false;
+        }
         return;
       }
 
-      console.error('[AIInterviewSession] Error in streaming turn:', turnErr);
+      console.error('[AIInterviewSession] Error in interview turn:', turnErr);
       isSubmittingTurnRef.current = false;
       lastCandidateActivityRef.current = Date.now();
-      const fallbackMsg = "All right, thank you for sharing that. Let's move on to explore another aspect of your experience.";
       streamSpokenMessage({
-        text: fallbackMsg,
+        text: "Sorry, I lost my train of thought for a second. Could you say that again, or add a bit more detail?",
+        metadata: { role: 'ai', responseType: 'clarify' },
         onComplete: () => {
           setSessionState('waiting_for_candidate');
           setConversationState('completed');
@@ -1354,60 +1553,74 @@ const AIInterviewSession = ({
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // Conclusion
+  // ---------------------------------------------------------------------------
+
   /**
-   * Safe, idempotent initiator for session conclusion.
-   * Immediately halts background timers, silences audio, locks state to 'concluding',
-   * and plays the final audio notice exactly once before finalizing the assessment report.
+   * Safe, idempotent initiator for session conclusion: kills timers, silences audio,
+   * locks state, plays one closing line, then finalizes the report.
    */
   function initiateSessionConclusion(terminalReason = 'COMPLETED', closingNoticeText = null) {
-    if (isConcludingRef.current || hasConcludedRef.current) {
-      return;
-    }
+    if (isConcludingRef.current || hasConcludedRef.current) return;
     isConcludingRef.current = true;
+    console.warn('[AIInterviewSession] initiateSessionConclusion called:', {
+      terminalReason,
+      hasCustomNotice: Boolean(closingNoticeText),
+    });
+    console.trace('[AIInterviewSession] initiateSessionConclusion trace');
 
-    // 1. Immediately kill all presence & inactivity timers
     if (presenceTimerRef.current) {
       clearInterval(presenceTimerRef.current);
       presenceTimerRef.current = null;
     }
     setPresenceCheckActive(false);
 
-    // 2. Stop any active speech or audio queue
     stopAllAudio();
 
-    // 3. Lock UI state to 'concluding'
     setSessionState('concluding');
     setStatusMessage('Concluding interview session and generating report...');
     lastCandidateActivityRef.current = Date.now();
 
-    // 4. Default closing messages per reason if not explicitly provided
     let closingText = closingNoticeText;
     if (!closingText) {
       if (terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY') {
-        closingText = "Since we haven't received a response after multiple check-ins, the interview has concluded. Generating your performance evaluation report.";
+        closingText =
+          "Since I haven't received a response after multiple check-ins, I'll end the interview here. Your feedback report will be ready shortly.";
       } else if (terminalReason === 'TIME_LIMIT_REACHED') {
-        closingText = "That brings us right to our scheduled time limit today. Thank you so much for taking the time to speak with me and share your technical experience. We'll conclude our session right here!";
+        closingText =
+          "That brings us to the end of our scheduled time. Thank you for speaking with me today. Your feedback report will be ready shortly.";
       } else {
-        closingText = "Thank you for taking the time to speak with me today. We'll conclude our session right here and generate your comprehensive evaluation report.";
+        closingText =
+          'Thank you for your time today. We will wrap up here, and your detailed feedback report will be ready in a moment.';
       }
     }
 
-    // 5. Stream the final spoken message once, then conclude session
     streamSpokenMessage({
       text: closingText,
-      metadata: {
-        role: 'ai',
-        isSystemAlert: true,
-      },
+      metadata: { role: 'ai', isSystemAlert: true, responseType: 'close' },
       onComplete: () => {
         handleConcludeSession(messagesRef.current, terminalReason);
       },
     });
   }
 
-  /**
-   * Conclude session and generate final assessment report
-   */
+  /** Build a data-driven fallback report (never fabricates a flattering score) */
+  const buildFallbackEvaluation = (finalMessages, terminalReason, durationMinutes) => {
+    const metrics = computeDeterministicReportMetrics({
+      round: interviewType,
+      difficulty: sessionRef.current.current_difficulty_level || difficulty,
+      durationMinutes,
+      terminalReason,
+      evaluationEvidence: sessionRef.current.evaluation_evidence,
+      conduct: sessionRef.current.conduct,
+      plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
+      messages: finalMessages,
+    });
+    return buildDeterministicFallbackReport(metrics);
+  };
+
+  /** Conclude session and generate final assessment report */
   async function handleConcludeSession(finalMessages = messagesRef.current, terminalReason = 'COMPLETED') {
     if (hasConcludedRef.current) return;
     hasConcludedRef.current = true;
@@ -1416,9 +1629,11 @@ const AIInterviewSession = ({
     stopAllAudio();
     cleanupMediaStream();
     setSessionState('concluding');
-    setStatusMessage('Generating your comprehensive performance evaluation report...');
+    setStatusMessage('Generating your performance evaluation report...');
 
-    // Authoritative state machine transition
+    // Authoritative state-machine transition.
+    // New engine reasons (conduct / normal / unintelligible) map to COMPLETED;
+    // the specific reason is still persisted in terminal_reason + report.
     let targetTerminalState = 'COMPLETED';
     if (terminalReason === 'ENDED_BY_CANDIDATE') {
       targetTerminalState = 'ENDED_BY_CANDIDATE';
@@ -1435,36 +1650,42 @@ const AIInterviewSession = ({
 
     const updatedSession = transitionSessionState(sessionRef.current, targetTerminalState, terminalReason);
     setSession(updatedSession);
-    sessionRef.current = updatedSession;
+    sessionRef.current = { ...sessionRef.current, ...updatedSession, conduct: sessionRef.current.conduct };
 
     const durationMinutes = Math.max(1, (Date.now() - sessionStartTimeRef.current) / 60000);
 
-    // Record career metrics
     if (!hasRecordedMetricsRef.current) {
       hasRecordedMetricsRef.current = true;
-      careerMetricsService.recordVoiceSession(user?.id, {
-        durationMinutes,
-        interviewType,
-        difficulty,
-      });
+      try {
+        careerMetricsService.recordVoiceSession(user?.id, { durationMinutes, interviewType, difficulty });
+      } catch (e) {
+        console.warn('[AIInterviewSession] Metrics recording failed:', e?.message);
+      }
     }
 
+    const finish = (evaluation) => {
+      if (onCompleteWithEvaluation) {
+        onCompleteWithEvaluation(evaluation);
+      } else if (onEndInterview) {
+        onEndInterview();
+      }
+    };
+
     try {
-      const evaluation = await generateInterviewEvaluation({
+      const evaluation = await generateDiagnosticReport({
         round: interviewType,
         difficulty: sessionRef.current.current_difficulty_level || difficulty,
-        voiceType: selectedVoiceType,
+        targetRole: sessionRef.current.target_role || resumeAnalysis?.targetRole || '',
         messages: finalMessages,
         resumeSnippet: resumeContext,
-        resumeAnalysis: sessionRef.current.resume_analysis || resumeAnalysis,
         durationMinutes,
         terminalReason,
         evaluationEvidence: sessionRef.current.evaluation_evidence,
-        runningSummary: sessionRef.current.running_summary,
+        conduct: sessionRef.current.conduct,
         plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
+        llm: llmRef.current,
       });
 
-      // Persist final assessment, terminal reason, and completed timestamp to DB with strict user authorization
       if (sessionRef.current?.id && user?.id) {
         try {
           await supabase
@@ -1479,72 +1700,36 @@ const AIInterviewSession = ({
             .eq('id', sessionRef.current.id)
             .eq('user_id', user.id);
         } catch (dbErr) {
-          console.warn('[AIInterviewSession] Failed to persist final assessment to DB:', dbErr.message);
+          console.warn('[AIInterviewSession] Failed to persist final assessment to DB:', dbErr?.message);
         }
       }
 
-      if (onCompleteWithEvaluation) {
-        onCompleteWithEvaluation(evaluation);
-      } else if (onEndInterview) {
-        onEndInterview();
-      }
+      finish(evaluation);
     } catch (evalErr) {
-      console.error('[AIInterviewSession] Evaluation generation error, building fallback report:', evalErr);
-      const userAnswersCount = (finalMessages || []).filter((m) => m.role === 'user').length;
-      const fallbackEvaluation = {
-        round: interviewType,
-        difficulty,
-        overallScore: userAnswersCount > 0 ? 70 : 60,
-        scoreExplanation: `Interview concluded (${terminalReason}). Performance evaluation report calibrated based on session telemetry.`,
-        isPartialAssessment: true,
-        hasInsufficientEvidence: userAnswersCount <= 1,
-        partialNotice: `Notice: This session concluded with ${userAnswersCount} candidate answer(s) (${terminalReason}).`,
-        terminalReason,
-        durationMinutes,
-        turnsCount: userAnswersCount,
-        plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
-        whatWentWell: ['Successfully initialized session and participated in the mock interview process.'],
-        missingOrIncompleteConcepts: ['Session ended prematurely due to silence/inactivity.'],
-        areasForImprovement: ['Ensure sustained responses and answer before the 2-minute inactivity limit.'],
-        actionableRecommendations: ['Practice speaking responses within standard interview timeframes.'],
-        suggestedPracticeTopics: ['Mock Interview Response Speed', 'Interview Preparation', 'Communication Fluency'],
-        criteriaBreakdown: [
-          { key: 'engagement', name: 'Engagement & Response', score: 65, feedback: 'Session was concluded due to inactivity timeout.' }
-        ],
-        turnReview: [],
-      };
-      if (onCompleteWithEvaluation) {
-        onCompleteWithEvaluation(fallbackEvaluation);
-      } else if (onEndInterview) {
-        onEndInterview();
-      }
+      console.error('[AIInterviewSession] Evaluation generation error, using data-driven fallback:', evalErr);
+      finish(buildFallbackEvaluation(finalMessages, terminalReason, durationMinutes));
     }
-  };
+  }
 
-  // Display counters & helpers
+  // ---------------------------------------------------------------------------
+  // Derived display values + handlers
+  // ---------------------------------------------------------------------------
   const primaryIndex = session.current_primary_index || 0;
-  const primaryTotal = session.planned_questions?.length || 10;
-  const followupCount = session.current_followup_count || 0;
-
-  const interviewerDisplayName = (selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? 'Emma' : 'Brian');
-  const interviewerAvatarUrl = selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? '/avatars/emma.jpg' : '/avatars/brian.jpg';
+  const primaryTotal = session.planned_question_count || session.planned_questions?.length || 10;
 
   const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai');
-  const currentQuestionText = latestAiMessage?.content || session.planned_questions?.[primaryIndex]?.questionText || '';
-  const currentTopicOrSkill = latestAiMessage?.topicOrSkill || session.planned_questions?.[primaryIndex]?.topicOrSkill || '';
+  const currentQuestionText =
+    latestAiMessage?.content || session.planned_questions?.[primaryIndex]?.questionText || '';
+  const currentTopicOrSkill =
+    latestAiMessage?.topicOrSkill || session.planned_questions?.[primaryIndex]?.topicOrSkill || '';
 
-  const handleToggleCamera = () => {
-    setCameraEnabled((prev) => !prev);
-  };
+  const handleToggleCamera = () => setCameraEnabled((prev) => !prev);
 
   const handleToggleMic = () => {
     setMicMuted((prev) => {
       const next = !prev;
       if (next) {
-        // Candidate muted their microphone:
-        if (sessionState === 'listening') {
-          cancelRecording();
-        }
+        if (sessionState === 'listening') cancelRecording();
         if (audioStreamRef.current) {
           audioStreamRef.current.getAudioTracks().forEach((track) => {
             track.enabled = false;
@@ -1554,7 +1739,6 @@ const AIInterviewSession = ({
         setLiveVolume(0);
         setStatusMessage('Microphone muted.');
       } else {
-        // Candidate unmuted their microphone:
         setStatusMessage('Microphone unmuted.');
       }
       return next;
@@ -1570,17 +1754,13 @@ const AIInterviewSession = ({
 
   const handleToggleAudioMute = () => {
     if (!isAudioMuted) {
+      if (activeAudioQueueRef.current) activeAudioQueueRef.current.setMuted(true);
       stopAllAudio();
       setSessionState('waiting_for_candidate');
       setIsAudioMuted(true);
-      if (activeAudioQueueRef.current) {
-        activeAudioQueueRef.current.setMuted(true);
-      }
     } else {
       setIsAudioMuted(false);
-      if (activeAudioQueueRef.current) {
-        activeAudioQueueRef.current.setMuted(false);
-      }
+      if (activeAudioQueueRef.current) activeAudioQueueRef.current.setMuted(false);
       if (latestAiMessage?.content) {
         const idx = messages.lastIndexOf(latestAiMessage);
         speakResponse(latestAiMessage.content, null, idx);
@@ -1593,10 +1773,12 @@ const AIInterviewSession = ({
     initiateSessionConclusion('ENDED_BY_CANDIDATE');
   };
 
+  const isConcludingNow =
+    sessionState === 'concluding' || hasConcludedRef.current || isConcludingRef.current;
+
   return (
     <div className="relative flex flex-col h-full w-full bg-[#F7F9FC] dark:bg-[#050505] text-[#172B2A] dark:text-[#F5F3F0] font-['Inter',sans-serif] overflow-hidden select-none">
-      
-      {/* 1. Top Navigation Bar: Compact Professional Header */}
+      {/* 1. Top Navigation Bar */}
       <InterviewHeader
         interviewType={interviewType}
         interviewerName={interviewerDisplayName}
@@ -1606,9 +1788,25 @@ const AIInterviewSession = ({
         timeRemainingSeconds={timeRemainingSeconds}
         formatTimer={formatTimer}
         onConcludeInterview={handleCandidateConcludeInterview}
-        isConcluding={sessionState === 'concluding' || hasConcludedRef.current || isConcludingRef.current}
+        isConcluding={isConcludingNow}
         onNavigateToPricing={onNavigateToPricing}
       />
+
+      {/* Presence check banner */}
+      {presenceCheckActive && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-amber-50 dark:bg-[#2A1E14] border-b border-amber-200 dark:border-[#FF9B32]/30 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
+          <span>
+            Are you still there? The interview will end in <strong>{presenceSecondsRemaining}s</strong> without a response.
+          </span>
+          <button
+            type="button"
+            onClick={() => handleDismissPresenceCheck(true)}
+            className="px-3 py-1 rounded-full bg-[#176B55] dark:bg-[#FF7028] text-white font-semibold cursor-pointer"
+          >
+            I'm here
+          </button>
+        </div>
+      )}
 
       {/* Mobile Screen Tab Switcher */}
       <div className="flex lg:hidden items-center justify-center p-2 bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 gap-2 flex-shrink-0">
@@ -1636,20 +1834,18 @@ const AIInterviewSession = ({
         </button>
       </div>
 
-      {/* 2. Main Layout: Draggable Split View (Left Section: Video Feeds + Splitter + Right Section: Interview Chat) */}
+      {/* 2. Main Layout */}
       <div
         ref={splitLayoutContainerRef}
         className="flex-1 min-h-0 flex flex-col lg:flex-row w-full overflow-hidden p-2.5 sm:p-4 gap-1.5 sm:gap-2 relative"
       >
-        
-        {/* Left Section — Dynamic Width between 30% and 75% (default 60%) */}
+        {/* Left Section */}
         <div
           style={isDesktop ? { width: `calc(${leftWidthPercent}% - 8px)` } : undefined}
           className={`flex-col gap-3 sm:gap-4 h-full min-h-0 flex-shrink-0 ${
             mobileTab === 'video' ? 'flex w-full' : 'hidden lg:flex'
           }`}
         >
-          {/* Top-Left: AI Interviewer's Video Panel (~50% height) */}
           <div className="h-1/2 min-h-0">
             <AIInterviewerPanel
               interviewerName={interviewerDisplayName}
@@ -1665,7 +1861,6 @@ const AIInterviewSession = ({
             />
           </div>
 
-          {/* Bottom-Left: User's Webcam Video Panel (~50% height) */}
           <div className="h-1/2 min-h-0">
             <CandidateVideoPanel
               candidateName={user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Candidate'}
@@ -1679,7 +1874,6 @@ const AIInterviewSession = ({
           </div>
         </div>
 
-        {/* LeetCode/GeeksForGeeks-style Vertical Splitter Handle */}
         <InterviewSplitter
           isDragging={isDraggingSplit}
           leftWidthPercent={leftWidthPercent}
@@ -1691,7 +1885,7 @@ const AIInterviewSession = ({
           onKeyDown={handleSplitKeyDown}
         />
 
-        {/* Right Section — Dynamic Width (100 - leftWidthPercent)% */}
+        {/* Right Section */}
         <div
           style={isDesktop ? { width: `calc(${100 - leftWidthPercent}% - 8px)` } : undefined}
           className={`h-full min-h-0 flex-1 min-w-0 ${
@@ -1719,20 +1913,58 @@ const AIInterviewSession = ({
           />
         </div>
 
-        {/* Transparent backdrop while dragging to capture all mouse moves cleanly */}
-        {isDraggingSplit && (
-          <div className="fixed inset-0 z-50 cursor-col-resize select-none bg-transparent" />
-        )}
-
+        {isDraggingSplit && <div className="fixed inset-0 z-50 cursor-col-resize select-none bg-transparent" />}
       </div>
 
-      {/* Sticky Bottom Mic/Record/Stop Controls Bar on Mobile (< lg) */}
-      <div className="lg:hidden p-2.5 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-t border-[#E4EAE8] dark:border-white/10 flex items-center justify-between gap-2 z-30 flex-shrink-0">
-        <div className="flex items-center gap-2">
+      {/* Mobile status banner (visible on Video Feeds tab when mic/STT feedback occurs) */}
+      {mobileTab === 'video' && statusMessage && (
+        <div className="lg:hidden px-3 py-2 bg-amber-50 dark:bg-[#231912] border-t border-amber-200 dark:border-[#FF9B32]/30 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
+          <span className="line-clamp-2 flex-1">{statusMessage}</span>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/type|denied|unavailable|interrupted/i.test(statusMessage) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMessage('');
+                  setMobileTab('chat');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-[#176B55] dark:bg-[#FF7028] text-white font-semibold text-[11px] cursor-pointer"
+              >
+                Type Answer
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setStatusMessage('')}
+              aria-label="Dismiss status message"
+              className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile sticky controls (shown on Video Feeds tab; Chat tab has its own composer) */}
+      <div
+        className={`${
+          mobileTab === 'video' ? 'flex lg:hidden' : 'hidden'
+        } p-2.5 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-t border-[#E4EAE8] dark:border-white/10 items-center justify-between gap-2 z-30 flex-shrink-0`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
           {sessionState === 'listening' ? (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-white" />
-              <span>Recording...</span>
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+              <span>Listening</span>
+              <div className="flex items-end gap-0.5 h-3 ml-0.5">
+                {[0.25, 0.5, 0.8, 0.5, 0.3].map((scale, i) => (
+                  <span
+                    key={i}
+                    className="w-0.5 rounded-full bg-white transition-all duration-100"
+                    style={{ height: `${Math.max(25, Math.min(100, Math.round(liveVolume * scale + 25)))}%` }}
+                  />
+                ))}
+              </div>
             </div>
           ) : sessionState === 'interviewer_speaking' ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium">
@@ -1745,49 +1977,61 @@ const AIInterviewSession = ({
               <span>Evaluating...</span>
             </div>
           ) : (
-            <span className="text-xs text-[#667784] dark:text-[#8E9B91]">Your turn to answer</span>
+            <span className="text-xs font-medium text-[#667784] dark:text-[#8E9B91] truncate">
+              Your turn to answer
+            </span>
           )}
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
-          {/* Mic Mute Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleMic}
-            className={`p-2 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center ${
-              micMuted
-                ? 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'
-                : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0]'
-            }`}
-            title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {micMuted ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z M3 3l18 18" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-              )}
-            </svg>
-          </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {sessionState === 'listening' ? (
+            <button
+              type="button"
+              onClick={cancelRecording}
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91] border border-[#E4EAE8] dark:border-white/10 touch-target cursor-pointer"
+              title="Cancel recording"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileTab('chat')}
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0] border border-[#E4EAE8] dark:border-white/10 touch-target flex items-center gap-1.5 cursor-pointer"
+              title="Type your answer in chat"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              </svg>
+              <span>Type</span>
+            </button>
+          )}
 
-          {/* Big Record / Stop Button */}
           <button
             type="button"
             onClick={toggleRecording}
-            disabled={sessionState === 'interviewer_speaking' || sessionState === 'processing_answer' || sessionState === 'concluding'}
+            disabled={
+              sessionState === 'interviewer_speaking' ||
+              sessionState === 'processing_answer' ||
+              sessionState === 'concluding'
+            }
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all touch-target flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer ${
               sessionState === 'listening'
                 ? 'bg-rose-600 text-white animate-pulse hover:bg-rose-700'
                 : 'bg-[#176B55] dark:bg-[#FF7028] text-white hover:opacity-90'
             }`}
           >
-            <span className={`w-2.5 h-2.5 rounded-full ${sessionState === 'listening' ? 'bg-white' : 'bg-rose-400'}`} />
-            <span>{sessionState === 'listening' ? 'Stop & Submit' : 'Record Answer'}</span>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {sessionState === 'listening' ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+              )}
+            </svg>
+            <span>{sessionState === 'listening' ? 'Stop & Submit' : 'Speak Answer'}</span>
           </button>
         </div>
       </div>
-
     </div>
   );
 };

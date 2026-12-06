@@ -5,9 +5,9 @@
  * - Base credit allowances
  * - Feature consumption costs
  * - Reset intervals
- * - Subscription tier definitions & durations
+ * - Subscription tier definitions, prices (INR), and durations
  * 
- * DO NOT hard-code credit values elsewhere in the application.
+ * DO NOT hard-code pricing or credit values elsewhere in the application.
  */
 
 // Base Free Allowance
@@ -25,7 +25,8 @@ export const FREE_RESET_HOURS = FREE_RESET_DAYS * 24; // 168 hours
 export const PAID_RESET_HOURS = 24;
 
 // Paid Tier Durations (in days)
-export const SPIRIT_DURATION_DAYS = 12;
+export const STARTER_DURATION_DAYS = 12;
+export const SPIRIT_DURATION_DAYS = STARTER_DURATION_DAYS; // Legacy alias
 export const PRO_DURATION_DAYS = 30;
 export const PREMIUM_DURATION_DAYS = 90;
 
@@ -43,101 +44,139 @@ export const CREDIT_COSTS = {
 };
 
 /**
- * Subscription Tiers Specifications
+ * Subscription Tiers Specifications (Single Source of Truth)
  */
 export const SUBSCRIPTION_PLANS = {
   FREE: {
     id: 'free',
     code: 'FREE',
-    name: 'Free Tier',
-    tag: '01 // FOUNDATION',
+    name: 'Free',
+    category: '01 · Foundation',
+    tag: '01 · FOUNDATION',
     price: 0,
     priceDisplay: '₹0',
+    currency: 'INR',
     initialCredits: FREE_BASE_CREDITS, // 100
     creditLimit: FREE_BASE_CREDITS,    // 100
+    creditsDisplay: `${FREE_BASE_CREDITS} credits`,
     resetIntervalHours: FREE_RESET_HOURS, // 168h (7 days)
-    resetPeriodDisplay: 'Every 7 days',
+    resetPeriodDisplay: 'Resets every 7 days',
     durationDays: null,
     durationDisplay: 'Ongoing',
-    description: 'Foundational ATS screening and diagnostic interview rehearsal.',
+    popular: false,
+    badge: null,
+    ctaText: 'Start Free',
+    description: 'Your starting point for career preparation.',
     features: [
-      '100 Credits renewed every 7 days',
-      '1 Voice AI Mock Rehearsal per 7 days',
-      '2 Deep Neural Resume Screenings / cycle',
-      'Question Bank Synthesis',
-      'Single-Column ATS Resume PDF/DOCX',
+      '100 credits every 7 days',
+      '1 full AI voice interview per cycle',
+      'Basic ATS resume screening (2/cycle)',
+      'Basic single-column resume builder',
+      'AI interview question generation',
+      'Essential career resources & guides',
     ],
   },
-  SPIRIT: {
-    id: 'spirit',
-    code: 'SPIRIT_100',
-    name: 'Spirit Pass',
-    tag: '02 // SPRINT PREP',
-    price: 100,
-    priceDisplay: '₹100',
+  STARTER: {
+    id: 'starter',
+    code: 'STARTER_39',
+    name: 'Starter',
+    category: '02 · Sprint Prep',
+    tag: '02 · SPRINT PREP',
+    price: 39,
+    priceDisplay: '₹39',
+    currency: 'INR',
     initialCredits: PAID_BASE_CREDITS, // 500
     creditLimit: PAID_BASE_CREDITS,    // 500
+    creditsDisplay: `${PAID_BASE_CREDITS} credits / day`,
     resetIntervalHours: PAID_RESET_HOURS, // 24h
-    resetPeriodDisplay: 'Every 24 hours',
-    durationDays: SPIRIT_DURATION_DAYS, // 12 days
-    durationDisplay: '12 days pass',
-    description: 'High-intensity 12-day interview sprint pass for active hiring cycles.',
+    resetPeriodDisplay: 'Resets every 24h · Valid 12 days',
+    durationDays: STARTER_DURATION_DAYS, // 12 days
+    durationDisplay: '12 days',
+    popular: true,
+    badge: 'Most Popular',
+    ctaText: 'Get Starter',
+    description: 'Prepare smarter with more room to practice.',
     features: [
-      '500 Credits renewed every 24 hours',
-      'Up to 5 Voice AI Mock Sessions daily',
-      '10 Deep Neural Resume Screenings daily',
-      'Full ATS Resume Builder & DOCX Export',
-      'Turn-by-turn speech & filler word critique',
-      'Zero auto-renew traps (12-day fixed duration)',
+      '500 daily credits for 12 days',
+      'Up to 5 AI voice interviews daily',
+      'Enhanced ATS resume screening',
+      'Full resume builder & PDF/DOCX export',
+      'AI-generated interview questions',
+      'Detailed resume feedback & scoring',
+      'Saved interview question bank',
+      'Zero auto-renew (12-day pass)',
     ],
   },
   PRO: {
     id: 'pro',
-    code: 'PRO_200',
-    name: 'Pro Architecture',
-    tag: '03 // CONTINUOUS',
-    price: 200,
-    priceDisplay: '₹200',
+    code: 'PRO_69',
+    name: 'Pro',
+    category: '03 · Continuous',
+    tag: '03 · CONTINUOUS',
+    price: 69,
+    priceDisplay: '₹69',
+    currency: 'INR',
     initialCredits: PAID_BASE_CREDITS, // 500
     creditLimit: PAID_BASE_CREDITS,    // 500
+    creditsDisplay: `${PAID_BASE_CREDITS} credits / day`,
     resetIntervalHours: PAID_RESET_HOURS, // 24h
-    resetPeriodDisplay: 'Every 24 hours',
+    resetPeriodDisplay: 'Resets every 24h · Valid 30 days',
     durationDays: PRO_DURATION_DAYS, // 30 days
-    durationDisplay: '30 days subscription',
-    description: 'Continuous autonomous career intelligence for staff, principal, and executive leaders.',
+    durationDisplay: '30 days',
+    popular: false,
+    badge: null,
+    ctaText: 'Get Pro',
+    description: 'Build confidence and become interview-ready.',
     features: [
-      '500 Credits renewed every 24 hours',
-      'Continuous 30-day executive readiness',
-      'Daily Voice AI Mock Drills',
-      'Executive Readiness Index scoring',
-      'Seniority & niche tech stack calibration',
-      'Priority queue on LLM inference',
+      '500 daily credits for 30 days',
+      'Daily AI voice interviews',
+      'Comprehensive ATS resume screening',
+      'Advanced resume builder & AI enhancer',
+      'Personalized post-interview feedback',
+      'Technical & HR interview preparation',
+      'Detailed AI performance insights',
+      'Saved question bank & exports',
     ],
   },
   PREMIUM: {
-    id: 'premium_500',
-    code: 'PREMIUM_500',
-    name: 'Executive Tier',
-    tag: '04 // QUARTERLY MASTER',
-    price: 500,
-    priceDisplay: '₹500',
+    id: 'premium',
+    code: 'PREMIUM_99',
+    name: 'Premium',
+    category: '04 · Complete Prep',
+    tag: '04 · COMPLETE PREP',
+    price: 99,
+    priceDisplay: '₹99',
+    currency: 'INR',
     initialCredits: PAID_BASE_CREDITS, // 500
     creditLimit: PAID_BASE_CREDITS,    // 500
+    creditsDisplay: `${PAID_BASE_CREDITS} credits / day`,
     resetIntervalHours: PAID_RESET_HOURS, // 24h
-    resetPeriodDisplay: 'Every 24 hours',
+    resetPeriodDisplay: 'Resets every 24h · Valid 90 days',
     durationDays: PREMIUM_DURATION_DAYS, // 90 days
-    durationDisplay: '90 days pass',
-    description: 'Full 3-month comprehensive career transformation and high-cadence interview readiness.',
+    durationDisplay: '90 days',
+    popular: false,
+    badge: 'Best Value',
+    ctaText: 'Get Premium',
+    description: 'Your complete career preparation companion.',
     features: [
-      '500 Credits renewed every 24 hours',
-      'Full 90-day comprehensive coverage',
-      'Unlimited Voice AI Simulator drills (within daily allowance)',
-      'Unlimited Resume Screenings & Tailoring',
-      'Executive Readiness Index & Portfolio Review',
-      'Direct priority route to next-gen agents',
+      '500 daily credits for 90 days',
+      'Full access to AI voice interviews',
+      'Comprehensive ATS resume screening',
+      'Advanced resume building & tailoring',
+      'Personalized AI interview analysis',
+      'Technical, HR & behavioral preparation',
+      'Detailed performance reports',
+      'Priority support via Help & Support',
     ],
   },
 };
+
+export const ORDERED_SUBSCRIPTION_PLANS = [
+  SUBSCRIPTION_PLANS.FREE,
+  SUBSCRIPTION_PLANS.STARTER,
+  SUBSCRIPTION_PLANS.PRO,
+  SUBSCRIPTION_PLANS.PREMIUM,
+];
 
 /**
  * Transaction Types
@@ -153,14 +192,42 @@ export const TRANSACTION_TYPES = {
 };
 
 /**
- * Helper to get plan by ID or code
+ * Helper to get plan by ID, code, or legacy identifier
  */
 export const getPlanDetails = (planIdentifier) => {
   if (!planIdentifier) return SUBSCRIPTION_PLANS.FREE;
-  const normalized = planIdentifier.toUpperCase().trim();
+  const normalized = String(planIdentifier).toUpperCase().trim();
   if (normalized === 'FREE' || normalized === 'FREE TIER') return SUBSCRIPTION_PLANS.FREE;
-  if (normalized === 'SPIRIT' || normalized === 'SPIRIT_100' || normalized === 'SPIRIT PASS') return SUBSCRIPTION_PLANS.SPIRIT;
-  if (normalized === 'PRO' || normalized === 'PRO_200' || normalized === 'PRO ARCHITECTURE') return SUBSCRIPTION_PLANS.PRO;
-  if (normalized === 'PREMIUM' || normalized === 'PREMIUM_500' || normalized === 'EXECUTIVE' || normalized === '500') return SUBSCRIPTION_PLANS.PREMIUM;
+  if (
+    normalized === 'STARTER' ||
+    normalized === 'STARTER_39' ||
+    normalized === '39' ||
+    normalized === 'SPIRIT' ||
+    normalized === 'SPIRIT_100' ||
+    normalized === 'SPIRIT PASS'
+  ) {
+    return SUBSCRIPTION_PLANS.STARTER;
+  }
+  if (
+    normalized === 'PRO' ||
+    normalized === 'PRO_69' ||
+    normalized === '69' ||
+    normalized === 'PRO_200' ||
+    normalized === 'PRO ARCHITECTURE'
+  ) {
+    return SUBSCRIPTION_PLANS.PRO;
+  }
+  if (
+    normalized === 'PREMIUM' ||
+    normalized === 'PREMIUM_99' ||
+    normalized === '99' ||
+    normalized === 'PREMIUM_500' ||
+    normalized === 'EXECUTIVE' ||
+    normalized === 'EXECUTIVE TIER' ||
+    normalized === 'EXECUTIVE PASS' ||
+    normalized === '500'
+  ) {
+    return SUBSCRIPTION_PLANS.PREMIUM;
+  }
   return SUBSCRIPTION_PLANS.FREE;
 };

@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useCredits } from '../contexts/CreditContext.jsx';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
-import { SUBSCRIPTION_PLANS, FREE_BASE_CREDITS, PAID_BASE_CREDITS } from '../config/creditConfig.js';
+import { CACHE_POLICIES, queryKeys } from '../lib/queryClient.js';
+import { useUIStateStore } from '../stores/uiStateStore.js';
+import { ORDERED_SUBSCRIPTION_PLANS, SUBSCRIPTION_PLANS, FREE_BASE_CREDITS, PAID_BASE_CREDITS } from '../config/creditConfig.js';
+import { NAVAI_FAQS } from '../config/faqConfig.js';
 import AIDisclaimer from './AIDisclaimer.jsx';
 import { BotAvatar } from 'bot-avatars';
 import {
@@ -37,10 +41,17 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   const location = useLocation();
 
   // Billing & Subscription state
-  const [currentPlan, setCurrentPlan] = useState('Free Tier');
+  const currentPlan = planDetails?.name || 'Free';
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan object when modal is open
   const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'netbanking'
   const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState('');
 
   // Toast Notification State
   const [toastMessage, setToastMessage] = useState('');
@@ -52,57 +63,113 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     }, 3500);
   };
 
-  // FAQ Accordion State
-  const [expandedFaq, setExpandedFaq] = useState(null);
+  // FAQ Accordion & Support/Feedback UI State (preserved across navigation via Zustand)
+  const qc = useQueryClient();
+  const mainContentState = useUIStateStore((s) => s.mainContent);
+  const updateMainContent = useUIStateStore((s) => s.updateMainContent);
 
-  // Support & Feedback State
-  const [supportTab, setSupportTab] = useState('new'); // 'new' | 'history'
-  const [supportType, setSupportType] = useState('ticket'); // 'ticket' | 'feedback'
-  const [supportCategory, setSupportCategory] = useState('Technical Issue');
-  const [supportPriority, setSupportPriority] = useState('medium');
-  const [supportSubject, setSupportSubject] = useState('');
-  const [supportDescription, setSupportDescription] = useState('');
-  const [supportSubmitting, setSupportSubmitting] = useState(false);
+  const expandedFaq = mainContentState.expandedFaq;
+  const setExpandedFaq = (val) =>
+    updateMainContent({ expandedFaq: typeof val === 'function' ? val(mainContentState.expandedFaq) : val });
+
+  const supportTab = mainContentState.supportTab;
+  const setSupportTab = (val) => updateMainContent({ supportTab: val });
+  const supportType = mainContentState.supportType;
+  const setSupportType = (val) => updateMainContent({ supportType: val });
+  const supportCategory = mainContentState.supportCategory;
+  const setSupportCategory = (val) => updateMainContent({ supportCategory: val });
+  const supportPriority = mainContentState.supportPriority;
+  const setSupportPriority = (val) => updateMainContent({ supportPriority: val });
+  const supportSubject = mainContentState.supportSubject;
+  const setSupportSubject = (val) => updateMainContent({ supportSubject: val });
+  const supportDescription = mainContentState.supportDescription;
+  const setSupportDescription = (val) => updateMainContent({ supportDescription: val });
+
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [nameEditError, setNameEditError] = useState('');
+
+  const MAX_PROFILE_NAME_LENGTH = 40;
+
+  const handleStartEditName = () => {
+    setEditedName((user?.name || '').slice(0, MAX_PROFILE_NAME_LENGTH));
+    setNameEditError('');
+    setIsEditingName(true);
+  };
+
+  const handleSaveName = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = editedName.trim();
+    if (trimmed.length < 2) {
+      setNameEditError('Name must be at least 2 characters.');
+      return;
+    }
+    if (trimmed.length > MAX_PROFILE_NAME_LENGTH) {
+      setNameEditError(`Name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`);
+      return;
+    }
+    if (trimmed === (user?.name || '').trim()) {
+      setIsEditingName(false);
+      return;
+    }
+    try {
+      setIsSavingName(true);
+      setNameEditError('');
+      await updateProfile({ full_name: trimmed, name: trimmed });
+      setIsEditingName(false);
+      showToast('✓ Profile name updated.');
+    } catch (err) {
+      setNameEditError(err?.message || 'Unable to update name. Please try again.');
+    } finally {
+      setIsSavingName(false);
+    }
+  };
+
   const [supportError, setSupportError] = useState('');
   const [supportSuccess, setSupportSuccess] = useState('');
-  const [userTickets, setUserTickets] = useState([]);
-  const [loadingTickets, setLoadingTickets] = useState(false);
 
-  useEffect(() => {
-    if (activeSection === 'support') {
-      setLoadingTickets(true);
-      fetchUserSupportTickets(user)
-        .then((list) => setUserTickets(list))
-        .finally(() => setLoadingTickets(false));
-    }
-  }, [activeSection, user]);
+  const {
+    data: userTickets = [],
+    isLoading: loadingTickets,
+  } = useQuery({
+    queryKey: queryKeys.supportTickets(user?.id),
+    queryFn: () => fetchUserSupportTickets(user),
+    enabled: activeSection === 'support' && Boolean(user),
+    staleTime: CACHE_POLICIES.STANDARD.staleTime,
+    gcTime: CACHE_POLICIES.STANDARD.gcTime,
+  });
+
+  const supportMutation = useMutation({
+    mutationFn: (payload) => submitSupportTicket(payload),
+    onSuccess: (created) => {
+      qc.setQueryData(queryKeys.supportTickets(user?.id), (prev = []) => [created, ...prev]);
+      qc.invalidateQueries({ queryKey: queryKeys.supportTickets(user?.id) });
+      updateMainContent({ supportSubject: '', supportDescription: '' });
+      setSupportSuccess(
+        `${supportType === 'feedback' ? 'Feedback' : 'Ticket'} ${created.id} submitted! Our team will review it in the Support Desk.`
+      );
+      showToast(`✓ ${supportType === 'feedback' ? 'Feedback' : 'Support ticket'} ${created.id} submitted.`);
+    },
+    onError: (err) => {
+      setSupportError(err.message || 'Failed to submit. Please try again.');
+    },
+  });
+
+  const supportSubmitting = supportMutation.isPending;
 
   const handleSupportSubmit = async (e) => {
     e.preventDefault();
     setSupportError('');
     setSupportSuccess('');
-    setSupportSubmitting(true);
-    try {
-      const created = await submitSupportTicket({
-        user,
-        type: supportType,
-        category: supportCategory,
-        subject: supportSubject,
-        description: supportDescription,
-        priority: supportType === 'feedback' ? 'low' : supportPriority,
-      });
-      setUserTickets((prev) => [created, ...prev]);
-      setSupportSubject('');
-      setSupportDescription('');
-      setSupportSuccess(
-        `${supportType === 'feedback' ? 'Feedback' : 'Ticket'} ${created.id} submitted! Our team will review it in the Support Desk.`
-      );
-      showToast(`✓ ${supportType === 'feedback' ? 'Feedback' : 'Support ticket'} ${created.id} submitted.`);
-    } catch (err) {
-      setSupportError(err.message || 'Failed to submit. Please try again.');
-    } finally {
-      setSupportSubmitting(false);
-    }
+    supportMutation.mutate({
+      user,
+      type: supportType,
+      category: supportCategory,
+      subject: supportSubject,
+      description: supportDescription,
+      priority: supportType === 'feedback' ? 'low' : supportPriority,
+    });
   };
 
   // Time-aware greeting calculation
@@ -134,6 +201,15 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     "Practice HR, Technical, or System Design drills! 🎙️",
     "Generate tailored interview question banks! 💡"
   ];
+
+  const BOT_TYPES = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
+
+  const cycleBotType = () => {
+    setBotType((prev) => {
+      const idx = BOT_TYPES.indexOf(prev);
+      return BOT_TYPES[(idx === -1 ? 0 : idx + 1) % BOT_TYPES.length];
+    });
+  };
 
   const handleBotPoke = () => {
     setBotMessageIdx((prev) => (prev + 1) % botMessages.length);
@@ -280,115 +356,93 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     }
   };
 
+  const openCheckoutModal = (plan) => {
+    if (!plan || plan.id === 'free') {
+      showToast('You are currently on the Free plan.');
+      return;
+    }
+    if (planDetails.code === plan.code && plan.id !== 'free') {
+      showToast(`${plan.name} is already active on your account.`);
+      return;
+    }
+    setCheckoutError('');
+    setIsProcessingPayment(false);
+    setCheckoutIdempotencyKey(`navai_${plan.code}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    setCheckoutPlan(plan);
+  };
+
+  const handleCloseCheckout = () => {
+    if (isProcessingPayment) return;
+    setCheckoutPlan(null);
+    setCheckoutError('');
+  };
+
   const handleConfirmPayment = async () => {
-    if (!checkoutPlan) return;
+    if (!checkoutPlan || isProcessingPayment) return;
+    setCheckoutError('');
+
+    if (paymentMethod === 'upi') {
+      const trimmedUpi = upiId.trim();
+      if (!trimmedUpi || !trimmedUpi.includes('@')) {
+        setCheckoutError('Please enter a valid UPI ID (e.g. name@okhdfcbank).');
+        return;
+      }
+    } else if (paymentMethod === 'card') {
+      const digits = cardNumber.replace(/\s+/g, '');
+      if (digits.length < 12 || !cardExpiry.trim() || cardCvv.trim().length < 3) {
+        setCheckoutError('Please enter valid card details to continue.');
+        return;
+      }
+    }
+
+    setIsProcessingPayment(true);
     try {
-      await purchase(checkoutPlan.code || checkoutPlan.id, {
+      const result = await purchase(checkoutPlan.code, {
         method: paymentMethod,
-        upiId: paymentMethod === 'upi' ? upiId : undefined,
+        upiId: paymentMethod === 'upi' ? upiId.trim() : undefined,
+        bank: paymentMethod === 'netbanking' ? selectedBank : undefined,
+        idempotencyKey: checkoutIdempotencyKey,
       });
-      const planName = checkoutPlan.name;
+
+      if (!result?.success) {
+        throw new Error(result?.error || 'Payment verification failed. Please try again.');
+      }
+
+      const activatedName = checkoutPlan.name;
+      const activatedPrice = checkoutPlan.priceDisplay;
+      const activatedValidity = checkoutPlan.durationDisplay;
       setCheckoutPlan(null);
-      showToast(`✓ Successfully activated ${planName}! Credits set to ${PAID_BASE_CREDITS}.`);
-      if (fetchLedger) fetchLedger(25);
+      setUpiId('');
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      showToast(`✓ ${activatedName} (${activatedPrice} / ${activatedValidity}) activated! ${PAID_BASE_CREDITS} daily credits ready.`);
+      if (fetchLedger) {
+        await fetchLedger(25);
+      }
     } catch (err) {
-      alert(`Activation error: ${err.message}`);
+      setCheckoutError(err?.message || 'Unable to complete payment. Please try again.');
+    } finally {
+      setIsProcessingPayment(false);
     }
   };
 
-  const pricingPlans = [
-    {
-      id: 'free',
-      code: 'FREE',
-      name: 'Free Tier',
-      tag: '01 // FOUNDATION',
-      price: '₹0',
-      period: 'ongoing',
-      credits: `${FREE_BASE_CREDITS} credits`,
-      resetCycle: 'Restores every 7 days',
-      description: 'Foundational ATS screening and initial interview diagnostic benchmarking.',
-      features: [
-        `${FREE_BASE_CREDITS} Credits / 7-day cycle`,
-        '1 Voice AI Mock Rehearsal per cycle',
-        '2 Deep Neural Resume Screenings / cycle',
-        'Tailored Question Prompts',
-        'Zero-retention client privacy',
-        'Community Discord & docs access'
-      ],
-      popular: false,
-      buttonText: 'Current Plan',
-      isCurrent: planType === 'FREE',
-    },
-    {
-      id: 'spirit',
-      code: 'SPIRIT_100',
-      name: 'Spirit Pass',
-      tag: '02 // SPRINT PREP',
-      badge: 'INTERVIEW SPRINT',
-      price: SUBSCRIPTION_PLANS.SPIRIT.priceDisplay,
-      period: 'for 12 days',
-      credits: `${PAID_BASE_CREDITS} credits`,
-      resetCycle: 'Restores every 24 hours',
-      description: 'The high-intensity 12-day sprint pass designed for active candidate interview cycles.',
-      features: [
-        `${PAID_BASE_CREDITS} Credits refreshed every 24h`,
-        '12-day strict sprint duration',
-        'Up to 5 Voice AI sessions daily',
-        '10 Deep Neural Resume Screenings daily',
-        'Unlimited Question Bank Synthesis',
-        'Zero auto-renew traps (fixed 12 days)',
-      ],
-      popular: true,
-      buttonText: planType === 'SPIRIT_100' ? 'Active Pass' : 'Activate 12-Day Pass (₹100)',
-      isCurrent: planType === 'SPIRIT_100',
-    },
-    {
-      id: 'pro',
-      code: 'PRO_200',
-      name: 'Pro Architecture',
-      tag: '03 // CONTINUOUS',
-      badge: 'EXECUTIVE',
-      price: '₹129',
-      period: 'for 30 days',
-      credits: `${PAID_BASE_CREDITS} credits`,
-      resetCycle: 'Restores every 24 hours',
-      description: 'Continuous autonomous career intelligence for staff, principal, and executive leaders.',
-      features: [
-        `${PAID_BASE_CREDITS} Credits refreshed every 24h`,
-        'Full 30-day comprehensive coverage',
-        'Daily Voice AI Mock Drills',
-        'Executive Readiness Index scoring',
-        'Seniority & niche tech stack tuning',
-        'Priority queue on LLM inference',
-      ],
-      popular: false,
-      buttonText: planType === 'PRO_200' ? 'Active Plan' : 'Subscribe to Pro (₹200/30d)',
-      isCurrent: planType === 'PRO_200',
-    },
-    {
-      id: 'premium_500',
-      code: 'PREMIUM_500',
-      name: 'Executive Tier',
-      tag: '04 // QUARTERLY',
-      badge: 'BEST VALUE',
-      price: '₹299',
-      period: 'for 90 days',
-      credits: `${PAID_BASE_CREDITS} credits`,
-      resetCycle: 'Restores every 24 hours',
-      description: 'Comprehensive 3-month executive career transformation pass with extended runway.',
-      features: [
-        `${PAID_BASE_CREDITS} Credits refreshed every 24h`,
-        'Full 90-day sovereign pass duration',
-        'Unlimited Voice AI Simulator drills',
-        'Unlimited Neural Document Screenings',
-        'Direct priority route to next-gen agents',
-        'Dedicated 1-on-1 career assistance',
-      ],
-      popular: false,
-      buttonText: planType === 'PREMIUM_500' ? 'Active Plan' : 'Activate 90-Day Pass (₹500)',
-      isCurrent: planType === 'PREMIUM_500',
-    },
-  ];
+  const pricingPlans = ORDERED_SUBSCRIPTION_PLANS.map((plan) => {
+    const isCurrent = planDetails.code === plan.code;
+    return {
+      ...plan,
+      price: plan.priceDisplay,
+      period: plan.durationDisplay,
+      credits: plan.creditsDisplay,
+      resetCycle: plan.resetPeriodDisplay,
+      isCurrent,
+      buttonText: isCurrent
+        ? 'Current Plan'
+        : plan.id === 'free'
+        ? 'Included'
+        : `${plan.ctaText} · ${plan.priceDisplay}`,
+    };
+  });
 
   const primaryModules = [
     {
@@ -444,6 +498,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
   // SUB-SECTION 2: Pricing & Billing
   if (activeSection === 'pricing' || activeSection === 'billing') {
+    const isFreeActive = planDetails.code === 'FREE';
     return (
       <main className={`flex-1 min-w-0 overflow-x-hidden pt-3 md:pt-24 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 relative`}>
         {/* Floating Toast Notification */}
@@ -452,49 +507,53 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             <span>{toastMessage}</span>
           </div>
         )}
-        <div className="px-4 py-3 md:p-10 max-w-6xl mx-auto space-y-6 md:space-y-10">
+        <div className="px-4 py-4 sm:px-6 md:p-10 max-w-7xl mx-auto space-y-6 md:space-y-8">
           
           {/* Header */}
-          <div className="border-b border-[#DDE3DD] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="border-b border-[#DDE3DD] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#17221B]">Plans & Billing</h1>
-              <p className="mt-1 text-xs md:text-sm text-[#667168] leading-relaxed">
-                Server-enforced credit usage and subscription entitlement management.
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17221B]">Pricing & Billing</h1>
+              <p className="mt-1 text-xs sm:text-sm text-[#667168] leading-relaxed">
+                Transparent plans in Indian Rupees with server-verified credits and instant activation.
               </p>
             </div>
-            <div className="flex items-center gap-3 py-2 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#DDE3DD] self-start shadow-xs">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#2F6B4F]" />
+            <div className="flex items-center gap-3 py-2 px-3.5 rounded-xl bg-[#FFFFFF] border border-[#DDE3DD] self-start sm:self-auto shadow-xs">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#2F6B4F] flex-shrink-0" />
               <div className="text-xs">
-                <span className="text-[#667168] block text-[10px] font-mono uppercase">CURRENT PLAN</span>
-                <strong className="text-[#17221B] font-semibold">{planDetails.name}</strong>
+                <span className="text-[#667168] block text-[10px] font-mono uppercase tracking-wider">Current Plan</span>
+                <strong className="text-[#17221B] font-semibold">
+                  {planDetails.name} · {planDetails.priceDisplay}
+                </strong>
               </div>
             </div>
           </div>
 
           {/* Active Entitlement Status Banner */}
-          <div className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl p-6 sm:p-8 shadow-[0_4px_24px_rgba(23,34,27,0.02)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="border-b sm:border-b-0 sm:border-r border-[#DDE3DD] pb-4 sm:pb-0 sm:pr-4">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">AVAILABLE CREDITS</span>
+          <div className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-2xl p-5 sm:p-6 shadow-[0_2px_12px_rgba(23,34,27,0.03)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="border-b sm:border-b-0 sm:border-r border-[#DDE3DD] pb-4 sm:pb-0 sm:pr-5">
+              <span className="text-[11px] font-mono text-[#667168] uppercase tracking-wider block mb-1">Available Credits</span>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-bold font-mono text-[#2F6B4F]">{credits}</span>
-                <span className="text-xs font-mono text-[#667168]">/ {creditLimit}</span>
+                <span className="text-2xl sm:text-3xl font-bold font-mono text-[#2F6B4F]">{credits ?? '...'}</span>
+                <span className="text-xs font-mono text-[#667168]">/ {creditLimit ?? '...'}</span>
               </div>
               <div className="w-full bg-[#E5E9E5] h-1.5 rounded-full mt-2.5 overflow-hidden">
                 <div 
                   className="bg-[#2F6B4F] h-full rounded-full transition-all duration-500" 
-                  style={{ width: `${Math.min(100, Math.max(0, (credits / creditLimit) * 100))}%` }}
+                  style={{ width: `${credits !== null && creditLimit ? Math.min(100, Math.max(0, (credits / creditLimit) * 100)) : 0}%` }}
                 />
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px] text-[#667168]">
                 <span>
-                  {credits === creditLimit
-                    ? '100% allowance intact'
-                    : `${creditLimit - credits} used · ${credits} remaining`}
+                  {credits === null || creditLimit === null
+                    ? 'Syncing balance...'
+                    : credits === creditLimit
+                    ? 'Full allowance available'
+                    : `${Math.max(0, creditLimit - credits)} used · ${credits} left`}
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsAdminInspectorOpen(true)}
-                  className="text-[#2F6B4F] hover:text-[#25563e] hover:underline font-semibold font-mono text-[10px] inline-flex items-center space-x-0.5"
+                  className="text-[#2F6B4F] hover:text-[#25563e] hover:underline font-semibold font-mono text-[10px] inline-flex items-center space-x-0.5 cursor-pointer"
                   title="View itemized credit deductions and transaction ledger"
                 >
                   <span>Ledger</span>
@@ -503,191 +562,225 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               </div>
             </div>
 
-            <div className="border-b sm:border-b-0 lg:border-r border-[#DDE3DD] pb-4 sm:pb-0 lg:pr-4">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">NEXT CREDIT RESET</span>
-              <span className="text-lg font-bold font-mono text-[#17221B] block">
+            <div className="border-b sm:border-b-0 lg:border-r border-[#DDE3DD] pb-4 sm:pb-0 lg:pr-5">
+              <span className="text-[11px] font-mono text-[#667168] uppercase tracking-wider block mb-1">Next Credit Reset</span>
+              <span className="text-base sm:text-lg font-bold font-mono text-[#17221B] block">
                 {formatTimeRemaining(nextResetAt)}
               </span>
-              <span className="text-[11px] text-[#667168] mt-0.5 block">
-                {planType === 'FREE' ? 'Every 7 days (100 cap)' : 'Every 24 hours (500 cap)'}
+              <span className="text-[11px] text-[#667168] mt-1 block">
+                {isFreeActive
+                  ? `Resets to ${FREE_BASE_CREDITS} credits every 7 days`
+                  : `Resets to ${PAID_BASE_CREDITS} credits every 24 hours`}
               </span>
             </div>
 
-            <div className="border-b sm:border-b-0 sm:border-r border-[#DDE3DD] pb-4 sm:pb-0 sm:pr-4">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">SUBSCRIPTION EXPIRATION</span>
-              <span className="text-lg font-bold font-mono text-[#17221B] block">
+            <div className="border-b sm:border-b-0 sm:border-r border-[#DDE3DD] pb-4 sm:pb-0 sm:pr-5">
+              <span className="text-[11px] font-mono text-[#667168] uppercase tracking-wider block mb-1">Subscription Validity</span>
+              <span className="text-base sm:text-lg font-bold font-mono text-[#17221B] block">
                 {subscriptionExpiresAt ? formatTimeRemaining(subscriptionExpiresAt) : 'Ongoing (Free)'}
               </span>
-              <span className="text-[11px] text-[#667168] mt-0.5 block">
-                {subscriptionExpiresAt ? new Date(subscriptionExpiresAt).toLocaleDateString() : 'No expiration on Free'}
+              <span className="text-[11px] text-[#667168] mt-1 block">
+                {subscriptionExpiresAt
+                  ? `Expires ${new Date(subscriptionExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                  : 'No expiration on Free plan'}
               </span>
             </div>
 
             <div>
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">CONCURRENCY & SAFETY</span>
-              <div className="flex items-center gap-1.5 text-xs text-emerald-800 font-medium mt-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Row-locked PostgreSQL</span>
+              <span className="text-[11px] font-mono text-[#667168] uppercase tracking-wider block mb-1">Billing Status</span>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#17221B] mt-1">
+                <span className={`w-2 h-2 rounded-full ${isFreeActive ? 'bg-[#667168]' : 'bg-[#2F6B4F]'}`} />
+                <span>{isFreeActive ? 'Free Tier Active' : `${planDetails.name} Active`}</span>
               </div>
-              <span className="text-[10px] text-[#667168] block mt-1">
-                Zero client-side credit trust
+              <span className="text-[11px] text-[#667168] block mt-1">
+                {isFreeActive ? 'Upgrade anytime · No auto-renew' : `Validity: ${planDetails.durationDisplay} · No auto-renew`}
               </span>
             </div>
           </div>
 
           {/* Pricing Grid (4 Plans) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {pricingPlans.map((plan, idx) => (
-              <motion.div
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch pt-2">
+            {pricingPlans.map((plan) => (
+              <div
                 key={plan.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                className={`relative rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 ${
+                className={`relative rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 ${
                   plan.popular
-                    ? 'bg-[#FFFFFF] border-2 border-[#2F6B4F] shadow-[0_16px_40px_rgba(47,107,79,0.08)] ring-1 ring-[#2F6B4F]/20'
-                    : 'bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)]'
+                    ? 'bg-[#FFFFFF] border-2 border-[#2F6B4F] shadow-[0_12px_32px_rgba(47,107,79,0.08)]'
+                    : plan.isCurrent
+                    ? 'bg-[#FFFFFF] border-2 border-[#17221B]/30 shadow-[0_4px_20px_rgba(23,34,27,0.04)]'
+                    : 'bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_2px_12px_rgba(23,34,27,0.02)] hover:border-[#2F6B4F]/40'
                 }`}
               >
                 {plan.badge && (
-                  <div className="absolute -top-3.5 left-6">
-                    <span className="text-[9px] font-mono font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-[#2F6B4F] text-white border border-[#2F6B4F]">
+                  <div className="absolute -top-3 left-6">
+                    <span
+                      className={`text-[10px] font-semibold tracking-wide uppercase px-3 py-0.5 rounded-full border ${
+                        plan.popular
+                          ? 'bg-[#2F6B4F] text-white border-[#2F6B4F]'
+                          : 'bg-[#D8E8DC] text-[#2F6B4F] border-[#2F6B4F]/25'
+                      }`}
+                    >
                       {plan.badge}
                     </span>
                   </div>
                 )}
 
                 <div>
-                  <span className="text-[10px] font-mono tracking-widest text-[#667168] uppercase font-semibold block mb-1.5">
-                    {plan.tag}
+                  {/* 1. Category & 2. Plan Name */}
+                  <span className="text-[11px] font-mono tracking-wider text-[#667168] uppercase font-medium block mb-1">
+                    {plan.category}
                   </span>
-                  <h3 className="text-base md:text-xl font-bold text-[#17221B] mb-1">{plan.name}</h3>
-                  <p className="text-[11px] text-[#667168] leading-relaxed mb-4 min-h-[32px]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h2 className="text-xl font-bold text-[#17221B] tracking-tight">{plan.name}</h2>
+                    {plan.isCurrent && (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#D8E8DC] text-[#2F6B4F]">
+                        Active
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 3. Description */}
+                  <p className="text-xs text-[#667168] leading-relaxed mb-5 min-h-[34px]">
                     {plan.description}
                   </p>
 
+                  {/* 4. Prominent Price & 5. Validity */}
                   <div className="flex items-baseline gap-1.5 pb-4 border-b border-[#DDE3DD] mb-4">
                     <span className="text-3xl font-bold font-mono text-[#17221B] tracking-tight">
                       {plan.price}
                     </span>
-                    <span className="text-[11px] font-mono text-[#667168] font-medium">
+                    <span className="text-xs text-[#667168] font-medium">
                       / {plan.period}
                     </span>
                   </div>
 
-                  <div className="bg-[#F7F8F3] rounded-xl p-2.5 mb-4 text-[10px] font-mono space-y-1">
-                    <div className="text-[#2F6B4F] font-bold">Allowance: {plan.credits}</div>
-                    <div className="text-[#667168]">{plan.resetCycle}</div>
+                  {/* 6. Credit Allowance & 7. Reset / Expiry Info */}
+                  <div className="bg-[#F7F8F3] border border-[#DDE3DD]/80 rounded-xl p-3 mb-5 space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#667168]">Allowance</span>
+                      <span className="font-mono font-semibold text-[#2F6B4F]">{plan.credits}</span>
+                    </div>
+                    <div className="text-[11px] text-[#667168]">
+                      {plan.resetCycle}
+                    </div>
                   </div>
 
-                  <div className="space-y-2 mb-6">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#17221B] font-bold block mb-1">
-                      INCLUDED CAPABILITIES:
+                  {/* 8. Included Capabilities */}
+                  <div className="space-y-2.5 mb-6">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#667168] font-semibold block">
+                      What&apos;s included
                     </span>
-                    {plan.features.map((feat, fIdx) => (
-                      <div key={fIdx} className="flex items-start gap-2 text-[11px] text-[#17221B]">
-                        <span className="w-3.5 h-3.5 rounded-full bg-[#D8E8DC] text-[#2F6B4F] flex items-center justify-center text-[9px] font-bold mt-0.5 flex-shrink-0">
-                          ✓
-                        </span>
-                        <span className="leading-snug text-[#4A554E]">{feat}</span>
-                      </div>
-                    ))}
+                    <ul className="space-y-2">
+                      {plan.features.map((feat, fIdx) => (
+                        <li key={fIdx} className="flex items-start gap-2 text-xs text-[#17221B]">
+                          <span className="w-4 h-4 rounded-full bg-[#D8E8DC] text-[#2F6B4F] flex items-center justify-center text-[10px] font-bold mt-0.5 flex-shrink-0">
+                            ✓
+                          </span>
+                          <span className="leading-snug text-[#4A554E]">{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
 
+                {/* 9. Subscription Button */}
                 <button
-                  onClick={() => {
-                    if (plan.id === 'free') {
-                      showToast('You are on the Free tier.');
-                    } else {
-                      setCheckoutPlan(plan);
-                    }
-                  }}
-                  disabled={plan.isCurrent}
+                  type="button"
+                  onClick={() => openCheckoutModal(plan)}
+                  disabled={plan.isCurrent || (plan.id === 'free' && !isFreeActive)}
                   data-cursor="PAY"
-                  className={`w-full py-3 px-3 rounded-2xl text-xs font-semibold tracking-tight transition-all duration-200 text-center block ${
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold tracking-tight transition-colors duration-200 text-center ${
                     plan.isCurrent
-                      ? 'bg-[#D8E8DC] text-[#2F6B4F] cursor-default font-bold'
+                      ? 'bg-[#D8E8DC] text-[#2F6B4F] cursor-default'
+                      : plan.id === 'free'
+                      ? 'bg-[#F7F8F3] text-[#667168] border border-[#DDE3DD] cursor-default'
                       : plan.popular
-                      ? 'bg-[#2F6B4F] hover:bg-[#25563e] text-white shadow-sm hover:shadow-md cursor-pointer'
-                      : 'bg-[#17221B] hover:bg-[#2F6B4F] text-white shadow-sm cursor-pointer'
+                      ? 'bg-[#2F6B4F] hover:bg-[#25563e] text-white shadow-xs cursor-pointer'
+                      : 'bg-[#17221B] hover:bg-[#2F6B4F] text-white cursor-pointer'
                   }`}
                 >
                   {plan.buttonText}
                 </button>
-              </motion.div>
+              </div>
             ))}
           </div>
 
           {/* Billing & Invoice History Table (Real Ledger) */}
-          <div className="bg-[#FFFFFF] rounded-2xl md:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 md:pb-6 md:mb-6 border-b border-[#DDE3DD]">
+          <div className="bg-[#FFFFFF] rounded-2xl p-5 sm:p-7 border border-[#DDE3DD] shadow-[0_2px_12px_rgba(23,34,27,0.02)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#DDE3DD]">
               <div>
-                <span className="text-[11px] md:text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block mb-1">
-                  SERVER TRANSACTION LEDGER
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] font-semibold block mb-0.5">
+                  Billing & Credit Ledger
                 </span>
-                <h3 className="text-base md:text-xl font-bold text-[#17221B]">Audit Trail & Usage History</h3>
+                <h3 className="text-lg font-bold text-[#17221B]">Billing History & Usage</h3>
               </div>
               <button
+                type="button"
                 onClick={() => fetchLedger(25)}
-                className="text-xs font-mono px-3 py-1 rounded-full bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#2F6B4F] hover:text-white transition-colors"
+                className="text-xs font-mono px-3 py-1.5 rounded-lg bg-[#F7F8F3] border border-[#DDE3DD] text-[#2F6B4F] hover:bg-[#D8E8DC]/60 transition-colors cursor-pointer"
               >
-                ↻ REFRESH LEDGER
+                ↻ Refresh
               </button>
             </div>
 
             <div className="overflow-x-auto -mx-2 sm:mx-0">
-              <table className="w-full min-w-[520px] text-left text-xs font-mono">
+              <table className="w-full min-w-[560px] text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#DDE3DD] text-[#667168]">
-                    <th className="pb-3 font-semibold">DATE (UTC)</th>
-                    <th className="pb-3 font-semibold">TRANSACTION TYPE</th>
-                    <th className="pb-3 font-semibold">FEATURE / SCOPE</th>
-                    <th className="pb-3 font-semibold text-right">CHANGE</th>
-                    <th className="pb-3 font-semibold text-right">BALANCE (BEFORE → AFTER)</th>
+                  <tr className="border-b border-[#DDE3DD] text-[#667168] font-mono text-[11px]">
+                    <th className="pb-3 font-semibold">DATE</th>
+                    <th className="pb-3 font-semibold">TYPE</th>
+                    <th className="pb-3 font-semibold">DETAILS</th>
+                    <th className="pb-3 font-semibold text-right">CREDITS</th>
+                    <th className="pb-3 font-semibold text-right">BALANCE</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DDE3DD] text-[#17221B]">
                   {ledger && ledger.length > 0 ? (
-                    ledger.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-[#F7F8F3]/60 transition-colors">
-                        <td className="py-3 font-mono text-[11px] text-[#667168]">
-                          {new Date(entry.created_at).toLocaleString([], {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </td>
-                        <td className="py-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            entry.transaction_type === 'FEATURE_USAGE'
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : entry.transaction_type === 'PERIOD_RESET'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : entry.transaction_type === 'PLAN_PURCHASE'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-zinc-100 text-zinc-700'
+                    ledger.map((entry) => {
+                      const purchasePrice = entry.metadata?.price_inr ?? entry.metadata?.price ?? entry.metadata?.serverPriceInr;
+                      const purchasePlan = entry.metadata?.plan || entry.metadata?.purchased_plan;
+                      return (
+                        <tr key={entry.id} className="hover:bg-[#F7F8F3]/60 transition-colors">
+                          <td className="py-3 font-mono text-[11px] text-[#667168] whitespace-nowrap">
+                            {new Date(entry.created_at).toLocaleString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                          <td className="py-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                              entry.transaction_type === 'FEATURE_USAGE'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : entry.transaction_type === 'PERIOD_RESET'
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : entry.transaction_type === 'PLAN_PURCHASE'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-zinc-100 text-zinc-700'
+                            }`}>
+                              {entry.transaction_type}
+                            </span>
+                          </td>
+                          <td className="py-3 font-medium text-[#17221B]">
+                            {entry.transaction_type === 'PLAN_PURCHASE' && purchasePlan
+                              ? `${purchasePlan}${purchasePrice !== undefined ? ` (₹${purchasePrice})` : ''}`
+                              : entry.feature || 'SYSTEM'}
+                          </td>
+                          <td className={`py-3 text-right font-mono font-bold ${
+                            entry.credits < 0 ? 'text-rose-600' : 'text-emerald-600'
                           }`}>
-                            {entry.transaction_type}
-                          </span>
-                        </td>
-                        <td className="py-3 font-sans font-medium">
-                          {entry.feature || 'SYSTEM'}
-                        </td>
-                        <td className={`py-3 text-right font-bold ${
-                          entry.credits < 0 ? 'text-rose-600' : 'text-emerald-600'
-                        }`}>
-                          {entry.credits > 0 ? `+${entry.credits}` : entry.credits}
-                        </td>
-                        <td className="py-3 text-right text-[#667168]">
-                          {entry.balance_before} → <strong className="text-[#17221B]">{entry.balance_after}</strong>
-                        </td>
-                      </tr>
-                    ))
+                            {entry.credits > 0 ? `+${entry.credits}` : entry.credits}
+                          </td>
+                          <td className="py-3 text-right font-mono text-[#667168]">
+                            {entry.balance_before} → <strong className="text-[#17221B]">{entry.balance_after}</strong>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-[#667168] italic font-sans">
+                      <td colSpan={5} className="py-6 text-center text-[#667168] italic">
                         No transactions recorded yet. Take an interview or screen a resume to generate ledger entries.
                       </td>
                     </tr>
@@ -697,55 +790,80 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             </div>
           </div>
 
-          {/* Interactive Simulated Payment Modal */}
+          {/* Checkout Modal */}
           <AnimatePresence>
             {checkoutPlan && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17221B]/40 backdrop-blur-sm">
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17221B]/45 backdrop-blur-xs"
+                onClick={handleCloseCheckout}
+              >
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl space-y-6"
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.15 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-[#FFFFFF] border border-[#DDE3DD] rounded-2xl p-6 sm:p-7 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl space-y-5"
                 >
-                  <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-4">
+                  <div className="flex items-start justify-between border-b border-[#DDE3DD] pb-4">
                     <div>
-                      <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] font-semibold block">
-                        CHECKOUT DESK
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] font-semibold block">
+                        Order Summary
                       </span>
                       <h3 className="text-xl font-bold text-[#17221B] mt-0.5">
-                        {checkoutPlan.name}
+                        {checkoutPlan.name} Plan
                       </h3>
                     </div>
                     <div className="text-right">
                       <span className="text-2xl font-mono font-bold text-[#17221B]">
-                        {checkoutPlan.price}
+                        {checkoutPlan.priceDisplay}
                       </span>
-                      <span className="text-xs text-[#667168] block">/ {checkoutPlan.period}</span>
+                      <span className="text-xs text-[#667168] block">/ {checkoutPlan.durationDisplay}</span>
+                    </div>
+                  </div>
+
+                  {/* Order Breakdown */}
+                  <div className="bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl p-3.5 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#667168]">Plan Validity</span>
+                      <span className="font-medium text-[#17221B]">{checkoutPlan.durationDisplay} (one-time pass)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#667168]">Daily Credit Allowance</span>
+                      <span className="font-mono font-medium text-[#2F6B4F]">{checkoutPlan.credits}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 border-t border-[#DDE3DD]">
+                      <span className="font-semibold text-[#17221B]">Total Payable</span>
+                      <span className="font-mono font-bold text-[#17221B]">{checkoutPlan.priceDisplay}</span>
                     </div>
                   </div>
 
                   {/* Payment Method Selector */}
                   <div>
-                    <label className="block text-xs font-mono text-[#667168] mb-2 uppercase font-semibold">
-                      Select Payment Rails:
+                    <label className="block text-[11px] font-mono text-[#667168] mb-2 uppercase font-semibold">
+                      Payment Method
                     </label>
-                    <div className="grid grid-cols-3 gap-2 mb-4">
+                    <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'upi', label: 'UPI / QR', icon: '⚡' },
-                        { id: 'card', label: 'Cards', icon: '💳' },
-                        { id: 'netbanking', label: 'NetBank', icon: '🏦' },
+                        { id: 'upi', label: 'UPI' },
+                        { id: 'card', label: 'Card' },
+                        { id: 'netbanking', label: 'NetBanking' },
                       ].map((m) => (
                         <button
                           key={m.id}
-                          onClick={() => setPaymentMethod(m.id)}
-                          className={`p-3 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all ${
+                          type="button"
+                          disabled={isProcessingPayment}
+                          onClick={() => {
+                            setPaymentMethod(m.id);
+                            setCheckoutError('');
+                          }}
+                          className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                             paymentMethod === m.id
                               ? 'bg-[#D8E8DC] border-[#2F6B4F] text-[#2F6B4F]'
-                              : 'bg-[#F7F8F3] border-[#DDE3DD] text-[#667168]'
+                              : 'bg-[#F7F8F3] border-[#DDE3DD] text-[#667168] hover:text-[#17221B]'
                           }`}
                         >
-                          <span className="text-base">{m.icon}</span>
-                          <span>{m.label}</span>
+                          {m.label}
                         </button>
                       ))}
                     </div>
@@ -753,42 +871,58 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
                   {paymentMethod === 'upi' && (
                     <div>
-                      <label className="block text-xs text-[#667168] mb-1 font-mono">Enter UPI ID (GPay / PhonePe / Paytm):</label>
+                      <label className="block text-xs text-[#667168] mb-1.5 font-medium">
+                        UPI ID (Google Pay / PhonePe / Paytm)
+                      </label>
                       <input
                         type="text"
                         placeholder="username@okhdfcbank"
                         value={upiId}
+                        disabled={isProcessingPayment}
                         onChange={(e) => setUpiId(e.target.value)}
-                        className="w-full p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
+                        className="w-full p-2.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
                       />
                     </div>
                   )}
 
                   {paymentMethod === 'card' && (
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       <input
                         type="text"
                         placeholder="Card Number (4242 •••• •••• ••••)"
-                        className="w-full p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
-                      />      className="w-full p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
-                      /
-                      <div className="grid grid-cols-2 gap-2">
+                        value={cardNumber}
+                        disabled={isProcessingPayment}
+                        onChange={(e) => setCardNumber(e.target.value)}
+                        className="w-full p-2.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
+                      />
+                      <div className="grid grid-cols-2 gap-2.5">
                         <input
                           type="text"
                           placeholder="MM/YY"
-                          className="p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
+                          value={cardExpiry}
+                          disabled={isProcessingPayment}
+                          onChange={(e) => setCardExpiry(e.target.value)}
+                          className="p-2.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
                         />
                         <input
                           type="text"
                           placeholder="CVV"
-                          className="p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
+                          value={cardCvv}
+                          disabled={isProcessingPayment}
+                          onChange={(e) => setCardCvv(e.target.value)}
+                          className="p-2.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
                         />
                       </div>
                     </div>
                   )}
 
                   {paymentMethod === 'netbanking' && (
-                    <select className="w-full p-3 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]">
+                    <select
+                      value={selectedBank}
+                      disabled={isProcessingPayment}
+                      onChange={(e) => setSelectedBank(e.target.value)}
+                      className="w-full p-2.5 bg-[#F7F8F3] border border-[#DDE3DD] rounded-xl text-xs text-[#17221B] outline-none focus:border-[#2F6B4F]"
+                    >
                       <option>HDFC Bank</option>
                       <option>ICICI Bank</option>
                       <option>State Bank of India</option>
@@ -796,18 +930,28 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     </select>
                   )}
 
-                  <div className="flex items-center gap-3 pt-2">
+                  {checkoutError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                      {checkoutError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3 pt-1">
                     <button
-                      onClick={() => setCheckoutPlan(null)}
-                      className="flex-1 py-3 rounded-2xl bg-[#F7F8F3] text-[#667168] hover:bg-[#DDE3DD] text-xs font-semibold transition-colors"
+                      type="button"
+                      disabled={isProcessingPayment}
+                      onClick={handleCloseCheckout}
+                      className="flex-1 py-2.5 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] text-[#667168] hover:bg-[#E5E9E5] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Cancel
                     </button>
                     <button
+                      type="button"
+                      disabled={isProcessingPayment}
                       onClick={handleConfirmPayment}
-                      className="flex-1 py-3 rounded-2xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold transition-colors shadow-sm"
+                      className="flex-1 py-2.5 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-60"
                     >
-                      Pay & Activate ({checkoutPlan.price})
+                      {isProcessingPayment ? 'Verifying...' : `Pay ${checkoutPlan.priceDisplay} & Activate`}
                     </button>
                   </div>
                 </motion.div>
@@ -816,7 +960,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           </AnimatePresence>
 
           {/* AI Ethical & Advisory Disclaimer */}
-          <AIDisclaimer className="mt-8" />
+          <AIDisclaimer className="mt-6" />
 
         </div>
       </main>
@@ -891,22 +1035,87 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
             {/* Profile Avatar & Primary Info */}
             <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
-              <div className="w-20 h-20 bg-[#2F6B4F] rounded-3xl flex items-center justify-center text-white text-3xl font-bold shadow-sm relative">
-                {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
+              <div className="w-20 h-20 bg-[#2F6B4F] dark:bg-[#FF7028] rounded-3xl flex items-center justify-center text-white text-3xl font-bold shadow-sm relative flex-shrink-0">
+                {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
                 <span className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white" />
               </div>
-              <div className="flex-1">
-                <div className="flex items-center space-x-3">
-                  <h3 className="text-lg font-bold text-[#17221B]">
-                    {user?.name || 'User'}
-                  </h3>
-                  {user?.role && (
-                    <span className="text-xs bg-[#F7F8F3] text-[#2F6B4F] border border-[#DDE3DD] px-2.5 py-0.5 rounded-full font-mono">
-                      {user.role}
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm text-[#667168] mt-0.5">{user?.email || 'No email set'}</p>
+              <div className="flex-1 min-w-0">
+                {isEditingName ? (
+                  <form onSubmit={handleSaveName} className="space-y-2 max-w-md">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={editedName}
+                        onChange={(e) => {
+                          setEditedName(e.target.value);
+                          if (nameEditError) setNameEditError('');
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            setIsEditingName(false);
+                            setNameEditError('');
+                          }
+                        }}
+                        placeholder="Enter your name"
+                        maxLength={MAX_PROFILE_NAME_LENGTH}
+                        autoFocus
+                        disabled={isSavingName}
+                        className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/15 focus:border-[#2F6B4F] dark:focus:border-[#FF7028] outline-none text-sm font-medium text-[#17221B] dark:text-[#F5F3F0]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSavingName}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] dark:hover:opacity-90 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                      >
+                        {isSavingName ? 'Saving...' : 'Save'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingName(false);
+                          setNameEditError('');
+                        }}
+                        disabled={isSavingName}
+                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      {nameEditError ? (
+                        <p className="text-rose-600 dark:text-rose-400">{nameEditError}</p>
+                      ) : (
+                        <span className="text-[#667168] dark:text-[#8E8B85]">2–{MAX_PROFILE_NAME_LENGTH} characters</span>
+                      )}
+                      <span className="font-mono text-[#667168] dark:text-[#8E8B85]">
+                        {editedName.length}/{MAX_PROFILE_NAME_LENGTH}
+                      </span>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="text-lg font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                      {user?.name || 'User'}
+                    </h3>
+                    {user?.role && (
+                      <span className="text-xs bg-[#F7F8F3] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FF9B32] border border-[#DDE3DD] dark:border-white/10 px-2.5 py-0.5 rounded-full font-mono">
+                        {user.role}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleStartEditName}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors cursor-pointer"
+                      title="Edit profile name"
+                    >
+                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                )}
+                <p className="text-sm text-[#667168] dark:text-[#B2ADA7] mt-1">{user?.email || 'No email set'}</p>
               </div>
             </div>
 
@@ -1327,28 +1536,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
   // SUB-SECTION 6: Help & FAQ
   if (activeSection === 'help') {
-    const faqs = [
-      {
-        q: 'How does NavAI guarantee 100% ATS parseability?',
-        a: 'Our Resume Studio generates single-column linear hierarchies using pure semantic text blocks without tables, columns, text boxes, or floating headers. We benchmark all exports against the actual parsing schemas of Workday, Taleo, Greenhouse, and Lever.'
-      },
-      {
-        q: 'What is the Spirit Pass (₹100 for 12 days)?',
-        a: 'The Spirit Pass is an intensive 12-day sprint pass designed for candidates with active interview loops. It gives you 500 daily credits, deep resume screenings, real-time voice simulator rehearsals, and tailored question banks with zero auto-renewal traps.'
-      },
-      {
-        q: 'What is the Pro Architecture (₹200 for 30 days)?',
-        a: 'The Pro plan offers continuous career architecture with 500 daily credits, Voice AI rehearsals, resume screenings, metric bullet enhancers, and custom seniority interview rubrics.'
-      },
-      {
-        q: 'Is my uploaded resume and vocal audio kept private?',
-        a: 'Yes. NavAI adheres strictly to ephemeral client memory boundaries. Documents and audio streams are processed in temporary memory sessions and are never sold or trained on public models.'
-      },
-      {
-        q: 'What speech synthesis engine powers the Voice AI Simulator?',
-        a: 'The Voice AI Simulator uses ultra-low latency (~140ms) full-duplex neural speech models with conversational turn-taking, enabling natural interruptions and cadence feedback.'
-      }
-    ];
+    const faqs = NAVAI_FAQS;
 
     return (
       <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] min-h-screen text-[#17221B] font-['Inter',sans-serif] pb-24 md:pb-16`}>
@@ -1783,15 +1971,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             {/* Compact Interactive BotAvatar (tap to cycle mascot) */}
             <button
               type="button"
-              onClick={() => {
-                const types = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
-                const next = types[(types.indexOf(botType) + 1) % types.length];
-                setBotType(next);
-              }}
+              onClick={cycleBotType}
               title="Tap to switch mascot"
               className="flex-shrink-0 flex flex-col items-center justify-center p-1 rounded-2xl active:scale-95 transition-transform focus:outline-none"
             >
               <BotAvatar
+                key={botType}
                 type={botType}
                 size={168}
                 state={botState}
@@ -1985,6 +2170,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               >
                 <div className="relative">
                   <BotAvatar
+                    key={botType}
                     type={botType}
                     size={256}
                     state={botState}
@@ -2043,12 +2229,8 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 {/* Avatar type switcher */}
                 <button
                   type="button"
-                  onClick={() => {
-                    const types = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
-                    const next = types[(types.indexOf(botType) + 1) % types.length];
-                    setBotType(next);
-                  }}
-                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 transition-colors flex items-center gap-1"
+                  onClick={cycleBotType}
+                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 transition-colors flex items-center gap-1 cursor-pointer"
                   title="Cycle Bot Mascot"
                 >
                   <span className="capitalize">{botType}</span>

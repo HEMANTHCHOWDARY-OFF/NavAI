@@ -125,7 +125,7 @@ class AIProviderService {
       }
 
       if (!data?.success) {
-        throw new Error(data?.error || 'OpenRouter generation failed in Edge Function.');
+        throw new Error(data?.error || 'AI generation failed. Please try again.');
       }
 
       return data.data;

@@ -1,35 +1,45 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Settings, Shield, Save, AlertTriangle, CheckCircle2, Sliders } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
 
 export const SystemSettings = () => {
-  const [settings, setSettings] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, adminRole } = useAdminAuth();
+  const qc = useQueryClient();
+  const isSuperAdmin = adminRole === 'super_admin';
+
   const [updatingKey, setUpdatingKey] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  const { adminRole } = useAdminAuth();
-  const isSuperAdmin = adminRole === 'super_admin';
-
-  const fetchSettings = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  const { data: settings = [], isLoading } = useQuery({
+    queryKey: adminQueryKeys.settings(user?.id),
+    queryFn: async () => {
       const res = await adminApi.getSettings();
-      setSettings(res.data || []);
-    } catch (err) {
-      console.error('[SystemSettings] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      return res.data || [];
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+  const updateSettingMutation = useMutation({
+    mutationFn: ({ key, value }) => adminApi.updateSetting(key, { value }),
+    onSuccess: (_, { message }) => {
+      setSuccessMsg(message);
+      qc.invalidateQueries({ queryKey: adminQueryKeys.settings(user?.id) });
+    },
+    onError: (err, { fallbackError }) => {
+      setErrorMsg(err.message || fallbackError);
+    },
+    onSettled: () => {
+      setUpdatingKey(null);
+    },
+  });
 
-  const handleToggleMaintenance = async (currentSetting) => {
+  const handleToggleMaintenance = (currentSetting) => {
     if (!isSuperAdmin) return;
     const currentVal = currentSetting.value || {};
     const newEnabled = !currentVal.enabled;
@@ -37,23 +47,15 @@ export const SystemSettings = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    try {
-      await adminApi.updateSetting(currentSetting.key, {
-        value: {
-          ...currentVal,
-          enabled: newEnabled,
-        },
-      });
-      setSuccessMsg(`Maintenance mode ${newEnabled ? 'enabled' : 'disabled'} successfully.`);
-      await fetchSettings();
-    } catch (err) {
-      setErrorMsg(err.message || 'Error updating maintenance mode.');
-    } finally {
-      setUpdatingKey(null);
-    }
+    updateSettingMutation.mutate({
+      key: currentSetting.key,
+      value: { ...currentVal, enabled: newEnabled },
+      message: `Maintenance mode ${newEnabled ? 'enabled' : 'disabled'} successfully.`,
+      fallbackError: 'Error updating maintenance mode.',
+    });
   };
 
-  const handleToggleRegistration = async (currentSetting) => {
+  const handleToggleRegistration = (currentSetting) => {
     if (!isSuperAdmin) return;
     const currentVal = currentSetting.value || {};
     const newEnabled = !currentVal.enabled;
@@ -61,20 +63,12 @@ export const SystemSettings = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    try {
-      await adminApi.updateSetting(currentSetting.key, {
-        value: {
-          ...currentVal,
-          enabled: newEnabled,
-        },
-      });
-      setSuccessMsg(`Public registration ${newEnabled ? 'opened' : 'paused'} successfully.`);
-      await fetchSettings();
-    } catch (err) {
-      setErrorMsg(err.message || 'Error updating registration flag.');
-    } finally {
-      setUpdatingKey(null);
-    }
+    updateSettingMutation.mutate({
+      key: currentSetting.key,
+      value: { ...currentVal, enabled: newEnabled },
+      message: `Public registration ${newEnabled ? 'opened' : 'paused'} successfully.`,
+      fallbackError: 'Error updating registration flag.',
+    });
   };
 
   const maintenanceSetting = settings.find((s) => s.key === 'MAINTENANCE_MODE');
@@ -242,7 +236,7 @@ export const SystemSettings = () => {
             </div>
             <div className="flex justify-between py-1.5">
               <span>Failover Provider:</span>
-              <span className="font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028]">OpenRouter Free Open-Weights</span>
+              <span className="font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028]">NavAI Secondary Inference Node</span>
             </div>
           </div>
         </div>

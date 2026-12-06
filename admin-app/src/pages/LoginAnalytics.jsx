@@ -1,29 +1,26 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { ShieldCheck, UserX, ShieldAlert, Key, Lock, CheckCircle2, AlertOctagon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { DataTable } from '../components/common/DataTable';
 import { Badge } from '../components/common/Badge';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
 
 export const LoginAnalytics = () => {
-  const [data, setData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
 
-  const fetchAuthAnalytics = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  const { data = null, isLoading } = useQuery({
+    queryKey: adminQueryKeys.authAnalytics(user?.id),
+    queryFn: async () => {
       const res = await adminApi.getAuthAnalytics();
-      setData(res.data);
-    } catch (err) {
-      console.error('[LoginAnalytics] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchAuthAnalytics();
-  }, [fetchAuthAnalytics]);
+      return res.data;
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.ANALYTICS.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.ANALYTICS.gcTime,
+  });
 
   const securityColumns = [
     {

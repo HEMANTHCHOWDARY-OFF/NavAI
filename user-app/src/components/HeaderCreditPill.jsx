@@ -10,6 +10,10 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
     nextResetAt,
     subscriptionExpiresAt,
     formatTimeRemaining,
+    isLoading,
+    isError,
+    creditError,
+    refreshCredits,
     setIsAdminInspectorOpen,
   } = useCredits();
 
@@ -28,7 +32,8 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
   }, []);
 
   const isFreePlan = planType === 'FREE';
-  const percentage = Math.min(100, Math.max(0, Math.round((credits / creditLimit) * 100)));
+  const isBalanceReady = !isLoading && credits !== null && creditLimit !== null;
+  const percentage = isBalanceReady ? Math.min(100, Math.max(0, Math.round((credits / creditLimit) * 100))) : 0;
   const nextResetCountdown = formatTimeRemaining(nextResetAt);
   const expirationCountdown = subscriptionExpiresAt ? formatTimeRemaining(subscriptionExpiresAt) : null;
 
@@ -48,8 +53,21 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
 
         {/* Balance Display */}
         <span className="font-mono font-bold text-[#17221B] text-[11px] tracking-tight">
-          {credits}
-          <span className="text-[#667168] font-normal">/{creditLimit}</span>
+          {isBalanceReady ? (
+            <>
+              {credits}
+              <span className="text-[#667168] font-normal">/{creditLimit}</span>
+            </>
+          ) : isError ? (
+            <span
+              className="text-rose-600"
+              title={creditError?.message || 'Failed to sync credits from server'}
+            >
+              Sync error
+            </span>
+          ) : (
+            '...'
+          )}
         </span>
 
         {/* Tier Badge */}
@@ -89,9 +107,21 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
             <div className="flex justify-between items-baseline mb-1">
               <span className="text-[#667168] font-medium text-[11px]">Usage Allowance</span>
               <span className="font-mono font-bold text-[#17221B]">
-                {credits} / {creditLimit} credits
+                {isBalanceReady ? `${credits} / ${creditLimit} credits` : isError ? 'Sync failed' : 'Loading...'}
               </span>
             </div>
+            {isError && (
+              <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                <span className="truncate">{creditError?.message || 'Unable to load credits'}</span>
+                <button
+                  type="button"
+                  onClick={() => refreshCredits()}
+                  className="font-bold underline shrink-0 cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             <div className="w-full h-2 rounded-full bg-[#E5E9E5] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
@@ -140,7 +170,7 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
               }}
               className="w-full py-2 px-3 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white font-semibold text-center transition-all shadow-xs"
             >
-              {isFreePlan ? 'Upgrade to Paid Pass (₹100)' : 'Manage Subscriptions'}
+              {isFreePlan ? 'Upgrade to Starter (₹39)' : 'Manage Subscriptions'}
             </button>
             {import.meta.env.DEV && (
               <button

@@ -1,11 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, TabStopType } from 'docx';
 import { saveAs } from 'file-saver';
-import { pdf, PDFViewer } from '@react-pdf/renderer';
+import { pdf } from '@react-pdf/renderer';
 import ResumePDF from './ResumePDF';
 import AIDisclaimer from './AIDisclaimer';
 import ResumeDocumentPreview from './ResumeDocumentPreview';
+import ResumeLengthRecommendation from './ResumeLengthRecommendation';
+import ResumeSectionCustomizer from './ResumeSectionCustomizer';
+import { getResumeLengthRecommendation } from '../utils/resumeLengthAdvisor';
+import { resolveSectionConfig, createCustomSection } from '../utils/resumeSectionConfig';
 import { uploadResume } from '../services/storage';
 import {
   enhanceSummaryWithGemini,
@@ -14,122 +17,16 @@ import {
 import { useCredits } from '../contexts/CreditContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { careerMetricsService } from '../services/careerMetricsService';
-
-const cleanUrl = (url) => {
-  if (!url) return '';
-  return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-};
-
-const cleanSummary = (text) => {
-  if (!text) return '';
-  return text
-    .split(/\n\s*\n/)
-    .map(p => p.replace(/\r\n/g, '\n').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n\n');
-};
-
-const cleanBulletText = (b) => {
-  if (!b) return '';
-  return b
-    .replace(/\r\n/g, '\n')
-    .replace(/\s*\n\s*/g, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-};
-
-const hasMeaningfulData = (data) => {
-  if (!data || typeof data !== 'object') return false;
-
-  const pi = data.personalInfo || {};
-  if (
-    pi.name?.trim() ||
-    pi.jobTitle?.trim() ||
-    pi.email?.trim() ||
-    pi.phone?.trim() ||
-    pi.address?.trim() ||
-    pi.linkedin?.trim() ||
-    pi.github?.trim() ||
-    pi.portfolio?.trim() ||
-    pi.location?.city?.trim() ||
-    pi.location?.country?.trim()
-  ) {
-    return true;
-  }
-
-  if (data.professionalSummary?.trim()) {
-    return true;
-  }
-
-  if (data.title && data.title.trim() && data.title !== 'My Resume') {
-    return true;
-  }
-
-  if (Array.isArray(data.skills) && data.skills.some(s => s.category?.trim() || s.items?.some(i => i?.trim()))) {
-    return true;
-  }
-
-  if (Array.isArray(data.workExperience) && data.workExperience.some(w => w.jobTitle?.trim() || w.company?.trim() || w.duration?.trim() || w.bullets?.some(b => b?.trim()))) {
-    return true;
-  }
-
-  if (Array.isArray(data.projects) && data.projects.some(p => p.title?.trim() || p.technologies?.trim() || p.duration?.trim() || p.bullets?.some(b => b?.trim()))) {
-    return true;
-  }
-
-  if (Array.isArray(data.education) && data.education.some(e => e.degree?.trim() || e.institution?.trim() || e.graduationYear?.trim() || e.cgpaPercentage?.trim())) {
-    return true;
-  }
-
-  if (Array.isArray(data.certifications) && data.certifications.some(c => c.name?.trim() || c.authority?.trim() || c.link?.trim() || c.url?.trim())) {
-    return true;
-  }
-
-  if (Array.isArray(data.achievements) && data.achievements.some(a => a.title?.trim() || a.issuer?.trim())) {
-    return true;
-  }
-
-  if (Array.isArray(data.volunteer) && data.volunteer.some(v => v.role?.trim() || v.organization?.trim() || v.contributions?.some(c => c?.trim()))) {
-    return true;
-  }
-
-  if (Array.isArray(data.languages) && data.languages.some(l => l.name?.trim() || l.proficiency?.trim())) {
-    return true;
-  }
-
-  if (Array.isArray(data.references) && data.references.some(r => r.name?.trim() || r.designation?.trim() || r.company?.trim() || r.email?.trim() || r.phone?.trim())) {
-    return true;
-  }
-
-  return false;
-};
-
-const getStoredResumeData = (user) => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const userKey = user?.id ? `navai_resume_previous_data_${user.id}` : null;
-    const globalKey = 'navai_resume_previous_data';
-    const raw = (userKey && localStorage.getItem(userKey)) || localStorage.getItem(globalKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return hasMeaningfulData(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-};
-
-const saveResumeDataLocally = (data, user) => {
-  if (typeof window === 'undefined' || !data) return;
-  try {
-    const serialized = JSON.stringify(data);
-    localStorage.setItem('navai_resume_previous_data', serialized);
-    if (user?.id) {
-      localStorage.setItem(`navai_resume_previous_data_${user.id}`, serialized);
-    }
-  } catch (err) {
-    console.warn('Failed to save previous resume data locally:', err);
-  }
-};
+import {
+  withDefaults,
+  prepareForExport,
+  getAtsIssues,
+  getStoredResumeData,
+  saveResumeDataLocally,
+  purgeLegacyGlobalData,
+  hasMeaningfulData,
+} from '../utils/resumeData';
+import { buildResumeDocxBlob, resumeFileName } from '../utils/resumeDocx';
 
 const NavAiIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -152,6 +49,225 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
   const [enhanceError, setEnhanceError] = useState(null);
   const [enhanceModelUsed, setEnhanceModelUsed] = useState(null);
   const [mobileTab, setMobileTab] = useState('editor'); // 'editor' | 'preview' on small screens
+  const [preferredLength, setPreferredLength] = useState('auto');
+
+  const lengthRecommendation = useMemo(
+    () => getResumeLengthRecommendation({ formData, user, preferredLength }),
+    [formData, user, preferredLength]
+  );
+
+  const resolvedSectionConfig = useMemo(
+    () => resolveSectionConfig(formData, user),
+    [formData, user]
+  );
+
+  // Section customization handlers
+  const handleReorderSections = (nextSections) => {
+    setFormData(prev => ({
+      ...prev,
+      sectionConfig: {
+        isCustomOrder: true,
+        sections: nextSections.map(s => ({
+          id: s.id,
+          heading: s.heading,
+          visible: s.visible,
+        })),
+      },
+    }));
+  };
+
+  const handleSwapSections = (sourceId, targetId) => {
+    setFormData(prev => {
+      const current = resolveSectionConfig(prev, user);
+      const next = [...current.sections];
+      const idxA = next.findIndex(s => s.id === sourceId);
+      const idxB = next.findIndex(s => s.id === targetId);
+      if (idxA === -1 || idxB === -1 || idxA === idxB) return prev;
+      const [moved] = next.splice(idxA, 1);
+      next.splice(idxB, 0, moved);
+      return {
+        ...prev,
+        sectionConfig: {
+          isCustomOrder: true,
+          sections: next.map(s => ({
+            id: s.id,
+            heading: s.heading,
+            visible: s.visible,
+          })),
+        },
+      };
+    });
+  };
+
+  const handleToggleSectionVisibility = (sectionId) => {
+    setFormData(prev => {
+      const current = resolveSectionConfig(prev, user);
+      const updated = current.sections.map(s =>
+        s.id === sectionId ? { ...s, visible: !s.visible } : s
+      );
+      return {
+        ...prev,
+        sectionConfig: {
+          isCustomOrder: current.isCustomOrder,
+          sections: updated.map(s => ({
+            id: s.id,
+            heading: s.heading,
+            visible: s.visible,
+          })),
+        },
+      };
+    });
+  };
+
+  const handleRenameSectionHeading = (sectionId, newHeading) => {
+    setFormData(prev => {
+      const current = resolveSectionConfig(prev, user);
+      const updated = current.sections.map(s =>
+        s.id === sectionId ? { ...s, heading: newHeading } : s
+      );
+      const updatedCustom = Array.isArray(prev.customSections)
+        ? prev.customSections.map(cs =>
+            cs.id === sectionId ? { ...cs, title: newHeading } : cs
+          )
+        : [];
+      return {
+        ...prev,
+        customSections: updatedCustom,
+        sectionConfig: {
+          isCustomOrder: current.isCustomOrder,
+          sections: updated.map(s => ({
+            id: s.id,
+            heading: s.heading,
+            visible: s.visible,
+          })),
+        },
+      };
+    });
+  };
+
+  const handleAddCustomSection = (title) => {
+    const newSec = createCustomSection(title);
+    setFormData(prev => {
+      const current = resolveSectionConfig(prev, user);
+      const nextCustom = [...(prev.customSections || []), newSec];
+      const nextSections = [
+        ...current.sections.map(s => ({ id: s.id, heading: s.heading, visible: s.visible })),
+        { id: newSec.id, heading: newSec.title, visible: true },
+      ];
+      return {
+        ...prev,
+        customSections: nextCustom,
+        sectionConfig: {
+          isCustomOrder: current.isCustomOrder,
+          sections: nextSections,
+        },
+      };
+    });
+  };
+
+  const handleDeleteCustomSection = (sectionId) => {
+    setFormData(prev => {
+      const nextCustom = (prev.customSections || []).filter(cs => cs.id !== sectionId);
+      const nextSaved = (prev.sectionConfig?.sections || []).filter(s => s.id !== sectionId);
+      return {
+        ...prev,
+        customSections: nextCustom,
+        sectionConfig: {
+          ...(prev.sectionConfig || {}),
+          sections: nextSaved,
+        },
+      };
+    });
+  };
+
+  const handleResetSectionConfig = () => {
+    setFormData(prev => ({
+      ...prev,
+      sectionConfig: {
+        isCustomOrder: false,
+        sections: [],
+      },
+    }));
+  };
+
+  const handleCustomItemChange = (sectionId, itemIdx, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        const items = [...(cs.items || [])];
+        items[itemIdx] = { ...items[itemIdx], [field]: value };
+        return { ...cs, items };
+      }),
+    }));
+  };
+
+  const handleCustomBulletChange = (sectionId, itemIdx, bulletIdx, value) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        const items = [...(cs.items || [])];
+        const bullets = [...(items[itemIdx]?.bullets || [''])];
+        bullets[bulletIdx] = value;
+        items[itemIdx] = { ...items[itemIdx], bullets };
+        return { ...cs, items };
+      }),
+    }));
+  };
+
+  const addCustomBullet = (sectionId, itemIdx) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        const items = [...(cs.items || [])];
+        const bullets = [...(items[itemIdx]?.bullets || []), ''];
+        items[itemIdx] = { ...items[itemIdx], bullets };
+        return { ...cs, items };
+      }),
+    }));
+  };
+
+  const removeCustomBullet = (sectionId, itemIdx, bulletIdx) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        const items = [...(cs.items || [])];
+        const bullets = (items[itemIdx]?.bullets || []).filter((_, i) => i !== bulletIdx);
+        items[itemIdx] = { ...items[itemIdx], bullets: bullets.length ? bullets : [''] };
+        return { ...cs, items };
+      }),
+    }));
+  };
+
+  const addCustomItem = (sectionId) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        return {
+          ...cs,
+          items: [...(cs.items || []), { title: '', subtitle: '', date: '', bullets: [''] }],
+        };
+      }),
+    }));
+  };
+
+  const removeCustomItem = (sectionId, itemIdx) => {
+    setFormData(prev => ({
+      ...prev,
+      customSections: (prev.customSections || []).map(cs => {
+        if (cs.id !== sectionId) return cs;
+        const items = (cs.items || []).filter((_, i) => i !== itemIdx);
+        return {
+          ...cs,
+          items: items.length ? items : [{ title: '', subtitle: '', date: '', bullets: [''] }],
+        };
+      }),
+    }));
+  };
 
   // Bullet point enhancement state
   const [enhancingBulletKey, setEnhancingBulletKey] = useState(null);
@@ -160,38 +276,41 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
   const [hasPreviousData, setHasPreviousData] = useState(() => !!getStoredResumeData(user));
   const [loadedSuccess, setLoadedSuccess] = useState(false);
 
-  // Synchronize button visibility if user changes or local storage has saved data
+  // Synchronize button visibility if user changes and purge legacy shared key
   useEffect(() => {
-    const existing = getStoredResumeData(user);
-    if (existing) {
-      setHasPreviousData(true);
-    }
+    purgeLegacyGlobalData(user);
+    setHasPreviousData(!!getStoredResumeData(user));
   }, [user?.id]);
 
-  // Automatically save previously entered data locally whenever meaningful changes occur
+  // Automatically save previously entered data locally (debounced)
   useEffect(() => {
-    if (hasMeaningfulData(formData)) {
+    if (!hasMeaningfulData(formData)) return undefined;
+    const timer = setTimeout(() => {
       saveResumeDataLocally(formData, user);
       setHasPreviousData(true);
-    }
-  }, [formData, user]);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [formData, user?.id]);
 
   const handleLoadPreviousData = () => {
     const stored = getStoredResumeData(user);
     if (!stored) return;
 
-    setFormData(prev => ({
-      ...prev,
-      ...stored,
-      personalInfo: {
-        ...prev.personalInfo,
-        ...(stored.personalInfo || {}),
-        location: {
-          ...(prev.personalInfo?.location || {}),
-          ...(stored.personalInfo?.location || {})
-        }
-      }
-    }));
+    setFormData(prev => {
+      const safePrev = withDefaults(prev);
+      return {
+        ...safePrev,
+        ...stored,
+        personalInfo: {
+          ...safePrev.personalInfo,
+          ...(stored.personalInfo || {}),
+          location: {
+            ...safePrev.personalInfo.location,
+            ...(stored.personalInfo?.location || {}),
+          },
+        },
+      };
+    });
 
     setLoadedSuccess(true);
     setTimeout(() => {
@@ -264,7 +383,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
       });
       setPrevSummary(formData.professionalSummary);
       handleInputChange('professionalSummary', null, null, enhancedSummary);
-      setEnhanceModelUsed(modelUsed || 'Gemini');
+      setEnhanceModelUsed('NavAI Engine');
     } catch (err) {
       console.error('AI Enhance failed:', err);
       setEnhanceError('Enhancement failed. Please try again.');
@@ -341,60 +460,35 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
   };
 
   const addSubField = (section, index, field) => {
-    setFormData(prev => {
-      const newData = { ...prev };
-      newData[section][index][field].push('');
-      return newData;
-    });
+    setFormData(prev => ({
+      ...prev,
+      [section]: prev[section].map((entry, i) =>
+        i === index ? { ...entry, [field]: [...(entry[field] || []), ''] } : entry
+      ),
+    }));
   };
 
   const removeSubField = (section, index, field, subIndex) => {
-    setFormData(prev => {
-      const newData = { ...prev };
-      newData[section][index][field].splice(subIndex, 1);
-      return newData;
-    });
+    setFormData(prev => ({
+      ...prev,
+      [section]: prev[section].map((entry, i) => {
+        if (i !== index) return entry;
+        const next = (entry[field] || []).filter((_, j) => j !== subIndex);
+        return { ...entry, [field]: next.length ? next : [''] };
+      }),
+    }));
   };
 
-  const validateForm = () => {
-    const { personalInfo, professionalSummary, skills, workExperience, projects, education } = formData;
-    if (!personalInfo.name || !personalInfo.email || !personalInfo.phone) {
-      return false;
-    }
-    if (!professionalSummary) {
-      return false;
-    }
-    if (skills.length === 0 || skills[0].category === '') {
-      return false;
-    }
-    if (workExperience.length === 0 || workExperience[0].jobTitle === '') {
-      return false;
-    }
-    if (projects.length === 0 || projects[0].title === '') {
-      return false;
-    }
-    if (education.length === 0 || education[0].degree === '') {
-      return false;
-    }
-    return true;
-  };
-
-  const isValid = useMemo(() => validateForm(), [formData.personalInfo.name, formData.personalInfo.email, formData.personalInfo.phone, formData.professionalSummary, formData.skills, formData.workExperience, formData.projects, formData.education]);
+  const atsIssues = useMemo(() => getAtsIssues(formData), [formData]);
+  const isValid = atsIssues.length === 0;
 
   const handlePdfDownload = async () => {
     setPdfLoading(true);
     try {
-      const blob = await pdf(<ResumePDF data={formData} />).toBlob();
-      const url = URL.createObjectURL(blob);
-      const safeName = (formData?.personalInfo?.name || 'Resume').replace(/\s+/g, '_');
-      const fileName = `${safeName}_Resume.pdf`;
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const exportData = prepareForExport(formData);
+      const blob = await pdf(<ResumePDF data={exportData} user={user} />).toBlob();
+      const fileName = resumeFileName(exportData.personalInfo.name, 'pdf');
+      saveAs(blob, fileName);
 
       // Persist to private Supabase Storage and enforce 2-resume retention
       if (user?.id) {
@@ -403,7 +497,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
       }
 
       // Record in real-time career metrics telemetry
-      careerMetricsService.recordResumeGenerated(user?.id, { fileName, atsCompliant: true });
+      careerMetricsService.recordResumeGenerated(user?.id, { fileName, atsCompliant: isValid });
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Failed to generate PDF. Please try again.');
@@ -416,453 +510,16 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
     setIsGeneratingDOCX(true);
 
     try {
-      await generateDOCX(formData);
+      const blob = await buildResumeDocxBlob(formData, user);
+      const fileName = resumeFileName(formData?.personalInfo?.name, 'docx');
+      saveAs(blob, fileName);
+      careerMetricsService.recordResumeGenerated(user?.id, { fileName, atsCompliant: isValid });
     } catch (error) {
       console.error('Error generating DOCX:', error);
       alert('Failed to generate DOCX. Please try again.');
     } finally {
       setIsGeneratingDOCX(false);
     }
-  };
-
-  const generateDOCX = async (data) => {
-    const {
-      personalInfo = {}, professionalSummary = '', skills = [], workExperience = [], projects = [],
-      education = [], certifications = [], achievements = [], volunteer = [], languages = [], references = []
-    } = data || {};
-
-    // ── DOCX DESIGN CONSTANTS (EXACT ATS SPECIFICATION) ───────────────
-    // docx sizes in half-points (e.g. 10pt = 20, 20pt = 40)
-    const BLACK_HEX   = '111111';
-    const MID_HEX     = '333333';
-    const MUTED_HEX   = '555555';
-    const LINK_HEX    = '0b4ea2';
-
-    const SZ_NAME     = 44;  // 22pt Bold (Arial)
-    const SZ_ROLE     = 22;  // 11pt Bold (Arial)
-    const SZ_SECTION  = 25;  // 12.5pt Bold (Arial)
-    const SZ_JOBTITLE = 22;  // 11pt Bold (Arial)
-    const SZ_BODY     = 20;  // 10pt Regular (Arial)
-    const SZ_SKILLS   = 20;  // 10pt (Arial)
-    const SZ_META     = 20;  // 10pt (Arial)
-    const SZ_CONTACT  = 20;  // 10pt (Arial)
-
-    // A4 page = 11906 twips wide. Margins 0.65 in ≈ 936 twips
-    const MARGIN_H    = 936;
-    const MARGIN_V    = 864;  // ~0.6 in
-
-    // Tab stop at right edge of text area: 11906 - 2*936 = 10034 twips
-    const RIGHT_TAB   = 10034;
-
-    const sp = (after, before = 0) => ({ after, before, line: 276, lineRule: 'auto' });
-
-    // ── HELPERS ──────────────────────────────────────────────────────
-
-    const cleanDocxUrl = (url) => (url ? url.trim().replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '');
-    const formatCertText = (raw) => {
-      if (!raw) return '';
-      const trimmed = raw.trim();
-      if (/^https?:\/\//i.test(trimmed) || trimmed.includes('.com') || trimmed.includes('.org') || trimmed.includes('.net') || trimmed.includes('.in') || trimmed.includes('.edu')) {
-        const cleaned = cleanDocxUrl(trimmed);
-        if (cleaned.length <= 32 && !cleaned.includes('certificate/') && !cleaned.includes('verify/')) {
-          return cleaned;
-        }
-        return 'Certificate Link';
-      }
-      return trimmed.length > 35 ? `${trimmed.slice(0, 32)}...` : trimmed;
-    };
-
-    /** Black, uppercase section heading with thin black rule underneath, keep-with-next */
-    const sectionHeading = (label) => new Paragraph({
-      children: [new TextRun({ text: label.toUpperCase(), bold: true, size: SZ_SECTION, color: BLACK_HEX })],
-      spacing: sp(50, 160),
-      keepNext: true,
-      border: {
-        bottom: { style: BorderStyle.SINGLE, size: 6, color: BLACK_HEX, space: 4 },
-      },
-    });
-
-    /** Right-aligned date tab for entry header rows */
-    const withDateTab = (leftRuns, dateText) => {
-      const runs = [...leftRuns];
-      if (dateText) {
-        runs.push(
-          new TextRun({ text: '\t' }),
-          new TextRun({ text: dateText, size: SZ_META, color: MID_HEX }),
-        );
-      }
-      return runs;
-    };
-
-    /** Single bullet paragraph — content verbatim */
-    const bullet = (text, spacingObj = sp(30)) => new Paragraph({
-      children: [new TextRun({ text: `\u2022  ${text}`, size: SZ_BODY, color: BLACK_HEX })],
-      spacing: spacingObj,
-      indent: { left: 240, hanging: 0 },
-    });
-
-    const bulletsList = (arr, isLastEntry = false) => {
-      const valid = (arr || []).filter(b => b && typeof b === 'string' && b.trim());
-      return valid.map((b, bi) => {
-        const isLastBullet = bi === valid.length - 1;
-        const spacingObj = isLastBullet ? sp(isLastEntry ? 100 : 60) : sp(30);
-        return bullet(b, spacingObj);
-      });
-    };
-
-    // ── DOCUMENT BODY ─────────────────────────────────────────────────
-    const body = [];
-
-    // ── 1. HEADER (Centered, ATS standard) ───────────────────────────
-    if (personalInfo.name) {
-      body.push(
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          children: [new TextRun({ text: personalInfo.name, bold: true, size: SZ_NAME, color: BLACK_HEX })],
-          spacing: sp(20, 0),
-          keepNext: true,
-        }),
-      );
-    }
-
-    const jobTitle = personalInfo.jobTitle || workExperience?.[0]?.jobTitle || '';
-    if (jobTitle) {
-      body.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        children: [new TextRun({ text: jobTitle, bold: true, size: SZ_ROLE, color: MID_HEX })],
-        spacing: sp(30),
-        keepNext: true,
-      }));
-    }
-
-    const locationStr = [
-      personalInfo.location?.city,
-      personalInfo.location?.country,
-    ].filter(Boolean).join(', ');
-
-    const contactLine1 = [
-      personalInfo.address,
-      locationStr,
-      personalInfo.email,
-      personalInfo.phone,
-    ].filter(p => p && p.trim());
-
-    if (contactLine1.length > 0) {
-      body.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        children: [new TextRun({ text: contactLine1.join(' | '), size: SZ_CONTACT, color: MID_HEX })],
-        spacing: sp(20),
-        keepNext: true,
-      }));
-    }
-
-    const contactLinks = [
-      personalInfo.linkedin ? cleanUrl(personalInfo.linkedin) : null,
-      personalInfo.github ? cleanUrl(personalInfo.github) : null,
-      personalInfo.portfolio ? cleanUrl(personalInfo.portfolio) : null,
-    ].filter(Boolean);
-
-    if (contactLinks.length > 0) {
-      body.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        children: [new TextRun({ text: contactLinks.join(' | '), size: SZ_CONTACT, color: LINK_HEX })],
-        spacing: sp(80),
-      }));
-    }
-
-    // ── 2. PROFESSIONAL SUMMARY ──────────────────────────────────────
-    if (professionalSummary && professionalSummary.trim()) {
-      body.push(sectionHeading('Professional Summary'));
-      cleanSummary(professionalSummary).split('\n\n').forEach((para) => {
-        body.push(new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          children: [new TextRun({ text: para, size: SZ_BODY, color: BLACK_HEX })],
-          spacing: sp(100),
-        }));
-      });
-    }
-
-    // ── 3. TECHNICAL SKILLS ──────────────────────────────────────────
-    const hasSkills = skills.some(s => s.items?.some(i => i && i.trim()));
-    if (hasSkills) {
-      body.push(sectionHeading('Technical Skills'));
-      skills.forEach((skill, idx) => {
-        const valid = (skill.items || []).filter(i => i && i.trim());
-        const cat = (skill.category || '').trim().replace(/:\s*$/, '');
-        if (cat && valid.length > 0) {
-          const isLast = idx === skills.length - 1;
-          body.push(new Paragraph({
-            children: [
-              new TextRun({ text: `${cat}: `, bold: true, size: SZ_SKILLS, color: BLACK_HEX }),
-              new TextRun({ text: valid.join(', '), size: SZ_SKILLS, color: BLACK_HEX }),
-            ],
-            spacing: sp(isLast ? 100 : 40),
-          }));
-        }
-      });
-    }
-
-    // ── 4. EXPERIENCE ────────────────────────────────────────────────
-    const expEntries = workExperience.filter(e => e.jobTitle || e.company);
-    if (expEntries.length > 0) {
-      body.push(sectionHeading('Experience'));
-      expEntries.forEach((exp, idx) => {
-        const isLast = idx === expEntries.length - 1;
-        // Job title | Date
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: exp.jobTitle || '', bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            exp.duration || ''
-          ),
-          spacing: sp(20),
-          keepNext: true,
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        // Company | Location
-        const locStr2 = [exp.location?.city, exp.location?.country].filter(Boolean).join(', ');
-        const subParts = [exp.company, locStr2].filter(Boolean).join(', ');
-        if (subParts) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: subParts, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(40),
-            keepNext: true,
-          }));
-        }
-        const bArr = bulletsList(exp.bullets, isLast);
-        body.push(...bArr);
-        if (bArr.length === 0) {
-          body.push(new Paragraph({ children: [], spacing: sp(isLast ? 100 : 60) }));
-        }
-      });
-    }
-
-    // ── 5. PROJECTS ──────────────────────────────────────────────────
-    const projEntries = projects.filter(p => p.title);
-    if (projEntries.length > 0) {
-      body.push(sectionHeading('Projects'));
-      projEntries.forEach((proj, idx) => {
-        const isLast = idx === projEntries.length - 1;
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: proj.title, bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            proj.duration || ''
-          ),
-          spacing: sp(20),
-          keepNext: true,
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        const rawTech = typeof proj.technologies === 'string'
-          ? proj.technologies
-          : (proj.technologies || []).filter(Boolean).join(', ');
-        const techStr = rawTech && rawTech.toLowerCase().startsWith('tech stack:')
-          ? rawTech
-          : rawTech ? `Tech Stack: ${rawTech}` : '';
-        if (techStr) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: techStr, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(40),
-            keepNext: true,
-          }));
-        }
-        const bArr = bulletsList(proj.bullets, isLast);
-        body.push(...bArr);
-        if (bArr.length === 0) {
-          body.push(new Paragraph({ children: [], spacing: sp(isLast ? 100 : 60) }));
-        }
-      });
-    }
-
-    // ── 6. EDUCATION ─────────────────────────────────────────────────
-    const eduEntries = education.filter(e => e.degree || e.institution);
-    if (eduEntries.length > 0) {
-      body.push(sectionHeading('Education'));
-      eduEntries.forEach((edu, idx) => {
-        const isLast = idx === eduEntries.length - 1;
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: edu.degree || '', bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            edu.duration || edu.graduationYear || ''
-          ),
-          spacing: sp(20),
-          keepNext: true,
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        const eduSub = [edu.institution, edu.cgpaPercentage].filter(Boolean).join(' | ');
-        if (eduSub) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: eduSub, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(isLast ? 100 : 60),
-          }));
-        }
-      });
-    }
-
-    // ── 7. SPOKEN LANGUAGES (Single line with middots) ─────────────
-    const langEntries = languages.filter(l => l.name || l.language);
-    if (langEntries.length > 0) {
-      body.push(sectionHeading('Spoken Languages'));
-      const langText = langEntries
-        .map(l => `${l.name || l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`)
-        .join(' · ');
-      body.push(new Paragraph({
-        children: [new TextRun({ text: langText, size: SZ_BODY, color: BLACK_HEX })],
-        spacing: sp(100),
-      }));
-    }
-
-    // ── 8. CERTIFICATIONS ────────────────────────────────────────────
-    const certEntries = certifications.filter(c => c.name);
-    if (certEntries.length > 0) {
-      body.push(sectionHeading('Certifications'));
-      certEntries.forEach((cert, idx) => {
-        const isLast = idx === certEntries.length - 1;
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: cert.name, bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            cert.completionYear || cert.validity || ''
-          ),
-          spacing: sp(20),
-          keepNext: !!cert.authority,
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        const certLink = cert.link || cert.url;
-        if (cert.authority || certLink) {
-          const metaRuns = [];
-          if (cert.authority) {
-            metaRuns.push(new TextRun({ text: cert.authority, size: SZ_META, color: MID_HEX, italics: true }));
-          }
-          if (certLink) {
-            if (cert.authority) {
-              metaRuns.push(new TextRun({ text: ' | ', size: SZ_META, color: MID_HEX }));
-            }
-            metaRuns.push(new TextRun({ text: formatCertText(certLink), size: SZ_META, color: '0b4ea2' }));
-          }
-          body.push(new Paragraph({
-            children: metaRuns,
-            spacing: sp(isLast ? 100 : 50),
-          }));
-        }
-      });
-    }
-
-    // ── 9. ACHIEVEMENTS ──────────────────────────────────────────────
-    const achEntries = achievements.filter(a => a.title || a.description);
-    if (achEntries.length > 0) {
-      body.push(sectionHeading('Achievements'));
-      achEntries.forEach((ach, idx) => {
-        const isLast = idx === achEntries.length - 1;
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: ach.title || '', bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            ach.date || ''
-          ),
-          spacing: sp(20),
-          keepNext: !!(ach.issuer || ach.description),
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        if (ach.issuer) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: ach.issuer, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(20),
-            keepNext: !!ach.description,
-          }));
-        }
-        if (ach.description) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: ach.description, size: SZ_BODY, color: BLACK_HEX })],
-            spacing: sp(isLast ? 100 : 50),
-          }));
-        }
-      });
-    }
-
-    // ── 10. VOLUNTEER ────────────────────────────────────────────────
-    const volEntries = volunteer.filter(v => v.role);
-    if (volEntries.length > 0) {
-      body.push(sectionHeading('Volunteer Experience'));
-      volEntries.forEach((vol, idx) => {
-        const isLast = idx === volEntries.length - 1;
-        body.push(new Paragraph({
-          children: withDateTab(
-            [new TextRun({ text: vol.role, bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-            vol.duration || ''
-          ),
-          spacing: sp(20),
-          keepNext: true,
-          tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB }],
-        }));
-        if (vol.organization) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: vol.organization, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(40),
-            keepNext: true,
-          }));
-        }
-        const bArr = bulletsList(vol.contributions, isLast);
-        body.push(...bArr);
-        if (bArr.length === 0) {
-          body.push(new Paragraph({ children: [], spacing: sp(isLast ? 100 : 60) }));
-        }
-      });
-    }
-
-    // ── 11. REFERENCES ───────────────────────────────────────────────
-    const refEntries = references.filter(r => r.name);
-    if (refEntries.length > 0) {
-      body.push(sectionHeading('References'));
-      refEntries.forEach((ref, idx) => {
-        const isLast = idx === refEntries.length - 1;
-        body.push(new Paragraph({
-          children: [new TextRun({ text: ref.name, bold: true, size: SZ_JOBTITLE, color: BLACK_HEX })],
-          spacing: sp(20),
-          keepNext: !!(ref.designation || ref.email || ref.phone),
-        }));
-        const refSubtitle = [ref.designation, ref.company].filter(Boolean).join(', ');
-        if (refSubtitle) {
-          body.push(new Paragraph({
-            children: [new TextRun({ text: refSubtitle, size: SZ_META, color: MID_HEX, italics: true })],
-            spacing: sp(20),
-            keepNext: !!(ref.email || ref.phone),
-          }));
-        }
-        if (ref.email || ref.phone) {
-          body.push(new Paragraph({
-            children: [new TextRun({
-              text: [ref.email, ref.phone].filter(Boolean).join(' | '),
-              size: SZ_META, color: MID_HEX,
-            })],
-            spacing: sp(isLast ? 100 : 60),
-          }));
-        }
-      });
-    }
-
-    // ── ASSEMBLE DOCUMENT ─────────────────────────────────────────────
-    const doc = new Document({
-      styles: {
-        default: {
-          document: {
-            run: {
-              font: 'Arial',
-            },
-          },
-        },
-      },
-      sections: [{
-        properties: {
-          page: {
-            size: { width: 11906, height: 16838 }, // A4 in twips
-            margin: { top: MARGIN_V, bottom: MARGIN_V, left: MARGIN_H, right: MARGIN_H },
-          },
-        },
-        children: body,
-      }],
-    });
-
-    const blob = await Packer.toBlob(doc);
-    const docxName = `${(personalInfo.name || 'Resume').replace(/\s+/g, '_')}_Resume.docx`;
-    saveAs(blob, docxName);
-    careerMetricsService.recordResumeGenerated(user?.id, { fileName: docxName, atsCompliant: true });
   };
 
 
@@ -956,6 +613,25 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
         {/* AI Ethical & Advisory Disclaimer */}
         <AIDisclaimer className="mb-2" />
 
+        {/* Resume Length Recommendation (at the top) */}
+        <ResumeLengthRecommendation
+          recommendation={lengthRecommendation}
+          preferredLength={preferredLength}
+          onPreferredLengthChange={setPreferredLength}
+        />
+
+        {/* Section Customization: Show/Hide, Drag-and-Drop Reorder, Rename, Custom Sections */}
+        <ResumeSectionCustomizer
+          resolvedConfig={resolvedSectionConfig}
+          formData={formData}
+          onReorder={handleReorderSections}
+          onToggleVisibility={handleToggleSectionVisibility}
+          onRenameHeading={handleRenameSectionHeading}
+          onAddCustomSection={handleAddCustomSection}
+          onDeleteCustomSection={handleDeleteCustomSection}
+          onResetDefault={handleResetSectionConfig}
+        />
+
         {/* Resume Builder Form Card */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -1012,7 +688,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               />
               <input
                 type="tel"
-                placeholder="Mobile Number (e.g., +91 91002 14477) *"
+                placeholder="Mobile Number (e.g., +91 897845562) *"
                 value={formData.personalInfo.phone}
                 onChange={(e) => handleInputChange('personalInfo', null, 'phone', e.target.value)}
                 className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
@@ -1093,7 +769,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                       />
                     </svg>
-                    Enhancing with Gemini…
+                    Enhancing with NavAI…
                   </>
                 ) : (
                   <>
@@ -1724,6 +1400,87 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               + Add Reference
             </button>
           </details>
+
+          {/* Custom Sections Editor */}
+          {(formData.customSections || []).map((customSec) => (
+            <details key={customSec.id} open className="mb-6 border-t border-[#DDE3DD] pt-4">
+              <summary className="text-sm sm:text-2xl font-semibold text-gray-900 mb-2.5 sm:mb-4 cursor-pointer flex items-center justify-between">
+                <span>{customSec.title} (Custom Section)</span>
+              </summary>
+              {(customSec.items || []).map((item, itemIdx) => (
+                <div key={itemIdx} className="mb-4 p-3 sm:p-4 border border-gray-200 rounded-xl bg-[#F7F8F3]/40">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    <input
+                      type="text"
+                      placeholder="Entry Title (e.g., Paper / Award / Role)"
+                      value={item.title || ''}
+                      onChange={(e) => handleCustomItemChange(customSec.id, itemIdx, 'title', e.target.value)}
+                      className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Subtitle / Venue / Organization"
+                      value={item.subtitle || ''}
+                      onChange={(e) => handleCustomItemChange(customSec.id, itemIdx, 'subtitle', e.target.value)}
+                      className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Date / Year"
+                      value={item.date || ''}
+                      onChange={(e) => handleCustomItemChange(customSec.id, itemIdx, 'date', e.target.value)}
+                      className="px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                    />
+                  </div>
+                  <div className="space-y-2 mb-2">
+                    {(item.bullets || ['']).map((bullet, bIdx) => (
+                      <div key={bIdx} className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Detail / Bullet point..."
+                          value={bullet}
+                          onChange={(e) => handleCustomBulletChange(customSec.id, itemIdx, bIdx, e.target.value)}
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                        />
+                        {(item.bullets || []).length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeCustomBullet(customSec.id, itemIdx, bIdx)}
+                            className="px-2.5 py-1 text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => addCustomBullet(customSec.id, itemIdx)}
+                      className="text-xs font-semibold text-[#2F6B4F] hover:text-[#25563e] cursor-pointer"
+                    >
+                      + Add Bullet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCustomItem(customSec.id, itemIdx)}
+                      className="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer"
+                    >
+                      Remove Entry
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => addCustomItem(customSec.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2F6B4F] hover:bg-[#25563e] text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
+              >
+                + Add Entry to {customSec.title}
+              </button>
+            </details>
+          ))}
         </motion.div>
 
         {/* Real-Time Resume Preview & Download Options */}
@@ -1733,10 +1490,28 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           transition={{ duration: 0.4, delay: 0.14 }}
           className={`space-y-6 ${mobileTab === 'preview' ? 'block' : 'hidden md:block'}`}
         >
-          <ResumeDocumentPreview formData={formData} />
+          <ResumeDocumentPreview
+            formData={formData}
+            user={user}
+            onSwapSections={handleSwapSections}
+            onToggleVisibility={handleToggleSectionVisibility}
+          />
 
           {/* Generate Resume Button */}
           <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
+            {lengthRecommendation.fitMessage && (
+              <div
+                role="status"
+                className={`mb-4 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border ${
+                  lengthRecommendation.fitStatus === 'exceeds_one_page' ||
+                  lengthRecommendation.fitStatus === 'exceeds_target'
+                    ? 'bg-[#FFFBEB] dark:bg-[#2A2210] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
+                    : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#D8E8DC]'
+                }`}
+              >
+                {lengthRecommendation.fitMessage}
+              </div>
+            )}
             <button
               onClick={handlePdfDownload}
               disabled={pdfLoading || isGeneratingDOCX}
@@ -1754,9 +1529,11 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
               {isGeneratingDOCX ? 'Compiling DOCX Document...' : 'Download Resume (DOCX)'}
             </button>
             {!isValid && (
-              <p className="text-[#667168] dark:text-[#8E9B91] text-xs mt-3 text-center font-medium font-mono">
-                Note: Some fields remain empty. Filling complete details maximizes ATS heuristic matching.
-              </p>
+              <ul className="text-[#667168] dark:text-[#8E9B91] text-xs mt-3 text-center font-medium space-y-0.5">
+                {atsIssues.map((msg) => (
+                  <li key={msg}>{msg}</li>
+                ))}
+              </ul>
             )}
           </div>
         </motion.div>

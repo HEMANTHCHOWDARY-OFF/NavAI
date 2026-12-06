@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
+import { supabase } from '../utils/supabaseClient';
 import { creditService } from '../services/creditService';
+import { CACHE_POLICIES, queryKeys } from '../lib/queryClient';
 import {
   CREDIT_COSTS,
   FREE_BASE_CREDITS,
@@ -21,10 +24,10 @@ export const useCredits = () => {
 
 export const CreditProvider = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
-  const [creditData, setCreditData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [ledger, setLedger] = useState([]);
-  
+  const qc = useQueryClient();
+  const userId = user?.id;
+  const enabled = Boolean(isAuthenticated && userId);
+
   // Insufficient credits modal state
   const [insufficientModal, setInsufficientModal] = useState({
     isOpen: false,
@@ -38,51 +41,77 @@ export const CreditProvider = ({ children }) => {
   // Admin inspector modal state
   const [isAdminInspectorOpen, setIsAdminInspectorOpen] = useState(false);
 
+  // Critical server-state query: deduplicated across consumers, 15s staleTime, 60s liveness sync
+  const {
+    data: creditData = null,
+    isLoading,
+    isError,
+    error: creditError,
+    refetch: refetchCreditsQuery,
+  } = useQuery({
+    queryKey: queryKeys.credits(userId),
+    queryFn: () => creditService.getUserCredits(userId),
+    enabled,
+    staleTime: CACHE_POLICIES.CRITICAL.staleTime,
+    gcTime: CACHE_POLICIES.CRITICAL.gcTime,
+    refetchOnWindowFocus: CACHE_POLICIES.CRITICAL.refetchOnWindowFocus,
+    refetchInterval: enabled ? 60000 : false,
+  });
+
+  // Credit ledger query (reuses cached ledger on Pricing/Profile revisit)
+  const {
+    data: ledger = [],
+    refetch: refetchLedgerQuery,
+  } = useQuery({
+    queryKey: queryKeys.creditLedger(userId, 25),
+    queryFn: () => creditService.getCreditLedger(userId, 25),
+    enabled,
+    staleTime: CACHE_POLICIES.CRITICAL.staleTime,
+    gcTime: CACHE_POLICIES.STANDARD.gcTime,
+    refetchOnWindowFocus: false,
+  });
+
   // Authoritative refresh of credit data from backend
   const refreshCredits = useCallback(async () => {
-    if (!isAuthenticated || !user?.id) {
-      setCreditData(null);
-      setIsLoading(false);
-      return null;
-    }
-
+    if (!enabled) return null;
     try {
-      const data = await creditService.getUserCredits(user.id);
-      if (data) {
-        setCreditData(data);
-      }
-      return data;
+      const result = await refetchCreditsQuery();
+      return result.data ?? null;
     } catch (err) {
       console.error('[CreditContext] Failed to load credits:', err);
       return null;
-    } finally {
-      setIsLoading(false);
     }
-  }, [isAuthenticated, user?.id]);
+  }, [enabled, refetchCreditsQuery]);
 
-  // Initial load and periodic liveness sync
+  // Re-fetch authoritative balance on tab focus (visibilitychange)
   useEffect(() => {
-    let mounted = true;
-    if (isAuthenticated && user?.id) {
-      setIsLoading(true);
-      refreshCredits();
-    } else {
-      setCreditData(null);
-      setIsLoading(false);
-    }
-
-    // Periodic check every 60 seconds to catch expired resets automatically
-    const interval = setInterval(() => {
-      if (mounted && isAuthenticated && user?.id) {
-        refreshCredits();
+    if (!enabled) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refetchCreditsQuery();
       }
-    }, 60000);
-
-    return () => {
-      mounted = false;
-      clearInterval(interval);
     };
-  }, [isAuthenticated, user?.id, refreshCredits]);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [enabled, refetchCreditsQuery]);
+
+  // Subscribe to Realtime updates on this user's subscription row
+  useEffect(() => {
+    if (!enabled || userId === 'demo-guest-user') return;
+    const channel = supabase
+      .channel(`credits:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_subscriptions', filter: `user_id=eq.${userId}` },
+        () => {
+          qc.invalidateQueries({ queryKey: queryKeys.credits(userId) });
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [enabled, userId, qc]);
 
   // Format countdowns: e.g. "4 days 7 hours", "8 hours 32 minutes"
   const formatTimeRemaining = (targetDate) => {
@@ -115,6 +144,7 @@ export const CreditProvider = ({ children }) => {
     const result = await creditService.consumeCredits(feature, metadata, user.id);
 
     if (!result.success && result.code === 'INSUFFICIENT_CREDITS') {
+      await refetchCreditsQuery();
       setInsufficientModal({
         isOpen: true,
         feature,
@@ -127,12 +157,8 @@ export const CreditProvider = ({ children }) => {
     }
 
     if (result.success) {
-      // Sync local state
-      setCreditData((prev) => ({
-        ...prev,
-        credits_remaining: result.creditsRemaining,
-        next_credit_reset_at: result.nextResetAt || prev?.next_credit_reset_at,
-      }));
+      await refetchCreditsQuery();
+      qc.invalidateQueries({ queryKey: queryKeys.creditLedger(user.id, 25) });
       return { success: true, ...result };
     }
 
@@ -149,20 +175,34 @@ export const CreditProvider = ({ children }) => {
 
     const result = await creditService.purchasePlan(planType, paymentMetadata, user.id);
     if (result.success) {
-      await refreshCredits();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.credits(user.id) }),
+        qc.invalidateQueries({ queryKey: queryKeys.creditLedger(user.id, 25) }),
+      ]);
     }
     return result;
   };
 
   /**
-   * Fetch credit ledger records
+   * Fetch credit ledger records (reuses TanStack Query cache when fresh)
    */
-  const fetchLedger = async (limit = 25) => {
+  const fetchLedger = useCallback(async (limit = 25) => {
     if (!user?.id) return [];
-    const entries = await creditService.getCreditLedger(user.id, limit);
-    setLedger(entries);
+    if (limit === 25) {
+      const data = await qc.ensureQueryData({
+        queryKey: queryKeys.creditLedger(user.id, 25),
+        queryFn: () => creditService.getCreditLedger(user.id, 25),
+        staleTime: CACHE_POLICIES.CRITICAL.staleTime,
+      });
+      return data;
+    }
+    const entries = await qc.fetchQuery({
+      queryKey: queryKeys.creditLedger(user.id, limit),
+      queryFn: () => creditService.getCreditLedger(user.id, limit),
+      staleTime: CACHE_POLICIES.CRITICAL.staleTime,
+    });
     return entries;
-  };
+  }, [user?.id, qc]);
 
   // Keyboard shortcut for internal Admin / Developer Inspector (Dev Only): Ctrl + Shift + C
   useEffect(() => {
@@ -185,8 +225,8 @@ export const CreditProvider = ({ children }) => {
 
   const value = {
     creditData,
-    credits: creditData?.credits_remaining ?? FREE_BASE_CREDITS,
-    creditLimit: creditData?.credit_limit ?? FREE_BASE_CREDITS,
+    credits: creditData ? creditData.credits_remaining : null,
+    creditLimit: creditData ? creditData.credit_limit : null,
     planType: creditData?.plan_type ?? 'FREE',
     planDetails,
     subscriptionStatus: creditData?.subscription_status ?? 'FREE',
@@ -194,6 +234,8 @@ export const CreditProvider = ({ children }) => {
     subscriptionExpiresAt: creditData?.subscription_expires_at,
     totalCreditsConsumed: creditData?.total_credits_consumed ?? 0,
     isLoading,
+    isError,
+    creditError,
     refreshCredits,
     consume,
     purchase,

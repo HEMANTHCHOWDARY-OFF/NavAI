@@ -45,6 +45,12 @@ import { handleGetAuditLogs } from './routes/admin/auditLogs';
 import { handleGetRoles, handleAssignRole, handleRevokeRole } from './routes/admin/roles';
 import { handleGetSettings, handleUpdateSetting } from './routes/admin/settings';
 import { handleGetAuthAnalytics } from './routes/admin/authAnalytics';
+import {
+  handleClaimSession,
+  handleHeartbeatSession,
+  handleValidateSession,
+  handleLogoutSession,
+} from './routes/authSession';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -84,6 +90,56 @@ export default {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
       );
+    }
+
+    // 2.5 Single-Device Session Management (/api/auth/session/*)
+    if (path.startsWith('/api/auth/session')) {
+      const rl = await checkRateLimit(request, env);
+      if (rl.limited && rl.response) {
+        return withCors(rl.response);
+      }
+
+      const authResult = await authenticateRequest(request, env);
+      if (authResult.errorResponse || !authResult.user || !authResult.accessToken) {
+        return withCors(authResult.errorResponse!);
+      }
+
+      try {
+        if (path === '/api/auth/session/claim' && request.method === 'POST') {
+          return withCors(
+            await handleClaimSession(request, env, authResult.user, authResult.accessToken)
+          );
+        }
+        if (path === '/api/auth/session/heartbeat' && request.method === 'POST') {
+          return withCors(
+            await handleHeartbeatSession(request, env, authResult.user, authResult.accessToken)
+          );
+        }
+        if (path === '/api/auth/session/validate' && request.method === 'GET') {
+          return withCors(
+            await handleValidateSession(request, env, authResult.user, authResult.accessToken)
+          );
+        }
+        if (path === '/api/auth/session/logout' && request.method === 'POST') {
+          return withCors(
+            await handleLogoutSession(request, env, authResult.user, authResult.accessToken)
+          );
+        }
+        return withCors(
+          new Response(
+            JSON.stringify({ error: 'Not Found', message: `Session route '${path}' does not exist.` }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Internal Server Error';
+        return withCors(
+          new Response(JSON.stringify({ error: 'Internal Error', message }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        );
+      }
     }
 
     // 3. Administrative API Namespace (/api/admin/*)

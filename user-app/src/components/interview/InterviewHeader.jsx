@@ -20,7 +20,7 @@ export const InterviewHeader = ({
   className = '',
 }) => {
   return (
-    <header className={`w-full bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
+    <header className={`w-full bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
       
       {/* Left: Brand Identity & Session Mode */}
       <div className="flex items-center space-x-3 min-w-0">
@@ -41,7 +41,7 @@ export const InterviewHeader = ({
         <div className="h-4 w-px bg-[#E4EAE8] dark:bg-white/10 hidden sm:block" />
 
         {/* Interview Type & Interviewer Name Badges */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="hidden sm:flex items-center gap-2 min-w-0">
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF9B32] border border-[#CCE3DA] dark:border-[#FF7028]/30 truncate">
             {interviewType} Interview
           </span>

@@ -1,71 +1,73 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { UserCog, Plus, Shield, Trash2, CheckCircle2, AlertTriangle, Key } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
 import { ALLOWED_ADMIN_ROLES } from '../../../shared/validation/schemas';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
 
 export const AdminRoleManagement = () => {
-  const [roles, setRoles] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, adminRole } = useAdminAuth();
+  const qc = useQueryClient();
+  const isSuperAdmin = adminRole === 'super_admin';
 
   // Assign Role Modal
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [targetEmail, setTargetEmail] = useState('');
   const [selectedRole, setSelectedRole] = useState('admin');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalError, setModalError] = useState(null);
 
-  const { user, adminRole } = useAdminAuth();
-  const isSuperAdmin = adminRole === 'super_admin';
-
-  const fetchRoles = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  const { data: roles = [], isLoading } = useQuery({
+    queryKey: adminQueryKeys.roles(user?.id),
+    queryFn: async () => {
       const res = await adminApi.getRoles();
-      setRoles(res.data || []);
-    } catch (err) {
-      console.error('[AdminRoleManagement] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      return res.data || [];
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  useEffect(() => {
-    fetchRoles();
-  }, [fetchRoles]);
-
-  const handleAssignRole = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setModalError(null);
-
-    try {
-      await adminApi.assignRole({
-        email: targetEmail.trim(),
-        role: selectedRole,
-      });
+  const assignMutation = useMutation({
+    mutationFn: (payload) => adminApi.assignRole(payload),
+    onSuccess: () => {
       setIsAssignModalOpen(false);
       setTargetEmail('');
-      await fetchRoles();
-    } catch (err) {
+      setModalError(null);
+      qc.invalidateQueries({ queryKey: adminQueryKeys.roles(user?.id) });
+    },
+    onError: (err) => {
       setModalError(err.message || 'Failed to assign role.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    },
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (targetUserId) => adminApi.revokeRole(targetUserId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: adminQueryKeys.roles(user?.id) });
+    },
+    onError: (err) => {
+      alert(`Error revoking role: ${err.message}`);
+    },
+  });
+
+  const isSubmitting = assignMutation.isPending;
+
+  const handleAssignRole = (e) => {
+    e.preventDefault();
+    setModalError(null);
+    assignMutation.mutate({
+      email: targetEmail.trim(),
+      role: selectedRole,
+    });
   };
 
-  const handleRevokeRole = async (targetUserId, targetEmail) => {
-    if (!window.confirm(`Revoke administrative access for ${targetEmail}?`)) return;
-
-    try {
-      await adminApi.revokeRole(targetUserId);
-      await fetchRoles();
-    } catch (err) {
-      alert(`Error revoking role: ${err.message}`);
-    }
+  const handleRevokeRole = (targetUserId, email) => {
+    if (!window.confirm(`Revoke administrative access for ${email}?`)) return;
+    revokeMutation.mutate(targetUserId);
   };
 
   const columns = [

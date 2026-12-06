@@ -380,7 +380,7 @@ const executeInterviewPrompt = async ({ systemPrompt, prompt, temperature = 0.6 
     console.warn('[QuestionEngine] Gemini call failed:', geminiErr?.message);
   }
 
-  throw new Error('Both Groq and Gemini interview inference pipelines failed.');
+  throw new Error('Interview inference pipelines are temporarily unavailable. Please try again.');
 };
 
 /**

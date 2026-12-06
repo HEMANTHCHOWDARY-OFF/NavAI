@@ -238,7 +238,9 @@ export const listUserResumes = async () => {
     .limit(MAX_RESUMES_PER_USER);
 
   if (error) {
-    console.error('[Storage Service] Error listing resumes:', error);
+    if (error.code !== 'PGRST205' && !error.message?.includes('schema cache')) {
+      console.error('[Storage Service] Error listing resumes:', error);
+    }
     return [];
   }
 

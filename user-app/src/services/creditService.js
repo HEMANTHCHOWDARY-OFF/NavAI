@@ -182,6 +182,17 @@ class CreditService {
     return currentState;
   }
 
+  clearLocalCreditCache(userId) {
+    try {
+      if (userId) {
+        localStorage.removeItem(`${LOCAL_CREDITS_KEY}_${userId}`);
+        localStorage.removeItem(`${LOCAL_LEDGER_KEY}_${userId}`);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   /**
    * Fetch authoritative credit summary
    */
@@ -195,28 +206,34 @@ class CreditService {
       return state;
     }
 
-    try {
-      // 1. Try Supabase RPC first
-      const { data, error } = await supabase.rpc('get_user_credits', {
-        p_user_id: userId,
-      });
+    // Server is the sole source of truth for authenticated users; never cache or fall back to localStorage.
+    const { data, error } = await supabase.rpc('get_user_credits', {
+      p_user_id: userId,
+    });
 
-      if (!error && data) {
-        this._saveLocalState(userId, data);
-        return data;
-      }
-
-      // If RPC fails (e.g. migration not yet applied in remote Supabase), fall back gracefully
-      console.info('[CreditService] RPC get_user_credits unavailable, using local credit machine:', error?.message);
-    } catch (err) {
-      console.warn('[CreditService] RPC fetch caught error:', err);
+    if (!error && data) {
+      return data;
     }
 
-    // Fallback state evaluation
-    let state = this._getLocalState(userId);
-    state = this._evaluateLazyResetAndExpiration(state);
-    this._saveLocalState(userId, state);
-    return state;
+    console.error('[CreditService] get_user_credits RPC failed:', error);
+
+    // Fallback to direct server-side SELECT on user_subscriptions (still server-authoritative)
+    const { data: subRow, error: selectError } = await supabase
+      .from('user_subscriptions')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (selectError) {
+      console.error('[CreditService] user_subscriptions SELECT failed:', selectError);
+      throw new Error(error?.message || selectError.message || 'Failed to load credit balance.');
+    }
+
+    if (!subRow) {
+      throw new Error(error?.message || 'No subscription row found for user.');
+    }
+
+    return subRow;
   }
 
   /**
@@ -280,91 +297,46 @@ class CreditService {
       };
     }
 
-    try {
-      // 1. Try Supabase RPC call
-      const { data, error } = await supabase.rpc('consume_user_credits', {
-        p_feature: resolvedFeature,
-        p_metadata: metadata,
-        p_user_id: userId,
-      });
+    const { data, error } = await supabase.rpc('consume_user_credits', {
+      p_feature: resolvedFeature,
+      p_metadata: metadata,
+      p_user_id: userId,
+    });
 
-      if (!error && data) {
-        if (!data.success && data.code === 'INSUFFICIENT_CREDITS') {
-          return {
-            success: false,
-            code: 'INSUFFICIENT_CREDITS',
-            required: data.required || cost,
-            remaining: data.remaining || 0,
-            nextResetAt: data.next_reset_at,
-            planType: data.plan_type || 'FREE',
-            error: data.error || 'Insufficient credits.',
-          };
-        }
-
-        if (data.success) {
-          // Update cached state
-          const cached = this._getLocalState(userId);
-          cached.credits_remaining = data.credits_remaining;
-          cached.total_credits_consumed = (cached.total_credits_consumed || 0) + data.credits_deducted;
-          this._saveLocalState(userId, cached);
-          return {
-            success: true,
-            creditsDeducted: data.credits_deducted,
-            creditsRemaining: data.credits_remaining,
-            feature: data.feature,
-            transactionId: data.transaction_id,
-            nextResetAt: data.next_reset_at,
-          };
-        }
-      }
-
-      console.info('[CreditService] RPC consume_user_credits unavailable, using local credit machine:', error?.message);
-    } catch (err) {
-      console.warn('[CreditService] RPC deduction caught error:', err);
+    if (error) {
+      throw new Error(error.message || 'Credit deduction failed on server.');
     }
 
-    // Fallback: Atomic local state evaluation
-    let state = this._getLocalState(userId);
-    state = this._evaluateLazyResetAndExpiration(state);
-
-    if (state.credits_remaining < cost) {
-      this._saveLocalState(userId, state);
+    if (!data?.success && data?.code === 'INSUFFICIENT_CREDITS') {
       return {
         success: false,
         code: 'INSUFFICIENT_CREDITS',
-        required: cost,
-        remaining: state.credits_remaining,
-        nextResetAt: state.next_credit_reset_at,
-        planType: state.plan_type,
-        error: 'You do not have enough credits for this action.',
+        required: data.required ?? cost,
+        remaining: data.remaining ?? 0,
+        nextResetAt: data.next_reset_at,
+        planType: data.plan_type || 'FREE',
+        error: data.error || 'Insufficient credits.',
       };
     }
 
-    const prevBalance = state.credits_remaining;
-    state.credits_remaining -= cost;
-    state.total_credits_consumed = (state.total_credits_consumed || 0) + cost;
-    this._saveLocalState(userId, state);
-
-    this._addLocalLedger(userId, {
-      feature: resolvedFeature,
-      transaction_type: 'FEATURE_USAGE',
-      credits: -cost,
-      balance_before: prevBalance,
-      balance_after: state.credits_remaining,
-      metadata,
-    });
+    if (!data?.success) {
+      throw new Error(data?.error || 'Credit deduction failed on server.');
+    }
 
     return {
       success: true,
-      creditsDeducted: cost,
-      creditsRemaining: state.credits_remaining,
-      feature: resolvedFeature,
-      nextResetAt: state.next_credit_reset_at,
+      creditsDeducted: data.credits_deducted,
+      creditsRemaining: data.credits_remaining,
+      feature: data.feature,
+      transactionId: data.transaction_id,
+      nextResetAt: data.next_reset_at,
     };
   }
 
   /**
    * Authoritative Plan Purchase / Upgrade
+   * Never trusts client-supplied price or credit allowances; derives them from central config
+   * and validates against duplicate / in-flight activations.
    */
   async purchasePlan(planType, paymentMetadata = {}, userId) {
     if (!userId) {
@@ -373,78 +345,142 @@ class CreditService {
 
     const plan = getPlanDetails(planType);
     if (!plan || plan.id === 'free') {
-      throw new Error('Invalid plan selection.');
+      throw new Error('Invalid plan selection. Please choose Starter, Pro, or Premium.');
     }
+
+    // In-flight & duplicate activation guard
+    const lockKey = `${userId}:${plan.code}`;
+    if (this._activePurchaseLocks?.has(lockKey)) {
+      throw new Error('A subscription activation for this plan is already in progress.');
+    }
+    if (!this._activePurchaseLocks) {
+      this._activePurchaseLocks = new Set();
+    }
+
+    const idempotencyKey =
+      paymentMetadata?.idempotencyKey ||
+      `navai_${plan.code}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    // Strip any untrusted price/credit overrides from client metadata
+    const sanitizedMetadata = {
+      method: paymentMetadata?.method || 'upi',
+      upiId: paymentMetadata?.method === 'upi' ? paymentMetadata?.upiId : undefined,
+      idempotencyKey,
+      serverPriceInr: plan.price,
+      serverCredits: PAID_BASE_CREDITS,
+      durationDays: plan.durationDays,
+    };
+
+    this._activePurchaseLocks.add(lockKey);
 
     try {
-      const { data, error } = await supabase.rpc('purchase_user_plan', {
-        p_plan_type: plan.code,
-        p_payment_metadata: paymentMetadata,
-        p_user_id: userId,
-      });
-
-      if (!error && data?.success) {
-        const cached = this._getLocalState(userId);
-        cached.plan_type = data.plan_type;
-        cached.subscription_status = data.subscription_status;
-        cached.credits_remaining = data.credits_remaining;
-        cached.credit_limit = data.credit_limit;
-        cached.subscription_expires_at = data.subscription_expires_at;
-        cached.next_credit_reset_at = data.next_credit_reset_at;
-        this._saveLocalState(userId, cached);
-        return { success: true, data };
+      // Check idempotency against recent local ledger
+      const recentLedger = this._getLocalLedger(userId, 10);
+      const alreadyProcessed = recentLedger.some(
+        (tx) =>
+          tx.transaction_type === 'PLAN_PURCHASE' &&
+          tx.metadata?.idempotencyKey &&
+          tx.metadata.idempotencyKey === idempotencyKey
+      );
+      if (alreadyProcessed) {
+        throw new Error('This payment has already been processed.');
       }
 
-      console.info('[CreditService] RPC purchase_user_plan unavailable, using local machine:', error?.message);
-    } catch (err) {
-      console.warn('[CreditService] RPC purchase caught error:', err);
+      try {
+        const { data, error } = await supabase.rpc('purchase_user_plan', {
+          p_plan_type: plan.code,
+          p_payment_metadata: sanitizedMetadata,
+          p_user_id: userId,
+        });
+
+        if (!error && data?.success) {
+          const cached = this._getLocalState(userId);
+          cached.plan_type = data.plan_type;
+          cached.subscription_status = data.subscription_status;
+          cached.credits_remaining = data.credits_remaining;
+          cached.credit_limit = data.credit_limit;
+          cached.subscription_expires_at = data.subscription_expires_at;
+          cached.next_credit_reset_at = data.next_credit_reset_at;
+          this._saveLocalState(userId, cached);
+          return { success: true, data };
+        }
+
+        if (data && !data.success && data.code) {
+          throw new Error(data.error || 'Plan activation failed on server.');
+        }
+
+        console.info('[CreditService] RPC purchase_user_plan unavailable, using local machine:', error?.message);
+      } catch (err) {
+        if (err?.message?.includes('already') || err?.message?.includes('Plan activation failed')) {
+          throw err;
+        }
+        console.warn('[CreditService] RPC purchase caught error:', err);
+      }
+
+      // Fallback: Local purchase state update (authoritative config values only)
+      const now = new Date();
+      const durationDays = plan.durationDays || 30;
+      const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+      const nextReset = new Date(now.getTime() + PAID_RESET_HOURS * 60 * 60 * 1000);
+
+      const state = this._getLocalState(userId);
+
+      // Prevent accidental duplicate activation of the exact same active paid plan
+      if (
+        state.subscription_status === 'ACTIVE' &&
+        getPlanDetails(state.plan_type).code === plan.code &&
+        state.subscription_expires_at &&
+        new Date(state.subscription_expires_at) > now
+      ) {
+        throw new Error(`Your ${plan.name} plan is already active.`);
+      }
+
+      const prevBalance = state.credits_remaining;
+
+      state.plan_type = plan.code;
+      state.subscription_status = 'ACTIVE';
+      state.subscription_started_at = now.toISOString();
+      state.subscription_expires_at = expiresAt.toISOString();
+      state.credit_limit = PAID_BASE_CREDITS;
+      state.credits_remaining = PAID_BASE_CREDITS;
+      state.credit_period_started_at = now.toISOString();
+      state.next_credit_reset_at = nextReset.toISOString();
+
+      this._saveLocalState(userId, state);
+      this._addLocalLedger(userId, {
+        feature: 'SYSTEM',
+        transaction_type: 'PLAN_PURCHASE',
+        credits: PAID_BASE_CREDITS - prevBalance,
+        balance_before: prevBalance,
+        balance_after: PAID_BASE_CREDITS,
+        metadata: {
+          plan: plan.name,
+          code: plan.code,
+          price: plan.price,
+          priceDisplay: plan.priceDisplay,
+          currency: 'INR',
+          durationDays,
+          method: sanitizedMetadata.method,
+          idempotencyKey,
+          expiresAt: expiresAt.toISOString(),
+        },
+      });
+
+      return {
+        success: true,
+        data: {
+          plan_type: plan.code,
+          subscription_status: 'ACTIVE',
+          credits_remaining: PAID_BASE_CREDITS,
+          credit_limit: PAID_BASE_CREDITS,
+          subscription_expires_at: expiresAt.toISOString(),
+          next_credit_reset_at: nextReset.toISOString(),
+          price_inr: plan.price,
+        },
+      };
+    } finally {
+      this._activePurchaseLocks.delete(lockKey);
     }
-
-    // Fallback: Local purchase simulation
-    const now = new Date();
-    const durationDays = plan.durationDays || 30;
-    const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
-    const nextReset = new Date(now.getTime() + PAID_RESET_HOURS * 60 * 60 * 1000);
-
-    const state = this._getLocalState(userId);
-    const prevBalance = state.credits_remaining;
-
-    state.plan_type = plan.code;
-    state.subscription_status = 'ACTIVE';
-    state.subscription_started_at = now.toISOString();
-    state.subscription_expires_at = expiresAt.toISOString();
-    state.credit_limit = PAID_BASE_CREDITS;
-    state.credits_remaining = PAID_BASE_CREDITS;
-    state.credit_period_started_at = now.toISOString();
-    state.next_credit_reset_at = nextReset.toISOString();
-
-    this._saveLocalState(userId, state);
-    this._addLocalLedger(userId, {
-      feature: 'SYSTEM',
-      transaction_type: 'PLAN_PURCHASE',
-      credits: PAID_BASE_CREDITS - prevBalance,
-      balance_before: prevBalance,
-      balance_after: PAID_BASE_CREDITS,
-      metadata: {
-        plan: plan.name,
-        code: plan.code,
-        price: plan.price,
-        durationDays,
-        expiresAt: expiresAt.toISOString(),
-      },
-    });
-
-    return {
-      success: true,
-      data: {
-        plan_type: plan.code,
-        subscription_status: 'ACTIVE',
-        credits_remaining: PAID_BASE_CREDITS,
-        credit_limit: PAID_BASE_CREDITS,
-        subscription_expires_at: expiresAt.toISOString(),
-        next_credit_reset_at: nextReset.toISOString(),
-      },
-    };
   }
 
   /**

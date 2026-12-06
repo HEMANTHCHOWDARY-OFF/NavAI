@@ -1,41 +1,42 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Mic, Eye, Clock, Award, MessageSquare } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { FilterBar } from '../components/common/FilterBar';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const AIInterviewManagement = () => {
-  const [interviews, setInterviews] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const page = useAdminUiStore((s) => s.interviews.page);
+  const limit = useAdminUiStore((s) => s.interviews.limit);
+  const search = useAdminUiStore((s) => s.interviews.search);
+  const statusFilter = useAdminUiStore((s) => s.interviews.statusFilter);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+
+  const setSearch = (val) => setPageFilter('interviews', { search: val, page: 1 });
+  const setStatusFilter = (val) => setPageFilter('interviews', { statusFilter: val, page: 1 });
 
   const [selectedInterview, setSelectedInterview] = useState(null);
 
-  const fetchInterviews = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getInterviews({
-        page: pagination.page,
-        limit: pagination.limit,
-        search,
-        status: statusFilter,
-      });
-      setInterviews(res.data || []);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[AIInterviewManagement] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit, search, statusFilter]);
+  const { data: res, isLoading } = useQuery({
+    queryKey: adminQueryKeys.interviews(user?.id, { page, limit, search, status: statusFilter }),
+    queryFn: () => adminApi.getInterviews({ page, limit, search, status: statusFilter }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  useEffect(() => {
-    fetchInterviews();
-  }, [fetchInterviews]);
+  const interviews = res?.data || [];
+  const pagination = res?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('interviews', { page: next.page || 1, limit: next.limit || 15 });
+  };
 
   const columns = [
     {

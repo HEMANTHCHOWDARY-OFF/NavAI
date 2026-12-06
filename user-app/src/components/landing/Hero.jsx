@@ -17,7 +17,7 @@ export const Hero = ({ onExploreClick }) => {
       x: '15%',
       y: '22%',
       delay: 0.1,
-      badge: 'Gemini Pro',
+      badge: 'NavAI Pro',
       metricA: 'ATS Pass: 98/100',
       metricB: 'Format: Workday & Lever',
     },
@@ -43,7 +43,7 @@ export const Hero = ({ onExploreClick }) => {
       x: '38%',
       y: '58%',
       delay: 0.35,
-      badge: 'Groq Voice',
+      badge: 'NavAI Voice',
       isPrimary: true,
       metricA: 'Audio Latency: 280ms',
       metricB: 'Pacing: 135 WPM (Optimal)',
@@ -211,7 +211,7 @@ export const Hero = ({ onExploreClick }) => {
       >
         <div className="flex items-center gap-3">
           <span className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
-          <span>GROQ VOICE + GEMINI RESUME AI // ONLINE</span>
+          <span>NAVAI VOICE + RESUME INTELLIGENCE // ONLINE</span>
         </div>
 
         <button

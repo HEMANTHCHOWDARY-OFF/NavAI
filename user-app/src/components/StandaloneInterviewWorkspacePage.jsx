@@ -7,6 +7,10 @@ import AIInterviewSession from './AIInterviewSession.jsx';
 import AIInterviewEvaluation from './AIInterviewEvaluation.jsx';
 import AIDisclaimer from './AIDisclaimer.jsx';
 import { initializeInterviewSession } from '../utils/interviewOrchestrator.js';
+import {
+  normalizeInterviewType,
+  getDefaultOpeningForType,
+} from '../utils/interviewConductEngine.js';
 import { PERSONA_SPECIFICATIONS, analyzeResume } from '../utils/interviewQuestionEngine.js';
 import { stopInterviewSpeech } from '../utils/interviewVoiceSynthesis.js';
 import InsufficientCreditsModal from './InsufficientCreditsModal.jsx';
@@ -52,6 +56,7 @@ const StandaloneInterviewWorkspacePage = () => {
   // Workspace steps: 1 = Readiness Check / Connecting, 2 = Active Interview, 3 = Post-Interview Report
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [creditBlocked, setCreditBlocked] = useState(false);
   const [activeInterview, setActiveInterview] = useState(null);
   const [evaluationResult, setEvaluationResult] = useState(null);
   const autoStartAttemptedRef = useRef(false);
@@ -170,6 +175,7 @@ const StandaloneInterviewWorkspacePage = () => {
    */
   const handleLaunchInterviewSession = async () => {
     stopInterviewSpeech();
+    setCreditBlocked(false);
     setIsLoading(true);
 
     try {
@@ -181,79 +187,112 @@ const StandaloneInterviewWorkspacePage = () => {
       });
 
       if (!deduction?.success) {
+        setCreditBlocked(true);
         setIsLoading(false);
         return;
       }
 
-      // 2. Perform deep resume analysis if resume context is present
-      let resumeAnalysis = null;
-      if (resumeSnippet && resumeSnippet.trim().length > 20) {
-        try {
-          resumeAnalysis = await analyzeResume(resumeSnippet);
-        } catch (resErr) {
-          console.warn('[StandaloneInterview] Resume analysis warning (proceeding with raw text):', resErr);
-        }
-      }
-
-      // 3. Initialize authoritative interview session with resume grounding
-      const sessionRecord = await initializeInterviewSession({
-        userId: user?.id,
-        interviewMode: selectedOptions.interviewType,
-        difficulty: selectedOptions.difficulty,
-        targetDurationMinutes: selectedOptions.durationMinutes || 30,
-        voiceType: selectedOptions.voiceType,
-        resumeText: resumeSnippet,
-        resumeAnalysis,
-        resumeFileName: resumeFileName,
-      });
-
-      // 4. Generate initial question & persona opening
-      const firstQuestion = sessionRecord.planned_questions?.[0] || {
-        questionText: "Walk me through the architecture of a production service you recently built or contributed to.",
-        topicOrSkill: "System Architecture",
-      };
-
+      const normalizedInterviewType = normalizeInterviewType(selectedOptions.interviewType);
       const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian || {};
       const personaName = persona.displayName || persona.name || (selectedOptions.voiceType === 'emma' ? 'Emma' : 'Brian');
-      const openingResponse = `Hello and welcome! I'm ${personaName}, and I'll be your interviewer today. We'll explore your background and technical reasoning step by step. Let's begin with our first question: ${firstQuestion.questionText}`;
+
+      // 2. Instant type-matched opening ("Tell me about yourself", labeled "Introduction")
+      const { openingText: openingResponse, topicOrSkill: openingTopic } = getDefaultOpeningForType({
+        interviewType: normalizedInterviewType,
+        personaName,
+      });
 
       const initialActivityTime = new Date().toISOString();
-      const initializedSessionRecord = {
-        ...sessionRecord,
+      const provisionalSessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      const durationMinutes = selectedOptions.durationMinutes || 30;
+      const provisionalSessionRecord = {
+        id: provisionalSessionId,
+        user_id: user?.id || null,
+        interview_mode: normalizedInterviewType,
+        difficulty: selectedOptions.difficulty,
+        current_difficulty_level: selectedOptions.difficulty,
+        target_duration_minutes: durationMinutes,
+        session_deadline: new Date(Date.now() + durationMinutes * 60 * 1000).toISOString(),
         session_state: 'ACTIVE_INTERVIEW',
         last_candidate_activity_at: initialActivityTime,
-        created_at: sessionRecord.created_at || initialActivityTime,
+        created_at: initialActivityTime,
         presence_check_count: 0,
-        current_difficulty_level: sessionRecord.current_difficulty_level || selectedOptions.difficulty,
         consecutive_strong_answers: 0,
         consecutive_weak_answers: 0,
+        planned_questions: [],
+        planned_question_count: 12,
+        evaluation_evidence: [],
       };
 
       setActiveInterview({
-        interviewId: sessionRecord.id,
-        sessionRecord: initializedSessionRecord,
-        planned_questions: sessionRecord.planned_questions,
-        planned_question_count: sessionRecord.planned_question_count,
-        session_deadline: sessionRecord.session_deadline,
+        interviewId: provisionalSessionId,
+        sessionRecord: provisionalSessionRecord,
+        planned_questions: [],
+        planned_question_count: 12,
+        session_deadline: provisionalSessionRecord.session_deadline,
         messages: [
           {
             role: 'ai',
             content: openingResponse,
             responseType: 'primary_question',
-            topicOrSkill: firstQuestion.topicOrSkill,
+            topicOrSkill: openingTopic || 'Introduction',
           },
         ],
-        interviewType: selectedOptions.interviewType,
+        interviewType: normalizedInterviewType,
         difficulty: selectedOptions.difficulty,
         voiceType: selectedOptions.voiceType,
         voiceSupport: selectedOptions.voiceSupport,
         resumeContext: resumeSnippet,
-        resumeAnalysis,
+        resumeAnalysis: null,
         resumeFileName,
       });
 
-      // Advance to Step 2: Active Voice Interview Session
+      // Advance immediately to Step 2 so the opening line speaks within <1.5s
       setCurrentStep(2);
+
+      // 3. Hydrate resume analysis & question plan in the background (never block opening)
+      (async () => {
+        let resumeAnalysis = null;
+        if (resumeSnippet && resumeSnippet.trim().length > 20) {
+          try {
+            resumeAnalysis = await analyzeResume(resumeSnippet);
+          } catch (resErr) {
+            console.warn('[StandaloneInterview] Background resume analysis warning:', resErr);
+          }
+        }
+        try {
+          const sessionRecord = await initializeInterviewSession({
+            userId: user?.id,
+            interviewMode: normalizedInterviewType,
+            difficulty: selectedOptions.difficulty,
+            targetDurationMinutes: durationMinutes,
+            voiceType: selectedOptions.voiceType,
+            resumeText: resumeSnippet,
+            resumeAnalysis,
+            resumeFileName,
+          });
+          setActiveInterview((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  interviewId: sessionRecord.id || prev.interviewId,
+                  planned_questions: sessionRecord.planned_questions || prev.planned_questions,
+                  planned_question_count: sessionRecord.planned_question_count || prev.planned_question_count,
+                  resumeAnalysis: resumeAnalysis || prev.resumeAnalysis,
+                  sessionRecord: {
+                    ...prev.sessionRecord,
+                    id: sessionRecord.id || prev.sessionRecord.id,
+                    planned_questions: sessionRecord.planned_questions || [],
+                    planned_question_count: sessionRecord.planned_question_count || 12,
+                    resume_analysis: resumeAnalysis || prev.sessionRecord.resume_analysis,
+                  },
+                }
+              : prev
+          );
+        } catch (bgErr) {
+          console.warn('[StandaloneInterview] Background session hydration warning:', bgErr);
+        }
+      })();
     } catch (err) {
       console.error('[StandaloneInterview] Launch failed:', err);
       alert('Could not initialize interview engine. Please try again.');
@@ -324,11 +363,11 @@ const StandaloneInterviewWorkspacePage = () => {
     <div className="min-h-screen bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] flex flex-col selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30">
       
       {/* Minimal Standalone Header: Brand Mark, Status & Theme Changer */}
-      <header className="w-full bg-[#FFFFFF]/90 dark:bg-[#111111]/90 backdrop-blur-md border-b border-[#DDE3DD] dark:border-white/10 px-5 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-40 transition-colors">
+      <header className="w-full bg-[#FFFFFF]/90 dark:bg-[#111111]/90 backdrop-blur-md border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sticky top-0 z-40 transition-colors">
         
         {/* Left: NavAI Logo & Live Session Indicator */}
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="flex items-center space-x-2 flex-shrink-0">
             <div className="relative w-6 h-6 flex items-center justify-center">
               <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40" />
@@ -356,17 +395,20 @@ const StandaloneInterviewWorkspacePage = () => {
         </div>
 
         {/* Right: Credits, Theme Toggle & Exit Button */}
-        <div className="flex items-center space-x-3">
-          <HeaderCreditPill onNavigateToPricing={handleNavigateToPricing} />
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <div className="hidden sm:block">
+            <HeaderCreditPill onNavigateToPricing={handleNavigateToPricing} />
+          </div>
           <ThemeToggle />
 
           <button
             type="button"
             onClick={() => handleCloseAndReturnToDashboard(false)}
-            className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#1A1A1A] hover:bg-[#F7F8F3] dark:hover:bg-[#252525] text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            className="text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#1A1A1A] hover:bg-[#F7F8F3] dark:hover:bg-[#252525] text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             title="Exit standalone interview and return to dashboard"
           >
-            <span>← Exit to Dashboard</span>
+            <span className="sm:hidden">← Exit</span>
+            <span className="hidden sm:inline">← Exit to Dashboard</span>
           </button>
         </div>
       </header>
@@ -377,7 +419,7 @@ const StandaloneInterviewWorkspacePage = () => {
         {/* Step 1: Pre-Interview Readiness Check or Auto-launching Loading State */}
         {currentStep === 1 && (
           <div className="w-full">
-            {isLoading || (setupPayload.autoStart && !activeInterview) ? (
+            {!creditBlocked && (isLoading || (setupPayload.autoStart && !activeInterview)) ? (
               <div className="bg-white dark:bg-[#111111] rounded-3xl p-8 sm:p-12 border border-[#DDE3DD] dark:border-white/10 shadow-sm max-w-xl mx-auto text-center flex flex-col items-center justify-center space-y-6">
                 <div className="relative">
                   <div className="w-20 h-20 rounded-full border-4 border-[#2F6B4F]/20 dark:border-[#FF7028]/20 border-t-[#2F6B4F] dark:border-t-[#FF7028] animate-spin" />
@@ -425,7 +467,14 @@ const StandaloneInterviewWorkspacePage = () => {
       </main>
 
       {/* Server-authoritative Insufficient Credits Modal */}
-      <InsufficientCreditsModal onNavigateToPricing={handleNavigateToPricing} />
+      <InsufficientCreditsModal
+        onNavigateToPricing={handleNavigateToPricing}
+        onDismiss={() => {
+          if (creditBlocked) {
+            handleCloseAndReturnToDashboard(false);
+          }
+        }}
+      />
     </div>
   );
 };

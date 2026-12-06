@@ -1,12 +1,26 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ThemeToggle } from '../contexts/ThemeContext';
 import AuthShowcasePanel from './AuthShowcasePanel';
+import AccountAlreadyActive from './AccountAlreadyActive';
+
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 72;
 
 const Login = () => {
 
-  const { login, loginAsDemo, loginWithSupabase, loginWithGoogle, resetPassword, resendConfirmationEmail } = useAuth();
+  const {
+    login,
+    loginAsDemo,
+    loginWithSupabase,
+    loginWithGoogle,
+    resetPassword,
+    resendConfirmationEmail,
+    blockedSessionInfo,
+    retryBlockedLogin,
+    clearBlockedSession,
+  } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
@@ -81,6 +95,14 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.email.length > MAX_EMAIL_LENGTH) {
+      setError(`Email must be ${MAX_EMAIL_LENGTH} characters or fewer`);
+      return;
+    }
+    if (formData.password.length > MAX_PASSWORD_LENGTH) {
+      setError(`Password must be ${MAX_PASSWORD_LENGTH} characters or fewer`);
+      return;
+    }
     setIsLoading(true);
     setError('');
 
@@ -91,28 +113,54 @@ const Login = () => {
       });
       navigate('/', { state: { justLoggedIn: true } });
     } catch (sbError) {
-      setError(sbError.message || 'Invalid email or password');
+      if (sbError?.code === 'ACCOUNT_ALREADY_ACTIVE') {
+        setError('');
+      } else {
+        setError(sbError.message || 'Invalid email or password');
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
+  if (blockedSessionInfo) {
+    return (
+      <AccountAlreadyActive
+        activeSession={blockedSessionInfo.activeSession}
+        email={blockedSessionInfo.email || formData.email}
+        onTryAgain={retryBlockedLogin}
+        onBackToLogin={clearBlockedSession}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-6 py-12 relative overflow-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-4 sm:px-6 py-5 sm:py-6 relative overflow-x-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
       {/* Background ambient accents */}
       <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 dark:bg-[#A63812]/15 blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl w-full relative z-10">
+        {/* Top Back Navigation (Mobile & Desktop) */}
+        <div className="mb-3 sm:mb-4 flex items-center justify-between max-w-md mx-auto lg:max-w-none">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] bg-[#FFFFFF]/80 lg:bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028]"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
         {/* Combined Card on Desktop (lg+), Direct-on-Page on Mobile */}
         <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E0E] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
           <div className="flex flex-col lg:flex-row items-stretch">
             
             {/* Left Side - Login Form */}
-            <div className="flex-1 py-2 sm:py-4 lg:p-12 max-w-md mx-auto w-full lg:max-w-none">
+            <div className="flex-1 py-1 sm:py-2 lg:p-8 xl:p-9 max-w-md mx-auto w-full lg:max-w-none">
               {/* App Brand Header */}
-              <div className="mb-8">
-                <div className="flex items-center justify-between mb-5">
+              <div className="mb-5">
+                <div className="flex items-center justify-between mb-3.5">
                   <div
                     className="flex items-center space-x-3 cursor-pointer group"
                     onClick={() => navigate('/')}
@@ -135,15 +183,15 @@ const Login = () => {
 
                 {/* Welcome Text */}
                 <div>
-                  <h2 className="text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] mb-2 tracking-tight">Welcome back</h2>
-                  <p className="text-[#667168] dark:text-[#8E8B85] text-sm leading-relaxed">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] mb-1 tracking-tight">Welcome back</h2>
+                  <p className="text-[#667168] dark:text-[#8E8B85] text-xs sm:text-sm leading-relaxed">
                     Sign in to access your intelligent workspace and active agents.
                   </p>
                 </div>
               </div>
 
               {/* Login Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 {error && (
                   <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-400 px-4 py-3 rounded-xl text-xs space-y-2">
                     <div className="flex items-center justify-between">
@@ -179,8 +227,9 @@ const Login = () => {
                     placeholder="name@company.com"
                     value={formData.email}
                     onChange={handleChange}
+                    maxLength={MAX_EMAIL_LENGTH}
                     required
-                    className="w-full px-4 py-3 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
@@ -205,8 +254,9 @@ const Login = () => {
                       placeholder="••••••••"
                       value={formData.password}
                       onChange={handleChange}
+                      maxLength={MAX_PASSWORD_LENGTH}
                       required
-                      className="w-full px-4 py-3 pr-12 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                      className="w-full px-3.5 py-2.5 pr-11 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
@@ -270,11 +320,11 @@ const Login = () => {
                 </button>
 
                 {/* Create Account Navigation */}
-                <div className="text-center mt-5">
+                <div className="text-center mt-3">
                   <button
                     onClick={() => navigate('/register')}
                     type="button"
-                    className="text-xs text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+                    className="text-xs text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors py-1"
                   >
                     Don't have an account? <span className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold underline underline-offset-4">Create one</span>
                   </button>
@@ -282,12 +332,12 @@ const Login = () => {
               </form>
 
               {/* Social Login Options */}
-              <div className="mt-8 pt-6 border-t border-[#DDE3DD] dark:border-white/10 space-y-2.5">
+              <div className="mt-4 pt-4 border-t border-[#DDE3DD] dark:border-white/10 space-y-2">
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isLoading}
-                  className="w-full flex items-center justify-center bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-all text-xs font-medium text-[#17221B] dark:text-[#F5F3F0]"
+                  className="w-full min-h-[42px] flex items-center justify-center bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-all text-xs font-medium text-[#17221B] dark:text-[#F5F3F0]"
                 >
                   <svg className="w-4 h-4 mr-2.5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

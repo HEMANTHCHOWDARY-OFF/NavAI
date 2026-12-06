@@ -1,36 +1,36 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { CreditCard, CheckCircle2, AlertCircle, HelpCircle, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/common/EmptyState';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const PaymentsTransactions = () => {
-  const [transactions, setTransactions] = useState([]);
-  const [gatewayStatus, setGatewayStatus] = useState(null);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const page = useAdminUiStore((s) => s.payments.page);
+  const limit = useAdminUiStore((s) => s.payments.limit);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
 
-  const fetchPayments = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getPayments({
-        page: pagination.page,
-        limit: pagination.limit,
-      });
-      setTransactions(res.data || []);
-      setGatewayStatus(res.gatewayStatus);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[PaymentsTransactions] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit]);
+  const { data: queryData, isLoading } = useQuery({
+    queryKey: adminQueryKeys.payments(user?.id, { page, limit }),
+    queryFn: () => adminApi.getPayments({ page, limit }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.CRITICAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.CRITICAL.gcTime,
+    refetchOnWindowFocus: ADMIN_CACHE_POLICIES.CRITICAL.refetchOnWindowFocus,
+  });
 
-  useEffect(() => {
-    fetchPayments();
-  }, [fetchPayments]);
+  const transactions = queryData?.data || [];
+  const gatewayStatus = queryData?.gatewayStatus || null;
+  const pagination = queryData?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('payments', { page: next.page || 1, limit: next.limit || 15 });
+  };
 
   const columns = [
     {

@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from './lib/queryClient.js'
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx'
 import { ThemeProvider } from './contexts/ThemeContext.jsx'
 import { CreditProvider } from './contexts/CreditContext.jsx'
@@ -12,6 +14,8 @@ import Onboarding from './components/Onboarding.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import MaintenanceScreen from './components/MaintenanceScreen.jsx'
+import AccountAlreadyActive from './components/AccountAlreadyActive.jsx'
+import PageLoadingSkeleton from './components/PageLoadingSkeleton.jsx'
 import { subscribeToSystemSettings, fetchPublicSystemSettings } from './services/systemSettingsService.js'
 import './index.css'
 
@@ -19,20 +23,7 @@ import './index.css'
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8F3] flex items-center justify-center font-['Inter',sans-serif]">
-        <div className="text-center">
-          <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="16" cy="16" r="2.5" fill="#E7B65A" />
-            </svg>
-          </div>
-          <p className="text-[#17221B] font-medium text-xs tracking-tight">Initializing Workspace...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingSkeleton variant="workspace" />;
   }
 
   if (!isAuthenticated) {
@@ -54,20 +45,7 @@ const ProtectedRoute = ({ children }) => {
 const OnboardingRoute = ({ children }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8F3] flex items-center justify-center font-['Inter',sans-serif]">
-        <div className="text-center">
-          <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="16" cy="16" r="2.5" fill="#E7B65A" />
-            </svg>
-          </div>
-          <p className="text-[#17221B] font-medium text-xs tracking-tight">Loading NavAI...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingSkeleton variant="onboarding" />;
   }
 
   if (!isAuthenticated) {
@@ -87,20 +65,7 @@ const OnboardingRoute = ({ children }) => {
 const PublicRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8F3] flex items-center justify-center font-['Inter',sans-serif]">
-        <div className="text-center">
-          <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="16" cy="16" r="2.5" fill="#E7B65A" />
-            </svg>
-          </div>
-          <p className="text-[#17221B] font-medium text-xs tracking-tight">Loading NavAI...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingSkeleton variant="auth" />;
   }
   return isAuthenticated ? <Navigate to="/" replace /> : children;
 };
@@ -109,20 +74,7 @@ const PublicRoute = ({ children }) => {
 const HomeRoute = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F8F3] flex items-center justify-center font-['Inter',sans-serif]">
-        <div className="text-center">
-          <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="16" cy="16" r="2.2" fill="#E7B65A" />
-            </svg>
-          </div>
-          <p className="text-[#2F6B4F] font-mono font-medium text-xs">Loading NavAI...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingSkeleton variant="workspace" />;
   }
 
   if (!isAuthenticated) {
@@ -141,6 +93,11 @@ const HomeRoute = () => {
 
 import StandaloneResumeScreeningReportPage from './components/StandaloneResumeScreeningReportPage.jsx'
 import StandaloneInterviewWorkspacePage from './components/StandaloneInterviewWorkspacePage.jsx'
+import AboutPage from './components/pages/AboutPage.jsx'
+import FAQPage from './components/pages/FAQPage.jsx'
+import PrivacyPolicyPage from './components/pages/PrivacyPolicyPage.jsx'
+import TermsOfServicePage from './components/pages/TermsOfServicePage.jsx'
+import RefundPolicyPage from './components/pages/RefundPolicyPage.jsx'
 
 // Direct Demo Access Route (instantly authenticates as demo guest without credentials)
 const DemoRoute = () => {
@@ -153,24 +110,12 @@ const DemoRoute = () => {
     return <Navigate to="/" replace />;
   }
 
-  return (
-    <div className="min-h-screen bg-[#F7F8F3] flex items-center justify-center font-['Inter',sans-serif]">
-      <div className="text-center">
-        <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-          <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
-            <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" />
-            <circle cx="16" cy="16" r="2.5" fill="#E7B65A" />
-          </svg>
-        </div>
-        <p className="text-[#17221B] font-medium text-xs tracking-tight">Initializing Demo Workspace...</p>
-      </div>
-    </div>
-  );
+  return <PageLoadingSkeleton variant="workspace" />;
 };
 
 // Main App component with routing & live admin system-settings enforcement
 const App = () => {
+  const { blockedSessionInfo, retryBlockedLogin, clearBlockedSession } = useAuth();
   const [maintenanceMode, setMaintenanceMode] = React.useState({
     enabled: false,
     notice: 'NavAI is briefly undergoing scheduled database optimization.',
@@ -199,10 +144,29 @@ const App = () => {
     );
   }
 
+  if (blockedSessionInfo) {
+    return (
+      <Router>
+        <AccountAlreadyActive
+          activeSession={blockedSessionInfo.activeSession}
+          email={blockedSessionInfo.email}
+          onTryAgain={retryBlockedLogin}
+          onBackToLogin={clearBlockedSession}
+        />
+      </Router>
+    );
+  }
+
   return (
     <Router>
       <Routes>
         <Route path="/landing" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage defaultSection="about" />} />
+        <Route path="/mission" element={<AboutPage defaultSection="mission" />} />
+        <Route path="/faq" element={<FAQPage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsOfServicePage />} />
+        <Route path="/refund-policy" element={<RefundPolicyPage />} />
         <Route path="/demo" element={<DemoRoute />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
@@ -267,15 +231,17 @@ if (!window.__NAVAI_REACT_ROOT__) {
 window.__NAVAI_REACT_ROOT__.render(
   <React.StrictMode>
     <ErrorBoundary>
-      <AuthProvider>
-        <ThemeProvider>
-          <CreditProvider>
-            <SidebarProvider>
-              <App />
-            </SidebarProvider>
-          </CreditProvider>
-        </ThemeProvider>
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ThemeProvider>
+            <CreditProvider>
+              <SidebarProvider>
+                <App />
+              </SidebarProvider>
+            </CreditProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   </React.StrictMode>,
 )

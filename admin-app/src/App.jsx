@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { adminQueryClient } from './lib/queryClient';
 import { AdminAuthProvider } from './contexts/AdminAuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AdminLayout } from './layouts/AdminLayout';
@@ -20,9 +22,10 @@ import { SystemSettings } from './pages/SystemSettings';
 
 export function App() {
   return (
-    <ThemeProvider>
-      <AdminAuthProvider>
-        <Router>
+    <QueryClientProvider client={adminQueryClient}>
+      <ThemeProvider>
+        <AdminAuthProvider>
+          <Router>
           <Routes>
             {/* Public Entry Gate */}
             <Route path="/login" element={<Login />} />
@@ -48,6 +51,7 @@ export function App() {
         </Router>
       </AdminAuthProvider>
     </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

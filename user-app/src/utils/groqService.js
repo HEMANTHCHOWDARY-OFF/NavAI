@@ -26,25 +26,33 @@ const CANDIDATE_CHAT_MODELS = Array.from(
 const WHISPER_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_WHISPER_MODEL) ||
   (typeof process !== 'undefined' && process.env?.VITE_GROQ_WHISPER_MODEL) ||
-  'whisper-large-v3-turbo';
+  'whisper-large-v3';
+const WHISPER_FALLBACK_MODEL = 'whisper-large-v3-turbo';
 
 /**
  * Transcribe Audio (Voice-to-Text) using Groq Whisper Large v3
  * Routed securely through server-side gateway (Zero API keys in browser)
  */
-export const transcribeAudioWithGroq = async (audioBlob) => {
+export const transcribeAudioWithGroq = async (audioBlob, options = {}) => {
+  const { prompt = '', model = WHISPER_MODEL } = options;
   const formData = new FormData();
   // Name file appropriately for Whisper to recognize the audio format
   const fileName = audioBlob.type?.includes('mp4')
     ? 'audio.m4a'
     : audioBlob.type?.includes('wav')
     ? 'audio.wav'
+    : audioBlob.type?.includes('ogg')
+    ? 'audio.ogg'
     : 'audio.webm';
 
   formData.append('file', audioBlob, fileName);
-  formData.append('model', WHISPER_MODEL);
+  formData.append('model', model);
+  formData.append('language', 'en');
   formData.append('temperature', '0');
-  formData.append('response_format', 'json');
+  formData.append('response_format', 'verbose_json');
+  if (prompt) {
+    formData.append('prompt', String(prompt).slice(0, 750));
+  }
 
   const response = await fetch('/api/ai/groq/transcribe', {
     method: 'POST',
@@ -53,11 +61,23 @@ export const transcribeAudioWithGroq = async (audioBlob) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `Groq Whisper failed with status ${response.status}`);
+    throw new Error(errorData.error?.message || `Speech transcription failed with status ${response.status}`);
   }
 
   const result = await response.json();
-  return result.text || '';
+  const segments = Array.isArray(result.segments) ? result.segments : [];
+  const avgNoSpeech = segments.length
+    ? segments.reduce((s, seg) => s + (seg.no_speech_prob ?? 0), 0) / segments.length
+    : 0;
+  const avgLogprob = segments.length
+    ? segments.reduce((s, seg) => s + (seg.avg_logprob ?? 0), 0) / segments.length
+    : 0;
+  return {
+    text: result.text || '',
+    noSpeechProb: avgNoSpeech,
+    avgLogprob,
+    modelUsed: model || WHISPER_FALLBACK_MODEL,
+  };
 };
 
 /**
@@ -146,7 +166,7 @@ export const callGroqChat = async ({
           data?.error?.code === 'context_length_exceeded'
         );
 
-        const err = new Error(errMsg || `Groq HTTP ${response.status}: ${response.statusText}`);
+        const err = new Error(errMsg || `AI request failed (${response.status}): ${response.statusText}`);
         err.status = response.status;
         err.isContextLengthError = isContextError;
 
@@ -176,7 +196,7 @@ export const callGroqChat = async ({
     }
   }
 
-  throw lastError || new Error('Failed to generate response from Groq API across all candidate models.');
+  throw lastError || new Error('Failed to generate AI response. Please try again.');
 };
 
 /**
@@ -288,7 +308,7 @@ export const streamGroqChat = async ({
           data?.error?.code === 'context_length_exceeded'
         );
 
-        const err = new Error(errMsg || `Groq HTTP ${response.status}`);
+        const err = new Error(errMsg || `AI stream failed (${response.status})`);
         err.status = response.status;
         err.isContextLengthError = isContextError;
 
@@ -375,7 +395,7 @@ export const streamGroqChat = async ({
     }
   }
 
-  throw lastError || new Error('Failed to stream response from Groq API across candidate models.');
+  throw lastError || new Error('Failed to stream AI response. Please try again.');
 };
 
 export const isContextLengthError = (err) => {

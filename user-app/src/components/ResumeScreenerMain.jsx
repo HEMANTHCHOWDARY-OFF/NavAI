@@ -260,11 +260,13 @@ const ResumeScreenerMain = () => {
             job_role: jobDescription.trim().split('\n')[0]?.slice(0, 120) || 'Target Role',
             match_score: result.jobMatchScore ?? result.atsScore ?? null,
             status: 'completed',
-            model_version: result.modelUsed || 'gemini-2.5-flash',
+            model_version: 'NavAI Screening Engine',
             report_storage_path: `users/${user.id}/screening-reports/${reportId}/report.json`,
           })
           .then(({ error: dbErr }) => {
-            if (dbErr) console.warn('[ResumeScreener] screening_results insert notice:', dbErr.message);
+            if (dbErr && dbErr.code !== 'PGRST205' && !dbErr.message?.includes('schema cache')) {
+              console.warn('[ResumeScreener] screening_results insert notice:', dbErr.message);
+            }
           })
           .catch(() => {});
       }
@@ -648,8 +650,8 @@ const ResumeScreenerMain = () => {
                   }`}
                 >
                   {loading ? (
-                    <div className="flex items-center gap-2">
-                      <ThinkingOrbPill state="searching" size={20} text={processingMessage || 'Screening...'} />
+                    <div className="flex items-center gap-2 whitespace-nowrap">
+                      <ThinkingOrbPill state="searching" size={20} text="Screening..." />
                     </div>
                   ) : (
                     <>

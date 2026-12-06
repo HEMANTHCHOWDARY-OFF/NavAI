@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../services/supabaseAdminClient';
+import { clearAdminQueryCache } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 const AdminAuthContext = createContext();
 
@@ -67,6 +69,27 @@ export const AdminAuthProvider = ({ children }) => {
   const [permissions, setPermissions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAccessDenied, setIsAccessDenied] = useState(false);
+  const prevAdminIdRef = useRef(null);
+
+  useEffect(() => {
+    const currentId = user?.id || null;
+    if (prevAdminIdRef.current && prevAdminIdRef.current !== currentId) {
+      clearAdminQueryCache();
+      useAdminUiStore.getState().resetAdminUiState();
+    }
+    useAdminUiStore.getState().setActiveAdminId(currentId);
+    prevAdminIdRef.current = currentId;
+  }, [user?.id]);
+
+  // Clear cache on unauthorized session events
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearAdminQueryCache();
+      useAdminUiStore.getState().resetAdminUiState();
+    };
+    window.addEventListener('navai_admin_unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('navai_admin_unauthorized', handleUnauthorized);
+  }, []);
 
   // Verify administrative role from Supabase admin_roles table with super admin fallback
   const verifyAdminRole = useCallback(async (userId, userEmail = '') => {
@@ -269,6 +292,8 @@ export const AdminAuthProvider = ({ children }) => {
       setAdminRole(null);
       setPermissions([]);
       setIsAccessDenied(false);
+      await clearAdminQueryCache();
+      useAdminUiStore.getState().resetAdminUiState();
     } finally {
       setIsLoading(false);
     }

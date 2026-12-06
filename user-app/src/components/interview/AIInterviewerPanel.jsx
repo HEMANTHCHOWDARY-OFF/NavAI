@@ -19,7 +19,7 @@ export const AIInterviewerPanel = ({
   className = '',
 }) => {
   const isSpeaking = sessionState === 'interviewer_speaking' || isPlayingVoice;
-  const isListening = sessionState === 'listening' || sessionState === 'waiting_for_candidate';
+  const isListening = sessionState === 'listening';
   const isThinking = sessionState === 'processing_answer' || sessionState === 'concluding';
 
   return (
@@ -132,7 +132,7 @@ export const AIInterviewerPanel = ({
             ) : (
               <>
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#FF7028]" />
-                <span>Listening</span>
+                <span>{isListening ? 'Listening' : 'Ready'}</span>
               </>
             )}
           </div>

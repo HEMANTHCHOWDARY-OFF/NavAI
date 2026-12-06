@@ -1,13 +1,33 @@
-import React, { useState } from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminTopNav } from './AdminTopNav';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const AdminLayout = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const isCollapsed = useAdminUiStore((s) => s.sidebarCollapsed);
+  const setSidebarCollapsed = useAdminUiStore((s) => s.setSidebarCollapsed);
+  const saveScrollPosition = useAdminUiStore((s) => s.saveScrollPosition);
+  const getScrollPosition = useAdminUiStore((s) => s.getScrollPosition);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { isAuthenticated, isAccessDenied, isLoading } = useAdminAuth();
+  const location = useLocation();
+  const prevPathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    const prevPath = prevPathRef.current;
+    const nextPath = location.pathname;
+    if (prevPath !== nextPath) {
+      saveScrollPosition(prevPath, window.scrollY || 0);
+      prevPathRef.current = nextPath;
+      const savedY = getScrollPosition(nextPath);
+      const raf = requestAnimationFrame(() => {
+        window.scrollTo(0, savedY);
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [location.pathname, saveScrollPosition, getScrollPosition]);
 
   if (isLoading) {
     return (
@@ -34,7 +54,7 @@ export const AdminLayout = () => {
     <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#050505] text-[#171615] dark:text-[#F5F3F0] flex flex-col font-sans selection:bg-[#D8E8DC] selection:text-[#17221B] dark:selection:bg-[#FF7028]/35 dark:selection:text-white transition-colors">
       <AdminSidebar
         isCollapsed={isCollapsed}
-        toggleCollapsed={() => setIsCollapsed((prev) => !prev)}
+        toggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
         isMobileOpen={isMobileOpen}
         closeMobile={() => setIsMobileOpen(false)}
       />
@@ -46,7 +66,7 @@ export const AdminLayout = () => {
       >
         <AdminTopNav
           isCollapsed={isCollapsed}
-          toggleCollapsed={() => setIsCollapsed((prev) => !prev)}
+          toggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
           openMobile={() => setIsMobileOpen(true)}
         />
 

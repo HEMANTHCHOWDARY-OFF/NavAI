@@ -32,7 +32,7 @@ import {
 
 const AIInterviewMain = () => {
   const { isCollapsed } = useSidebar();
-  const { consume } = useCredits();
+  const { consume, refreshCredits, openInsufficientModal, CREDIT_COSTS } = useCredits();
   const { user } = useAuth();
   
   // Step workflow:
@@ -206,7 +206,8 @@ const AIInterviewMain = () => {
           console.warn('[AIInterviewMain] Error parsing synced evaluation:', err);
         }
       }
-      if (e.key === 'navai_interview_retake_trigger') {
+      if (e.key === 'navai_interview_retake_trigger' || e.key === 'navai_interview_return_trigger') {
+        setEvaluationResult(null);
         setCurrentStep(2);
       }
     };
@@ -216,7 +217,8 @@ const AIInterviewMain = () => {
         setEvaluationResult(e.data.evaluation);
         setCurrentStep(5);
       }
-      if (e.data?.type === 'NAVAI_NAVIGATE_SECTION' && e.data?.retake) {
+      if (e.data?.type === 'NAVAI_NAVIGATE_SECTION' && (e.data?.retake || e.data?.section === 'ai-interview')) {
+        setEvaluationResult(null);
         setCurrentStep(2);
       }
     };
@@ -238,6 +240,20 @@ const AIInterviewMain = () => {
     setIsLoading(true);
 
     try {
+      const latest = await refreshCredits();
+      const requiredCredits = CREDIT_COSTS?.AI_INTERVIEW || 100;
+      if (latest && latest.credits_remaining < requiredCredits) {
+        openInsufficientModal({
+          feature: 'AI_INTERVIEW',
+          required: requiredCredits,
+          remaining: latest.credits_remaining,
+          nextResetAt: latest.next_credit_reset_at,
+          planType: latest.plan_type || 'FREE',
+        });
+        setIsLoading(false);
+        return;
+      }
+
       // 1. Strict Resume Validation Safeguard BEFORE opening tab
       if (!resumeFile) {
         setResumeError('Please attach a valid resume before starting the interview.');

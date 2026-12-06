@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  RotateCcw,
+  ShieldAlert,
+} from 'lucide-react';
 
 const AIInterviewEvaluation = ({
   evaluationData,
   onRestartInterview,
   onReturnToOverview,
 }) => {
-  const [showFullTranscript, setShowFullTranscript] = useState(false);
+  const [showFullTranscript, setShowFullTranscript] = useState(true);
   const [copied, setCopied] = useState(false);
 
   if (!evaluationData) {
     return (
-      <div className="p-8 text-center text-[#17221B]">
-        <p>Loading evaluation results...</p>
+      <div className="p-12 text-center text-sm text-[#667168] dark:text-[#B2ADA7]">
+        Loading evaluation report...
       </div>
     );
   }
@@ -20,348 +29,530 @@ const AIInterviewEvaluation = ({
   const {
     round = 'Technical',
     difficulty = 'Medium',
-    overallScore = 80,
+    overallScore = null,
+    verdict = null,
+    evidenceLevel = null,
+    trend = null,
     scoreExplanation = '',
     criteriaBreakdown = [],
+    starBreakdown = null,
     whatWentWell = [],
     missingOrIncompleteConcepts = [],
     areasForImprovement = [],
     actionableRecommendations = [],
     suggestedPracticeTopics = [],
+    nextInterviewFocus = '',
+    conductNote = '',
+    stats = null,
     turnReview = [],
     durationMinutes = 5,
     turnsCount = 0,
+    answeredCount = null,
+    plannedQuestionsCount = null,
   } = evaluationData;
 
-  const handleCopyFeedback = () => {
-    const textToCopy = `NavAI Mock Interview Evaluation Report
-Round: ${round} Round | Difficulty: ${difficulty}
-Overall Score: ${overallScore}/100
-Duration: ~${Math.round(durationMinutes)} mins | Turns: ${turnsCount}
+  const displayAnswered = answeredCount ?? turnsCount;
+  const displayVerdict =
+    verdict ||
+    (overallScore == null
+      ? 'Not Enough Data'
+      : overallScore >= 80
+      ? 'Interview Ready'
+      : overallScore >= 65
+      ? 'Good Polish Needed'
+      : overallScore >= 50
+      ? 'Developing'
+      : 'Needs Significant Practice');
 
-Score Summary:
+  const handleCopyFeedback = () => {
+    const textToCopy = `NavAI Interview Assessment
+Round: ${round} | Difficulty: ${difficulty}
+Verdict: ${displayVerdict}${overallScore != null ? ` (${overallScore}/100)` : ''}
+Duration: ~${Math.round(durationMinutes)} min | Answered: ${displayAnswered}${plannedQuestionsCount ? `/${plannedQuestionsCount}` : ''}${trend ? ` | Trend: ${trend}` : ''}
+
+Summary:
 ${scoreExplanation}
+${conductNote ? `\nConduct Note:\n${conductNote}\n` : ''}
+Criteria Breakdown:
+${criteriaBreakdown.map((c) => `- ${c.name}${c.weight ? ` (${c.weight}%)` : ''}: ${c.score}% — ${c.feedback || ''}`).join('\n')}
 
 What Went Well:
-${whatWentWell.map((w) => `• ${w}`).join('\n')}
+${whatWentWell.map((w) => `- ${w}`).join('\n')}
 
-Areas for Improvement:
-${areasForImprovement.map((a) => `• ${a}`).join('\n')}
+Missing Concepts:
+${missingOrIncompleteConcepts.map((m) => `- ${m}`).join('\n')}
 
-Key Recommendations:
-${actionableRecommendations.map((r) => `• ${r}`).join('\n')}
+Areas to Improve:
+${areasForImprovement.map((a) => `- ${a}`).join('\n')}
 
-Suggested Practice Topics:
-${suggestedPracticeTopics.join(', ')}
+Recommendations:
+${actionableRecommendations.map((r) => `- ${r}`).join('\n')}
+${nextInterviewFocus ? `\nNext Interview Focus:\n${nextInterviewFocus}\n` : ''}${suggestedPracticeTopics.length ? `\nPractice Topics: ${suggestedPracticeTopics.join(', ')}` : ''}
 `;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const getScoreColor = (score) => {
-    if (score >= 85) return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-    if (score >= 70) return 'text-[#2F6B4F] bg-[#D8E8DC]/50 border-[#2F6B4F]/30';
-    return 'text-amber-800 bg-amber-50 border-amber-200';
+  const getVerdictTone = (score) => {
+    if (score == null) return 'text-[#667168] dark:text-[#B2ADA7] bg-[#F7F8F3] dark:bg-[#1A1A1A] border-[#DDE3DD] dark:border-white/10';
+    if (score >= 80) return 'text-[#2F6B4F] dark:text-emerald-400 bg-[#2F6B4F]/10 dark:bg-emerald-950/40 border-[#2F6B4F]/25 dark:border-emerald-800/50';
+    if (score >= 65) return 'text-[#2F6B4F] dark:text-[#FF7028] bg-[#2F6B4F]/10 dark:bg-[#FF7028]/10 border-[#2F6B4F]/25 dark:border-[#FF7028]/30';
+    if (score >= 50) return 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40';
+    return 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40';
+  };
+
+  const formatLabel = (val) => {
+    if (!val) return '';
+    return String(val)
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="w-full max-w-5xl mx-auto space-y-6"
+      transition={{ duration: 0.35 }}
+      className="w-full max-w-4xl mx-auto py-4"
     >
-      {/* Top Banner & Disclaimer */}
-      <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgba(23,34,27,0.03)] dark:shadow-none transition-colors">
-        
-        {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DDE3DD] dark:border-white/10 pb-6 mb-6">
-          <div>
-            <div className="flex items-center flex-wrap gap-2 mb-1">
-              <span className="text-xs font-mono uppercase tracking-widest text-[#2F6B4F] dark:text-[#FF7028] font-bold">
-                SESSION EVALUATION REPORT //
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]">
-                {round} Round • {difficulty} Difficulty
-              </span>
-              {evaluationData.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY' && (
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-400 font-bold flex items-center gap-1">
-                  <span>⏱</span>
-                  <span>Concluded: Candidate Inactivity</span>
-                </span>
-              )}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
-              Interview Performance & Analysis
-            </h1>
-            <p className="text-xs sm:text-sm text-[#667168] dark:text-[#8E9B91] mt-1">
-              Comprehensive diagnostic assessment based on your spoken answers and session transcript.
-            </p>
-          </div>
+      <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-3xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_12px_40px_rgba(23,34,27,0.06)] dark:shadow-none overflow-hidden">
+        {/* Signature subtle top accent */}
+        <div className="h-1 w-full bg-gradient-to-r from-[#2F6B4F] via-[#4A8B6B] to-[#D8E8DC] dark:from-[#FF7028] dark:via-[#FF914D] dark:to-[#262626]" />
 
-          <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap">
-            <button
-              type="button"
-              onClick={handleCopyFeedback}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F] dark:hover:border-[#FF7028] transition-colors cursor-pointer"
-            >
-              {copied ? '✓ Copied to Clipboard' : '📋 Copy Report'}
-            </button>
-            <button
-              type="button"
-              onClick={onRestartInterview}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] shadow-sm transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <span>↺ Retake Interview</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Disclaimer Notice */}
-        <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 mb-6 flex items-start gap-2.5 text-xs text-amber-900">
-          <span className="text-base leading-none">ℹ️</span>
-          <p className="leading-relaxed">
-            <strong className="font-semibold">Practice Diagnostic Notice:</strong> This evaluation is designed for skill calibration, confidence building, and interview preparation. It reflects automated AI feedback on your practice transcript and is not an official hiring determination or company assessment.
-          </p>
-        </div>
-
-        {/* Partial Assessment / Insufficient Evidence / Inactivity Warning Banner */}
-        {(evaluationData.isPartialAssessment || evaluationData.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY') && (
-          <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-300 mb-6 flex items-start gap-3 text-xs text-amber-950 shadow-2xs">
-            <span className="text-xl leading-none">⚠️</span>
-            <div>
-              <h4 className="font-bold text-amber-900 mb-0.5">
-                {evaluationData.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY'
-                  ? 'Interview Concluded Due to Inactivity'
-                  : evaluationData.hasInsufficientEvidence
-                  ? 'Insufficient Evidence Notice'
-                  : 'Partial Interview Assessment'}
-              </h4>
-              <p className="leading-relaxed">
-                {evaluationData.terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY'
-                  ? 'The interview concluded because no candidate response was received after the 2-minute inactivity threshold and checking prompt. The diagnostic evaluation below evaluates all answers provided prior to session conclusion.'
-                  : evaluationData.partialNotice ||
-                    `This interview concluded early (${evaluationData.terminalReason || 'Early Termination'}). Scores and diagnostics reflect only the questions answered; unattempted questions are not treated as failed.`}
+        <div className="p-6 sm:p-10 space-y-8">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#DDE3DD] dark:border-white/10">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#FF7028]">
+                {round} Interview • {difficulty} Level
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                Performance Assessment
+              </h1>
+              <p className="text-sm text-[#667168] dark:text-[#9CA3AF]">
+                Diagnostic review calibrated from your recorded responses.
               </p>
             </div>
-          </div>
-        )}
 
-        {/* Score & Session Summary Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          
-          {/* Overall Score Card */}
-          <div className="p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 flex flex-col items-center justify-center text-center">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#B2ADA7] font-bold mb-2">
-              Overall Calibrated Score
-            </span>
-            <div className={`w-28 h-28 rounded-full border-4 flex flex-col items-center justify-center my-1 ${getScoreColor(overallScore)}`}>
-              <span className="text-4xl font-extrabold tracking-tight">{overallScore}</span>
-              <span className="text-[11px] font-mono opacity-70">out of 100</span>
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyFeedback}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F] dark:hover:border-[#FF7028] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Copied' : 'Copy Report'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onRestartInterview}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retake</span>
+              </button>
             </div>
-            <p className="text-xs text-[#667168] dark:text-[#8E9B91] mt-2 max-w-[220px]">
-              Calibrated for <strong className="text-[#17221B] dark:text-[#F5F3F0]">{difficulty} Level</strong> expectations.
-            </p>
           </div>
 
-          {/* Metric Highlights */}
-          <div className="md:col-span-2 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#B2ADA7] font-bold">
-                  Performance Summary
-                </span>
-                <span className="text-[11px] font-mono text-[#667168] dark:text-[#8E9B91]">
-                  ~{Math.round(durationMinutes)} mins • {turnsCount} candidate turns
-                </span>
+          {/* Conduct Note (only when strikes occurred) */}
+          {conductNote && (
+            <div className="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-900/40 flex items-start gap-3 text-xs text-rose-950 dark:text-rose-200">
+              <ShieldAlert className="w-4 h-4 text-rose-700 dark:text-rose-400 flex-shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold text-rose-900 dark:text-rose-300">Conduct & Professionalism Note</p>
+                <p className="leading-relaxed opacity-90">{conductNote}</p>
               </div>
-              <p className="text-xs sm:text-sm text-[#17221B] dark:text-[#F5F3F0] leading-relaxed font-medium">
-                {scoreExplanation || `Strong engagement shown across the ${round} round. Your answers demonstrated clear foundational knowledge with opportunities to expand on quantitative impact.`}
-              </p>
             </div>
+          )}
 
-            {/* Criteria Progress Bars */}
-            <div className="mt-5 space-y-2.5">
-              {criteriaBreakdown.map((crit, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
-                    <span>{crit.name}</span>
-                    <span className="font-mono text-[#2F6B4F] dark:text-[#FF7028]">{crit.score}%</span>
-                  </div>
-                  <div className="w-full h-2 bg-[#DDE3DD] dark:bg-white/10 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
-                      style={{ width: `${crit.score}%` }}
-                    />
-                  </div>
+          {/* Executive Score & Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+            <div className="md:col-span-4 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between">
+              <div>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
+                  Overall Score
+                </span>
+                <div className="mt-2 flex items-baseline gap-1.5">
+                  <span className="text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                    {overallScore != null ? overallScore : '—'}
+                  </span>
+                  {overallScore != null && (
+                    <span className="text-sm font-medium text-[#667168] dark:text-[#9CA3AF]">/ 100</span>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-
-        {/* 4 Feedback Pillars Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-          
-          {/* 1. What You Did Well */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">
-                ✓
-              </span>
-              <h2 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">What You Did Well</h2>
-            </div>
-            <ul className="space-y-2 text-xs text-[#667168] dark:text-[#B2ADA7]">
-              {whatWentWell.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-[#2F6B4F] dark:text-[#FF7028] font-bold mt-0.5">•</span>
-                  <span className="leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 2. Missing or Incomplete Concepts */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-400 flex items-center justify-center text-xs font-bold">
-                !
-              </span>
-              <h2 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">Missing or Incomplete Concepts</h2>
-            </div>
-            <ul className="space-y-2 text-xs text-[#667168] dark:text-[#B2ADA7]">
-              {missingOrIncompleteConcepts.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-amber-700 dark:text-amber-400 font-bold mt-0.5">•</span>
-                  <span className="leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 3. Areas for Improvement */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-950/50 text-blue-800 dark:text-blue-400 flex items-center justify-center text-xs font-bold">
-                ↑
-              </span>
-              <h2 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">Areas Requiring Improvement</h2>
-            </div>
-            <ul className="space-y-2 text-xs text-[#667168] dark:text-[#B2ADA7]">
-              {areasForImprovement.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-blue-700 dark:text-blue-400 font-bold mt-0.5">•</span>
-                  <span className="leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 4. Actionable Recommendations */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-950/50 text-purple-800 dark:text-purple-400 flex items-center justify-center text-xs font-bold">
-                ★
-              </span>
-              <h2 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">Actionable Recommendations</h2>
-            </div>
-            <ul className="space-y-2 text-xs text-[#667168] dark:text-[#B2ADA7]">
-              {actionableRecommendations.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-purple-700 dark:text-purple-400 font-bold mt-0.5">•</span>
-                  <span className="leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-        </div>
-
-        {/* Suggested Topics to Practice Next */}
-        {suggestedPracticeTopics.length > 0 && (
-          <div className="p-5 rounded-2xl bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 mb-8">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#17221B] dark:text-[#F5F3F0] font-bold block mb-2.5">
-              Recommended Topics to Practice Next
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {suggestedPracticeTopics.map((topic, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF7028] shadow-2xs"
-                >
-                  🎯 {topic}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Turn-by-Turn Transcript Review (Expandable) */}
-        {turnReview.length > 0 && (
-          <div className="border border-[#DDE3DD] dark:border-white/10 rounded-2xl overflow-hidden mb-6">
-            <button
-              type="button"
-              onClick={() => setShowFullTranscript(!showFullTranscript)}
-              className="w-full p-4 bg-[#F7F8F3] dark:bg-[#1A1A1A] hover:bg-[#eaece5] dark:hover:bg-[#252525] transition-colors flex items-center justify-between text-left cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-[#17221B] dark:text-[#F5F3F0] font-bold">
-                  Detailed Turn-by-Turn Answer Analysis
-                </span>
-                <span className="text-[11px] font-mono text-[#667168] dark:text-[#8E9B91]">({turnReview.length} turns)</span>
               </div>
-              <span className="text-xs font-mono text-[#2F6B4F] dark:text-[#FF7028]">
-                {showFullTranscript ? '▲ Hide Breakdown' : '▼ Show Breakdown'}
-              </span>
-            </button>
 
-            {showFullTranscript && (
-              <div className="p-5 space-y-4 bg-white dark:bg-[#111111] divide-y divide-[#DDE3DD] dark:divide-white/10">
-                {turnReview.map((t, idx) => (
-                  <div key={idx} className={idx > 0 ? 'pt-4 space-y-2' : 'space-y-2'}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028]">Turn {t.turn || idx + 1}</span>
-                      <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">{t.question}</span>
+              <div className="mt-5 pt-4 border-t border-[#DDE3DD] dark:border-white/10 flex flex-wrap items-center gap-2">
+                <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${getVerdictTone(overallScore)}`}>
+                  {displayVerdict}
+                </span>
+                {trend && (
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]">
+                    {formatLabel(trend)}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="md:col-span-8 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between space-y-5">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
+                    Executive Summary
+                  </span>
+                  {evaluationData.isPartialAssessment && (
+                    <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                      {evidenceLevel === 'limited' ? 'Tentative (Limited Evidence)' : 'Partial Session'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-[#17221B] dark:text-[#E5E7EB] leading-relaxed">
+                  {scoreExplanation || 'Summary unavailable for this session.'}
+                </p>
+              </div>
+
+              {/* Session Metrics Strip */}
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#DDE3DD] dark:border-white/10">
+                <div>
+                  <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Duration</span>
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                    ~{Math.round(durationMinutes)} min
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Questions Answered</span>
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                    {displayAnswered}{plannedQuestionsCount ? ` of ${plannedQuestionsCount}` : ''}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Evidence</span>
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    {evidenceLevel ? formatLabel(evidenceLevel) : 'Recorded'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Weighted Criteria Breakdown */}
+          {criteriaBreakdown.length > 0 && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#667168] dark:text-[#9CA3AF]">
+                Evaluation Criteria
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {criteriaBreakdown.map((crit, idx) => (
+                  <div
+                    key={crit.key || idx}
+                    className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                        {crit.name}
+                        {crit.weight ? (
+                          <span className="ml-1.5 text-xs font-normal text-[#667168] dark:text-[#9CA3AF]">
+                            ({crit.weight}%)
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="text-sm font-semibold text-[#2F6B4F] dark:text-[#FF7028] tabular-nums">
+                        {crit.score}%
+                      </span>
                     </div>
-                    {t.candidateAnswerSummary && (
-                      <div className="p-3 rounded-xl bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0]">
-                        <span className="font-mono text-[#667168] dark:text-[#8E9B91] block text-[10px] mb-0.5">Your Response Summary:</span>
-                        <p>{t.candidateAnswerSummary}</p>
-                      </div>
-                    )}
-                    {t.critique && (
-                      <div className="text-xs text-[#667168] dark:text-[#8E9B91] pl-2 border-l-2 border-[#2F6B4F] dark:border-[#FF7028]">
-                        <strong className="text-[#17221B] dark:text-[#F5F3F0]">Coach Observation: </strong>
-                        {t.critique}
-                      </div>
+                    <div className="w-full h-1.5 bg-[#EAECE8] dark:bg-white/10 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
+                        style={{ width: `${crit.score}%` }}
+                      />
+                    </div>
+                    {crit.feedback && (
+                      <p className="text-xs text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
+                        {crit.feedback}
+                      </p>
                     )}
                   </div>
                 ))}
               </div>
-            )}
+            </div>
+          )}
+
+          {/* STAR Methodology Breakdown (Behavioral / Combined) */}
+          {starBreakdown && (
+            <div className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#667168] dark:text-[#9CA3AF]">
+                STAR Methodology Breakdown
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { key: 'situation', label: 'Situation', desc: 'Context & setup' },
+                  { key: 'task', label: 'Task', desc: 'Your responsibility' },
+                  { key: 'action', label: 'Action', desc: 'Personal "I" steps' },
+                  { key: 'result', label: 'Result', desc: 'Outcome & learning' },
+                ].map((item) => {
+                  const val = Number(starBreakdown[item.key]) || 0;
+                  return (
+                    <div
+                      key={item.key}
+                      className="p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                          {item.label}
+                        </span>
+                        <span className="text-xs font-semibold text-[#2F6B4F] dark:text-[#FF7028] tabular-nums">
+                          {val}%
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-[#EAECE8] dark:bg-white/10 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
+                          style={{ width: `${val}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-[#667168] dark:text-[#9CA3AF]">
+                        {item.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Strongest / Weakest Turn & Next Focus */}
+          {(stats?.strongestTurn || stats?.weakestTurn || nextInterviewFocus) && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {stats?.strongestTurn && (
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#2F6B4F] dark:text-emerald-400">
+                    Strongest Turn ({stats.strongestTurn.score}%)
+                  </span>
+                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] line-clamp-2 leading-relaxed">
+                    {stats.strongestTurn.question}
+                  </p>
+                </div>
+              )}
+              {stats?.weakestTurn && (
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
+                    Lowest Turn ({stats.weakestTurn.score}%)
+                  </span>
+                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] line-clamp-2 leading-relaxed">
+                    {stats.weakestTurn.question}
+                  </p>
+                </div>
+              )}
+              {nextInterviewFocus && (
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF7028]">
+                    Next Interview Focus
+                  </span>
+                  <p className="text-xs text-[#17221B] dark:text-[#E5E7EB] leading-relaxed">
+                    {nextInterviewFocus}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Diagnostic Findings */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                What Went Well
+              </h2>
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+                {whatWentWell.length > 0 ? (
+                  whatWentWell.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-emerald-400 mt-1.5 flex-shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-[#667168] dark:text-[#8E9B91]">No specific strengths recorded.</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                Missing Concepts
+              </h2>
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+                {missingOrIncompleteConcepts.length > 0 ? (
+                  missingOrIncompleteConcepts.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400 mt-1.5 flex-shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-[#667168] dark:text-[#8E9B91]">No major concept gaps flagged.</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                Areas to Improve
+              </h2>
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+                {areasForImprovement.length > 0 ? (
+                  areasForImprovement.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#667168] dark:bg-[#9CA3AF] mt-1.5 flex-shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-[#667168] dark:text-[#8E9B91]">No additional improvement notes.</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                Recommendations
+              </h2>
+              <ol className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7] list-decimal list-inside">
+                {actionableRecommendations.map((item, idx) => (
+                  <li key={idx} className="leading-relaxed">
+                    {item}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-        )}
 
-        {/* Bottom Navigation Actions */}
-        <div className="pt-4 border-t border-[#DDE3DD] dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onReturnToOverview}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-semibold text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors cursor-pointer"
-          >
-            ← Back to AI Interview Dashboard
-          </button>
-          <button
-            type="button"
-            onClick={onRestartInterview}
-            className="w-full sm:w-auto px-8 py-3 rounded-full text-xs sm:text-sm font-bold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.25)] transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <span>↺ Retake Interview</span>
-          </button>
+          {/* Practice Topics */}
+          {suggestedPracticeTopics.length > 0 && (
+            <div className="p-5 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF] block">
+                Suggested Practice Topics
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {suggestedPracticeTopics.map((topic, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0]"
+                  >
+                    {topic}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Per-Turn Review */}
+          {turnReview.length > 0 && (
+            <div className="border border-[#DDE3DD] dark:border-white/10 rounded-2xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowFullTranscript(!showFullTranscript)}
+                className="w-full px-5 py-3.5 bg-[#F7F8F3] dark:bg-[#171717] hover:bg-[#EFEFEA] dark:hover:bg-[#1F1F1F] transition-colors flex items-center justify-between text-left cursor-pointer"
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#17221B] dark:text-[#F5F3F0]">
+                  Turn-by-Turn Review ({turnReview.length})
+                </span>
+                <span className="text-xs font-medium text-[#667168] dark:text-[#9CA3AF] inline-flex items-center gap-1">
+                  {showFullTranscript ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" />
+                      <span>Collapse</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" />
+                      <span>Expand</span>
+                    </>
+                  )}
+                </span>
+              </button>
+
+              {showFullTranscript && (
+                <div className="p-5 space-y-5 bg-white dark:bg-[#111111] divide-y divide-[#DDE3DD] dark:divide-white/10">
+                  {turnReview.map((t, idx) => (
+                    <div key={idx} className={idx > 0 ? 'pt-5 space-y-2.5' : 'space-y-2.5'}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="space-y-0.5 max-w-2xl">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF7028]">
+                            Turn {t.turn || idx + 1}
+                          </span>
+                          <p className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                            {t.question}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {t.behavior && (
+                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]">
+                              {formatLabel(t.behavior)}
+                            </span>
+                          )}
+                          {typeof t.score === 'number' && (
+                            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                              {t.score <= 10 ? `${t.score}/10` : `${t.score}%`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {(t.answerExcerpt || t.candidateAnswerSummary) && (
+                        <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
+                          <span className="text-[11px] font-medium text-[#667168] dark:text-[#9CA3AF] block mb-1">
+                            Your Response
+                          </span>
+                          {t.answerExcerpt || t.candidateAnswerSummary}
+                        </div>
+                      )}
+
+                      {(t.interviewerNote || t.critique) && (
+                        <p className="text-xs text-[#4B5563] dark:text-[#B2ADA7] leading-relaxed">
+                          <strong className="font-semibold text-[#17221B] dark:text-[#F5F3F0]">Interviewer Note: </strong>
+                          {t.interviewerNote || t.critique}
+                        </p>
+                      )}
+
+                      {t.betterAnswerOutline && (
+                        <p className="text-xs text-[#4B5563] dark:text-[#B2ADA7] leading-relaxed">
+                          <strong className="font-semibold text-[#17221B] dark:text-[#F5F3F0]">Stronger Answer Outline: </strong>
+                          {t.betterAnswerOutline}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="pt-5 border-t border-[#DDE3DD] dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[11px] text-[#667168] dark:text-[#8E9B91]">
+              Practice diagnostic feedback generated from your session transcript.
+            </p>
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+              <button
+                type="button"
+                onClick={onReturnToOverview}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Dashboard</span>
+              </button>
+              <button
+                type="button"
+                onClick={onRestartInterview}
+                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retake Interview</span>
+              </button>
+            </div>
+          </div>
         </div>
-
       </div>
     </motion.div>
   );

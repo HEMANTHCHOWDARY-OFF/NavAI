@@ -114,14 +114,47 @@ serve(async (req: Request) => {
         );
       }
 
+      // Authoritative server-side plan & price catalog (never trust client-supplied prices or credits)
+      const SERVER_PLAN_CATALOG: Record<string, { code: string; priceInr: number; durationDays: number; credits: number }> = {
+        STARTER: { code: 'STARTER_39', priceInr: 39, durationDays: 12, credits: 500 },
+        STARTER_39: { code: 'STARTER_39', priceInr: 39, durationDays: 12, credits: 500 },
+        PRO: { code: 'PRO_69', priceInr: 69, durationDays: 30, credits: 500 },
+        PRO_69: { code: 'PRO_69', priceInr: 69, durationDays: 30, credits: 500 },
+        PREMIUM: { code: 'PREMIUM_99', priceInr: 99, durationDays: 90, credits: 500 },
+        PREMIUM_99: { code: 'PREMIUM_99', priceInr: 99, durationDays: 90, credits: 500 },
+      };
+
+      const normalizedPlan = String(planType).toUpperCase().trim();
+      const resolvedPlan = SERVER_PLAN_CATALOG[normalizedPlan];
+      if (!resolvedPlan) {
+        return new Response(
+          JSON.stringify({ success: false, code: 'INVALID_PLAN', error: `Unsupported or invalid plan "${planType}"` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const authoritativeMetadata = {
+        ...(typeof paymentMetadata === 'object' && paymentMetadata !== null ? paymentMetadata : {}),
+        serverPriceInr: resolvedPlan.priceInr,
+        serverCredits: resolvedPlan.credits,
+        durationDays: resolvedPlan.durationDays,
+      };
+
       const { data, error } = await userClient.rpc('purchase_user_plan', {
-        p_plan_type: planType,
-        p_payment_metadata: paymentMetadata,
+        p_plan_type: resolvedPlan.code,
+        p_payment_metadata: authoritativeMetadata,
         p_user_id: user.id,
       });
 
       if (error) {
         throw new Error(error.message);
+      }
+
+      if (data && data.success === false) {
+        return new Response(
+          JSON.stringify({ success: false, ...data }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
 
       return new Response(

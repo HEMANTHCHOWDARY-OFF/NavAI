@@ -73,7 +73,12 @@ const ResumeBuilder = () => {
       company: '',
       email: '',
       phone: ''
-    }]
+    }],
+    customSections: [],
+    sectionConfig: {
+      isCustomOrder: false,
+      sections: []
+    }
   };
 
   const [formData, setFormData] = useState(initialFormData);

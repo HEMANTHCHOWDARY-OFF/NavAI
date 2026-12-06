@@ -136,27 +136,37 @@ async function runTestSuite() {
   assert(afterResetStateB.credits_remaining === 100, 'Unused credits do NOT accumulate (60 resets to 100, not 160)');
 
   // -------------------------------------------------------------------
-  // TEST 5: Paid Plan Upgrade (₹100 Spirit - 12 Days, 500 Credits)
+  // TEST 5: Paid Plan Upgrade (₹39 Starter - 12 Days, 500 Credits)
   // -------------------------------------------------------------------
-  console.log('\n--- TEST GROUP 5: ₹100 Spirit Plan Purchase ---');
-  const paidUser = 'user_spirit_456';
+  console.log('\n--- TEST GROUP 5: ₹39 Starter Plan Purchase ---');
+  const paidUser = 'user_starter_456';
   await creditService.getUserCredits(paidUser);
 
-  const purchaseRes = await creditService.purchasePlan('SPIRIT_100', { method: 'upi', amount: 100 }, paidUser);
-  assert(purchaseRes.success === true, 'Successfully purchased ₹100 Spirit plan');
+  const purchaseRes = await creditService.purchasePlan('STARTER_39', { method: 'upi', amount: 9999 }, paidUser);
+  assert(purchaseRes.success === true, 'Successfully purchased ₹39 Starter plan');
+  assert(purchaseRes.data.price_inr === 39, 'Server/config enforces ₹39 price regardless of client metadata');
 
-  const spiritState = await creditService.getUserCredits(paidUser);
-  assert(spiritState.plan_type === 'SPIRIT_100', 'Plan type updated to SPIRIT_100');
-  assert(spiritState.subscription_status === 'ACTIVE', 'Subscription status is ACTIVE');
-  assert(spiritState.credits_remaining === 500, 'Paid user receives 500 credits');
-  assert(spiritState.credit_limit === 500, 'Paid user credit limit is 500');
-  assert(spiritState.subscription_expires_at !== null, 'Subscription expiration date is set');
+  const starterState = await creditService.getUserCredits(paidUser);
+  assert(starterState.plan_type === 'STARTER_39', 'Plan type updated to STARTER_39');
+  assert(starterState.subscription_status === 'ACTIVE', 'Subscription status is ACTIVE');
+  assert(starterState.credits_remaining === 500, 'Paid user receives 500 credits');
+  assert(starterState.credit_limit === 500, 'Paid user credit limit is 500');
+  assert(starterState.subscription_expires_at !== null, 'Subscription expiration date is set');
 
   // Verify 12 days duration
   const expDiffDays = Math.round(
-    (new Date(spiritState.subscription_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+    (new Date(starterState.subscription_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
-  assert(expDiffDays === 12, 'Spirit plan duration is strictly 12 days');
+  assert(expDiffDays === 12, 'Starter plan duration is strictly 12 days');
+
+  // Verify duplicate activation of same active plan is prevented
+  let duplicateBlocked = false;
+  try {
+    await creditService.purchasePlan('STARTER_39', { method: 'upi' }, paidUser);
+  } catch (err) {
+    duplicateBlocked = err.message.includes('already active');
+  }
+  assert(duplicateBlocked === true, 'Duplicate activation of active Starter plan is prevented');
 
   // -------------------------------------------------------------------
   // TEST 6: Paid Plan 24-Hour Reset & Non-Accumulation
@@ -194,24 +204,26 @@ async function runTestSuite() {
   assert(expiredState.credits_remaining === 100, 'Usable allowance returns to Free base credits (100)');
 
   // -------------------------------------------------------------------
-  // TEST 8: ₹200 Pro and ₹500 Executive Plans Durations
+  // TEST 8: ₹69 Pro and ₹99 Premium Plans Durations
   // -------------------------------------------------------------------
-  console.log('\n--- TEST GROUP 8: Pro (30d) and Executive (90d) Durations ---');
+  console.log('\n--- TEST GROUP 8: Pro (30d) and Premium (90d) Durations ---');
   const proUser = 'user_pro_789';
-  await creditService.purchasePlan('PRO_200', {}, proUser);
+  const proPurchase = await creditService.purchasePlan('PRO_69', {}, proUser);
+  assert(proPurchase.data.price_inr === 69, 'Pro plan enforces ₹69 price');
   const proState = await creditService.getUserCredits(proUser);
   const proDays = Math.round(
     (new Date(proState.subscription_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
-  assert(proDays === 30, 'Pro 200 plan duration is strictly 30 days');
+  assert(proDays === 30, 'Pro 69 plan duration is strictly 30 days');
 
-  const execUser = 'user_exec_999';
-  await creditService.purchasePlan('PREMIUM_500', {}, execUser);
-  const execState = await creditService.getUserCredits(execUser);
-  const execDays = Math.round(
-    (new Date(execState.subscription_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+  const premUser = 'user_prem_999';
+  const premPurchase = await creditService.purchasePlan('PREMIUM_99', {}, premUser);
+  assert(premPurchase.data.price_inr === 99, 'Premium plan enforces ₹99 price');
+  const premState = await creditService.getUserCredits(premUser);
+  const premDays = Math.round(
+    (new Date(premState.subscription_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
-  assert(execDays === 90, '₹500 Executive plan duration is strictly 90 days');
+  assert(premDays === 90, '₹99 Premium plan duration is strictly 90 days');
 
   // -------------------------------------------------------------------
   // TEST 9: Concurrency & Double-Spend Protection

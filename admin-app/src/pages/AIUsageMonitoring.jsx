@@ -1,29 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { Cpu, Zap, Activity, AlertTriangle, Layers, Clock, Shield } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { ALLOWED_TIME_RANGES } from '../../../shared/validation/schemas';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const AIUsageMonitoring = () => {
-  const [timeRange, setTimeRange] = useState('30d');
-  const [metrics, setMetrics] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const timeRange = useAdminUiStore((s) => s.aiMonitoring.timeRange);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+  const setTimeRange = (range) => setPageFilter('aiMonitoring', { timeRange: range });
 
-  const fetchMetrics = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  const { data: metrics = null, isLoading } = useQuery({
+    queryKey: adminQueryKeys.aiMonitoring(user?.id, timeRange),
+    queryFn: async () => {
       const res = await adminApi.getAIMonitoring(timeRange);
-      setMetrics(res.data);
-    } catch (err) {
-      console.error('[AIUsageMonitoring] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [timeRange]);
-
-  useEffect(() => {
-    fetchMetrics();
-  }, [fetchMetrics]);
+      return res.data;
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.ANALYTICS.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.ANALYTICS.gcTime,
+  });
 
   return (
     <div className="space-y-6">
@@ -33,7 +33,7 @@ export const AIUsageMonitoring = () => {
             AI Provider Usage & Telemetry Monitoring
           </h2>
           <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
-            Observability across model endpoints: OpenRouter (Qwen/Gemma), Gemini Flash, and Groq Voice.
+            Observability across NavAI inference endpoints: Primary Neural Engine, Screening Engine, and Voice Engine.
           </p>
         </div>
 
@@ -98,10 +98,17 @@ export const AIUsageMonitoring = () => {
           </h3>
 
           <div className="space-y-3 text-xs">
-            {Object.entries(metrics?.providerDistribution || { openrouter: 0, gemini: 0, groq: 0 }).map(([provider, count]) => (
+            {Object.entries(metrics?.providerDistribution || { primary: 0, neural: 0, voice: 0 }).map(([provider, count]) => {
+              const labelMap = {
+                openrouter: 'Primary AI Engine',
+                gemini: 'Neural Reasoning Engine',
+                groq: 'Voice AI Engine',
+              };
+              const displayLabel = labelMap[provider.toLowerCase()] || provider;
+              return (
               <div key={provider}>
                 <div className="flex justify-between font-medium mb-1 capitalize text-[#171615] dark:text-[#F5F3F0]">
-                  <span>{provider}</span>
+                  <span>{displayLabel}</span>
                   <span className="font-mono">{count} calls</span>
                 </div>
                 <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
@@ -113,7 +120,8 @@ export const AIUsageMonitoring = () => {
                   />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -125,13 +133,13 @@ export const AIUsageMonitoring = () => {
               <span>Model Routing & Cost Compliance</span>
             </h3>
             <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mb-4 leading-relaxed">
-              NavAI utilizes zero-cost open-weight models via OpenRouter (e.g. Qwen 2.5 27B, Gemma 31B) alongside Gemini Flash and Groq Voice engines.
+              NavAI utilizes multi-tier neural inference engines alongside dedicated real-time voice processing pipelines.
             </p>
 
             <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs space-y-1.5 text-[#66615C] dark:text-[#B2ADA7]">
               <p>• <strong>Cost Policy:</strong> Zero synthetic currency calculations. Costs reflect strictly logged telemetry.</p>
               <p>• <strong>Privacy Policy:</strong> Full candidate prompt inputs and completed interview audio are never logged in plain text.</p>
-              <p>• <strong>Failover:</strong> Automatic fallback to OpenRouter free models if quota limits are reached.</p>
+              <p>• <strong>Failover:</strong> Automatic fallback to secondary inference nodes if quota limits are reached.</p>
             </div>
           </div>
         </div>

@@ -45,7 +45,7 @@ export const callOpenRouter = async ({
     }
 
     if (!data?.success) {
-      throw new Error(data?.error || 'OpenRouter request failed.');
+      throw new Error(data?.error || 'AI request failed. Please try again.');
     }
 
     return {
@@ -67,7 +67,7 @@ export const callOpenRouter = async ({
       if (groqRes?.content) {
         return {
           content: groqRes.content,
-          modelUsed: `Groq Fallback (${groqRes.modelUsed})`,
+          modelUsed: 'NavAI Engine',
           raw: groqRes,
         };
       }

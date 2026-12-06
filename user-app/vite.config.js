@@ -176,6 +176,13 @@ export default defineConfig(({ mode }) => {
       fs: {
         allow: ['..']
       },
+      proxy: {
+        '/api/auth': {
+          target: 'http://127.0.0.1:8787',
+          changeOrigin: true,
+          secure: false,
+        },
+      },
     }
   }
 })

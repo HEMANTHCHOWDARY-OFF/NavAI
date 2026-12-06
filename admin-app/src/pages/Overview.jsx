@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import {
   Users,
   FileText,
@@ -13,33 +13,38 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { ALLOWED_TIME_RANGES } from '../../../shared/validation/schemas';
 import { Link } from 'react-router-dom';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const Overview = () => {
-  const [timeRange, setTimeRange] = useState('30d');
-  const [kpis, setKpis] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState(null);
+  const { user } = useAdminAuth();
+  const timeRange = useAdminUiStore((s) => s.overview.timeRange);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+  const setTimeRange = (range) => setPageFilter('overview', { timeRange: range });
 
-  const fetchDashboard = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMsg(null);
-    try {
+  const {
+    data: kpis = null,
+    isLoading,
+    error,
+    refetch: fetchDashboard,
+  } = useQuery({
+    queryKey: adminQueryKeys.dashboard(user?.id, timeRange),
+    queryFn: async () => {
       const res = await adminApi.getDashboard(timeRange);
-      setKpis(res.data);
-    } catch (err) {
-      setErrorMsg(err.message || 'Failed to load dashboard metrics.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [timeRange]);
+      return res.data;
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.ANALYTICS.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.ANALYTICS.gcTime,
+  });
 
-  useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+  const errorMsg = error ? error.message || 'Failed to load dashboard metrics.' : null;
 
   return (
     <div className="space-y-6">

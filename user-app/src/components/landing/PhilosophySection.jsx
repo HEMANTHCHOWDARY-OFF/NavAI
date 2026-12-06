@@ -10,7 +10,7 @@ export const PhilosophySection = () => {
       title: 'CRAFT',
       tagline: 'Transform raw career history into ATS-optimized bullet points.',
       description:
-        'Our Gemini-powered engine restructures your work experience using quantified XYZ formulas: Accomplished [X], measured by [Y], by doing [Z]. Output clean, deterministic PDF layouts guaranteed to parse perfectly across Workday, Greenhouse, and Taleo.',
+        'Our AI-powered engine restructures your work experience using quantified XYZ formulas: Accomplished [X], measured by [Y], by doing [Z]. Output clean, deterministic PDF layouts guaranteed to parse perfectly across Workday, Greenhouse, and Taleo.',
       previewType: 'resume',
       accent: '#2F6B4F',
     },
@@ -28,7 +28,7 @@ export const PhilosophySection = () => {
       title: 'REHEARSE',
       tagline: 'Master spoken technical & behavioral interviews with Voice AI.',
       description:
-        'Practice speaking aloud with an adaptive AI interviewer powered by Groq ultra-low-latency voice intelligence. Receive turn-by-turn critiques on speech pacing, filler words, technical depth, and STAR framework storytelling.',
+        'Practice speaking aloud with an adaptive AI interviewer powered by ultra-low-latency voice intelligence. Receive turn-by-turn critiques on speech pacing, filler words, technical depth, and STAR framework storytelling.',
       previewType: 'interview',
       accent: '#2F6B4F',
     },
@@ -149,7 +149,7 @@ export const PhilosophySection = () => {
                         </div>
                       </div>
                       <div className="flex items-center justify-between text-[11px] font-mono text-[#667168] pt-2 border-t border-[#DDE3DD]/70">
-                        <span>Scanner: Gemini Flash Heuristics</span>
+                        <span>Scanner: NavAI Neural Heuristics</span>
                         <span className="text-[#2F6B4F] font-semibold">High Callback Probability</span>
                       </div>
                     </div>
@@ -160,7 +160,7 @@ export const PhilosophySection = () => {
                       <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-3 mb-4">
                         <span className="text-xs font-mono text-[#667168]">LIVE VOICE-TO-VOICE INTERVIEW DRILL</span>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#E7B65A] text-[#17221B] font-semibold">
-                          Groq Voice Active
+                          NavAI Voice Active
                         </span>
                       </div>
                       <div className="p-3 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] my-2">

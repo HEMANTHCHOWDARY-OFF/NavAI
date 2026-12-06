@@ -1,43 +1,58 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { History, Shield, Eye, Lock, FileSearch, Filter } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { FilterBar } from '../components/common/FilterBar';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const AuditLogsSecurity = () => {
-  const [logs, setLogs] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('all');
-  const [outcomeFilter, setOutcomeFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const page = useAdminUiStore((s) => s.auditLogs.page);
+  const limit = useAdminUiStore((s) => s.auditLogs.limit);
+  const search = useAdminUiStore((s) => s.auditLogs.search);
+  const actionFilter = useAdminUiStore((s) => s.auditLogs.actionFilter);
+  const outcomeFilter = useAdminUiStore((s) => s.auditLogs.outcomeFilter);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+
+  const setSearch = (val) => setPageFilter('auditLogs', { search: val, page: 1 });
+  const setActionFilter = (val) => setPageFilter('auditLogs', { actionFilter: val, page: 1 });
+  const setOutcomeFilter = (val) => setPageFilter('auditLogs', { outcomeFilter: val, page: 1 });
 
   const [selectedLog, setSelectedLog] = useState(null);
 
-  const fetchAuditLogs = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getAuditLogs({
-        page: pagination.page,
-        limit: pagination.limit,
+  const { data: logsRes, isLoading } = useQuery({
+    queryKey: adminQueryKeys.auditLogs(user?.id, {
+      page,
+      limit,
+      search,
+      action: actionFilter,
+      outcome: outcomeFilter,
+    }),
+    queryFn: () =>
+      adminApi.getAuditLogs({
+        page,
+        limit,
         search,
         action: actionFilter,
         outcome: outcomeFilter,
-      });
-      setLogs(res.data || []);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[AuditLogsSecurity] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit, search, actionFilter, outcomeFilter]);
+      }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.CRITICAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.CRITICAL.gcTime,
+    refetchOnWindowFocus: ADMIN_CACHE_POLICIES.CRITICAL.refetchOnWindowFocus,
+  });
 
-  useEffect(() => {
-    fetchAuditLogs();
-  }, [fetchAuditLogs]);
+  const logs = logsRes?.data || [];
+  const pagination = logsRes?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('auditLogs', { page: next.page || 1, limit: next.limit || 15 });
+  };
 
   const columns = [
     {

@@ -532,14 +532,7 @@ html.dark .glow-card {
    white with black ink text for ATS export fidelity
    ========================================================================== */
 .resume-paper,
-.resume-paper *,
-[style*="minHeight: 1020px"],
-[style*="minHeight: 1020px"] *,
-[style*="min-height: 1020px"],
-[style*="min-height: 1020px"] *,
-#resume-preview-document,
-#resume-preview-document * {
-  background-color: initial !important;
-  color: initial !important;
-  border-color: initial !important;
+#resume-preview-document {
+  background-color: #ffffff !important;
+  color: #111111 !important;
 }

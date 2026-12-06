@@ -1,5 +1,6 @@
 import { Env } from '../config';
 import { createAdminServiceClient } from '../services/supabaseService';
+import { getSessionSupabaseClient, validateDeviceSession } from '../services/sessionService';
 
 export interface AuthenticatedUser {
   id: string;
@@ -8,13 +9,21 @@ export interface AuthenticatedUser {
   user_metadata?: Record<string, unknown>;
 }
 
+export interface AuthOptions {
+  requireActiveSession?: boolean;
+}
+
 export interface AuthResult {
   user: AuthenticatedUser | null;
   errorResponse: Response | null;
   accessToken: string | null;
 }
 
-export async function authenticateRequest(request: Request, env: Env): Promise<AuthResult> {
+export async function authenticateRequest(
+  request: Request,
+  env: Env,
+  options: AuthOptions = {}
+): Promise<AuthResult> {
   const authHeader = request.headers.get('Authorization') || request.headers.get('authorization');
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -74,6 +83,55 @@ export async function authenticateRequest(request: Request, env: Env): Promise<A
           }
         ),
       };
+    }
+
+    const sessionId = request.headers.get('X-NavAI-Session-Id')?.trim();
+    const deviceId = request.headers.get('X-NavAI-Device-Id')?.trim();
+
+    if (options.requireActiveSession || (sessionId && deviceId)) {
+      if (!sessionId || !deviceId) {
+        return {
+          user: null,
+          accessToken: null,
+          errorResponse: new Response(
+            JSON.stringify({
+              error: 'Unauthorized',
+              message: 'Active device session headers are required.',
+              code: 'SESSION_HEADERS_MISSING',
+            }),
+            {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            }
+          ),
+        };
+      }
+
+      const sessionClient = getSessionSupabaseClient(env, token);
+      const validation = await validateDeviceSession(sessionClient, {
+        userId: user.id,
+        sessionId,
+        deviceId,
+        touch: false,
+      });
+
+      if (!validation.valid) {
+        return {
+          user: null,
+          accessToken: null,
+          errorResponse: new Response(
+            JSON.stringify({
+              error: 'Unauthorized',
+              message: 'Your active device session has expired or is no longer valid.',
+              code: validation.code || 'SESSION_INVALID',
+            }),
+            {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            }
+          ),
+        };
+      }
     }
 
     return {

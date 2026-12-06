@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Users,
   Search,
@@ -10,98 +10,108 @@ import {
   CreditCard,
   Briefcase,
 } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { DataTable } from '../components/common/DataTable';
 import { FilterBar } from '../components/common/FilterBar';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const UserManagement = () => {
-  const [users, setUsers] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, hasPermission } = useAdminAuth();
+  const qc = useQueryClient();
+
+  const page = useAdminUiStore((s) => s.users.page);
+  const limit = useAdminUiStore((s) => s.users.limit);
+  const search = useAdminUiStore((s) => s.users.search);
+  const statusFilter = useAdminUiStore((s) => s.users.statusFilter);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+
+  const setSearch = (val) => setPageFilter('users', { search: val, page: 1 });
+  const setStatusFilter = (val) => setPageFilter('users', { statusFilter: val, page: 1 });
 
   // Selected User Modal State
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   // Suspend Modal State
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [suspendReason, setSuspendReason] = useState('');
-  const [isSubmittingSuspend, setIsSubmittingSuspend] = useState(false);
 
   // Reactivate Confirmation State
   const [reactivateTarget, setReactivateTarget] = useState(null);
-  const [isSubmittingReactivate, setIsSubmittingReactivate] = useState(false);
 
-  const { hasPermission } = useAdminAuth();
+  const { data: usersRes, isLoading } = useQuery({
+    queryKey: adminQueryKeys.users(user?.id, { page, limit, search, status: statusFilter }),
+    queryFn: () => adminApi.getUsers({ page, limit, search, status: statusFilter }),
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.OPERATIONAL.gcTime,
+  });
 
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await adminApi.getUsers({
-        page: pagination.page,
-        limit: pagination.limit,
-        search,
-        status: statusFilter,
-      });
-      setUsers(res.data || []);
-      setPagination(res.pagination || { page: 1, limit: 15, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error('[UserManagement] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [pagination.page, pagination.limit, search, statusFilter]);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
-
-  const handleOpenDetail = async (user) => {
-    setIsDetailOpen(true);
-    setIsLoadingDetail(true);
-    try {
-      const res = await adminApi.getUserDetail(user.id);
-      setSelectedUser(res.data);
-    } catch (err) {
-      console.error('[UserManagement] Detail error:', err);
-    } finally {
-      setIsLoadingDetail(false);
-    }
+  const users = usersRes?.data || [];
+  const pagination = usersRes?.pagination || { page, limit, total: 0, totalPages: 1 };
+  const setPagination = (updater) => {
+    const next = typeof updater === 'function' ? updater(pagination) : updater;
+    setPageFilter('users', { page: next.page || 1, limit: next.limit || 15 });
   };
 
-  const handleConfirmSuspend = async () => {
-    if (!suspendTarget) return;
-    setIsSubmittingSuspend(true);
-    try {
-      await adminApi.suspendUser(suspendTarget.id, suspendReason);
+  const { data: selectedUser = null, isLoading: isLoadingDetail } = useQuery({
+    queryKey: adminQueryKeys.userDetail(user?.id, selectedUserId),
+    queryFn: async () => {
+      const res = await adminApi.getUserDetail(selectedUserId);
+      return res.data;
+    },
+    enabled: Boolean(user?.id && isDetailOpen && selectedUserId),
+    staleTime: ADMIN_CACHE_POLICIES.OPERATIONAL.staleTime,
+  });
+
+  const handleOpenDetail = (targetUser) => {
+    setSelectedUserId(targetUser.id);
+    setIsDetailOpen(true);
+  };
+
+  const suspendMutation = useMutation({
+    mutationFn: ({ targetId, reason }) => adminApi.suspendUser(targetId, reason),
+    onSuccess: (_, { targetId }) => {
       setSuspendTarget(null);
       setSuspendReason('');
-      await fetchUsers();
-    } catch (err) {
+      qc.invalidateQueries({ queryKey: ['admin', user?.id, 'users'] });
+      qc.invalidateQueries({ queryKey: adminQueryKeys.userDetail(user?.id, targetId) });
+      qc.invalidateQueries({ queryKey: ['admin', user?.id, 'dashboard'] });
+    },
+    onError: (err) => {
       alert(`Suspend failed: ${err.message}`);
-    } finally {
-      setIsSubmittingSuspend(false);
-    }
+    },
+  });
+
+  const reactivateMutation = useMutation({
+    mutationFn: (targetId) => adminApi.reactivateUser(targetId),
+    onSuccess: (_, targetId) => {
+      setReactivateTarget(null);
+      qc.invalidateQueries({ queryKey: ['admin', user?.id, 'users'] });
+      qc.invalidateQueries({ queryKey: adminQueryKeys.userDetail(user?.id, targetId) });
+      qc.invalidateQueries({ queryKey: ['admin', user?.id, 'dashboard'] });
+    },
+    onError: (err) => {
+      alert(`Reactivation failed: ${err.message}`);
+    },
+  });
+
+  const isSubmittingSuspend = suspendMutation.isPending;
+  const isSubmittingReactivate = reactivateMutation.isPending;
+
+  const handleConfirmSuspend = () => {
+    if (!suspendTarget) return;
+    suspendMutation.mutate({ targetId: suspendTarget.id, reason: suspendReason });
   };
 
-  const handleConfirmReactivate = async () => {
+  const handleConfirmReactivate = () => {
     if (!reactivateTarget) return;
-    setIsSubmittingReactivate(true);
-    try {
-      await adminApi.reactivateUser(reactivateTarget.id);
-      setReactivateTarget(null);
-      await fetchUsers();
-    } catch (err) {
-      alert(`Reactivation failed: ${err.message}`);
-    } finally {
-      setIsSubmittingReactivate(false);
-    }
+    reactivateMutation.mutate(reactivateTarget.id);
   };
 
   const columns = [

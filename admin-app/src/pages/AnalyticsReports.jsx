@@ -1,29 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { BarChart3, Download, Calendar, Activity, CheckCircle2, TrendingUp, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { ALLOWED_TIME_RANGES } from '../../../shared/validation/schemas';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
+import { ADMIN_CACHE_POLICIES, adminQueryKeys } from '../lib/queryClient';
+import { useAdminUiStore } from '../stores/adminUiStore';
 
 export const AnalyticsReports = () => {
-  const [timeRange, setTimeRange] = useState('30d');
-  const [analytics, setAnalytics] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAdminAuth();
+  const timeRange = useAdminUiStore((s) => s.analytics.timeRange);
+  const setPageFilter = useAdminUiStore((s) => s.setPageFilter);
+  const setTimeRange = (range) => setPageFilter('analytics', { timeRange: range });
 
-  const fetchAnalytics = useCallback(async () => {
-    setIsLoading(true);
-    try {
+  const { data: analytics = null, isLoading } = useQuery({
+    queryKey: adminQueryKeys.analytics(user?.id, timeRange),
+    queryFn: async () => {
       const res = await adminApi.getAnalytics(timeRange);
-      setAnalytics(res.data);
-    } catch (err) {
-      console.error('[AnalyticsReports] Fetch error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [timeRange]);
-
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+      return res.data;
+    },
+    enabled: Boolean(user?.id),
+    staleTime: ADMIN_CACHE_POLICIES.ANALYTICS.staleTime,
+    gcTime: ADMIN_CACHE_POLICIES.ANALYTICS.gcTime,
+  });
 
   const handleExportJson = () => {
     if (!analytics) return;

@@ -9,7 +9,7 @@ export const FeatureExperience = () => {
   const tabs = [
     { id: 'builder', label: 'ATS Resume Builder', badge: 'Live Preview' },
     { id: 'screener', label: 'Resume Screener', badge: 'Match 92%' },
-    { id: 'interview', label: 'Voice AI Interview', badge: 'Groq Voice' },
+    { id: 'interview', label: 'Voice AI Interview', badge: 'NavAI Voice' },
     { id: 'questions', label: 'Question Bank', badge: 'STAR Rubric' },
   ];
 
@@ -18,7 +18,7 @@ export const FeatureExperience = () => {
     setSimulationLog('Running neural diagnostic analysis...');
     setTimeout(() => {
       if (activeTab === 'builder') {
-        setSimulationLog('Gemini enhanced 4 bullet points with quantified metrics. ATS score: 99/100.');
+        setSimulationLog('NavAI enhanced 4 bullet points with quantified metrics. ATS score: 99/100.');
       } else if (activeTab === 'screener') {
         setSimulationLog('Identified 3 missing job description keywords: ["Kubernetes", "gRPC", "Observability"].');
       } else if (activeTab === 'interview') {
@@ -339,7 +339,7 @@ export const FeatureExperience = () => {
                   <div className="flex items-center justify-between border-b border-[#DDE3DD] dark:border-white/10 pb-3">
                     <div>
                       <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">Voice-to-Voice AI Mock Interview</h4>
-                      <p className="text-xs text-[#667168] dark:text-[#8E8B85]">Real-time conversational mock drill powered by Groq ultra-low-latency speech</p>
+                      <p className="text-xs text-[#667168] dark:text-[#8E8B85]">Real-time conversational mock drill powered by NavAI ultra-low-latency speech</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#E7B65A] dark:bg-[#FF7028] animate-ping" />
@@ -352,7 +352,7 @@ export const FeatureExperience = () => {
                   {/* Audio Visualizer Stage */}
                   <div className="p-6 rounded-2xl bg-[#17221B] dark:bg-[#080808] text-[#F7F8F3] space-y-4 border dark:border-white/10 shadow-inner">
                     <div className="flex items-center justify-between text-xs font-mono text-[#D8E8DC]/80 dark:text-[#A39E93]">
-                      <span>INTERVIEWER: GROQ CONVERSATIONAL AUDIO</span>
+                      <span>INTERVIEWER: NAVAI CONVERSATIONAL AUDIO</span>
                       <span>LATENCY: 260MS</span>
                     </div>
 
