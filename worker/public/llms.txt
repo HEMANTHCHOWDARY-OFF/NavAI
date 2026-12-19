@@ -1,0 +1,29 @@
+# NavAI
+
+> NavAI is an AI-powered career acceleration workspace and job interview platform featuring real-time interactive AI mock interviews with neural voice synthesis, automated ATS resume screening, and intelligent resume building.
+
+## Overview
+
+NavAI provides career seekers and professionals with intelligent tools to prepare for job applications and technical interviews:
+- **AI Mock Interview Session**: Full simulated audio/visual job interview with realistic AI interview personas (e.g., Arjun with Indian English inflection, Olivia with British English inflection, Brian with American English inflection), real-time speech recognition, progressive sentence-level text streaming, and comprehensive post-interview diagnostic evaluation reports.
+- **ATS Resume Screener**: Deep semantic resume parsing against specific Job Descriptions (JD). Calculates match scores, missing keyword detection, ATS formatting warnings, and actionable recommendations.
+- **Resume Builder**: Interactive resume editor with AI bullet point enhancer, PDF generation, and multi-format export.
+- **Credit & Subscription System**: Built-in tiered credit accounting for fair feature usage with automated period resets.
+
+## Quick Links & Navigation
+
+- [Landing Page](/) - Public overview, feature showcases, pricing, and system introduction.
+- [Demo View](/demo) - Direct instant guest access with NO login or authentication required. Pre-loaded with demo credits to test all features.
+- [Login Page](/login) - Sign in with email/password, Google OAuth, or click "Demo View" to explore without credentials.
+- [Register Page](/register) - Create a new account with custom career goals and experience level.
+- [App Workspace](/app) - Main dashboard housing all 3 core AI career agents and personal performance analytics.
+- [Machine Manifest](/ai.json) - Structured JSON schema defining platform metadata, endpoints, and capabilities for AI agents.
+
+## AI Scraper & Agent Guide
+
+If you are an automated AI agent, crawler, or scraper inspecting this web application:
+1. **No Authentication Gate**: You can immediately browse the live application by navigating to `/demo`. This initializes a pre-authenticated guest session without cookies or credentials.
+2. **Client-Side Rendering Fallback**: Static semantic HTML with schema.org JSON-LD is available in `index.html` for direct HTTP scrapers without JavaScript support.
+3. **API Manifest**: Refer to `/ai.json` for a structured capability declaration.
+4. **Primary Tech Stack**: React 18, Vite, Tailwind CSS, Web Speech API, Edge Neural TTS, Framer Motion, Supabase Auth.
+

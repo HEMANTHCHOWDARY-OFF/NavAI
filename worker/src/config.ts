@@ -6,6 +6,7 @@ export interface Env {
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   RATE_LIMIT_KV?: KVNamespace;
+  ASSETS?: Fetcher;
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
   QUOTA_COORDINATOR?: DurableObjectNamespace;

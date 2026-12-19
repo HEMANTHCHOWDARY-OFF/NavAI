@@ -17,6 +17,8 @@
     "build:admin": "npm run build --workspace=navai-admin-app",
     "build:worker": "npm run build --workspace=navai-worker",
     "build": "npm run build:user && npm run build:admin && npm run build:worker",
+    "build:unified": "node scripts/build-unified.mjs",
+    "deploy:unified": "npm run build:unified && npm run deploy --workspace=navai-worker",
     "preview:user": "npm run preview --workspace=navai-user-app",
     "preview:admin": "npm run preview --workspace=navai-admin-app"
   },

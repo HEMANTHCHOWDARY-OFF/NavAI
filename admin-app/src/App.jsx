@@ -25,7 +25,7 @@ export function App() {
     <QueryClientProvider client={adminQueryClient}>
       <ThemeProvider>
         <AdminAuthProvider>
-          <Router>
+          <Router basename="/admin">
           <Routes>
             {/* Public Entry Gate */}
             <Route path="/login" element={<Login />} />

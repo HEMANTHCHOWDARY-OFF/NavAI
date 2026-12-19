@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "NavAI",
+  "version": "1.0.0",
+  "description": "AI-powered career acceleration, real-time voice mock interviews, ATS resume screening, and resume building platform.",
+  "applicationCategory": "EducationalApplication, BusinessApplication",
+  "operatingSystem": "All modern web browsers",
+  "publicAccess": {
+    "isScrapable": true,
+    "demoUrl": "/demo",
+    "loginUrl": "/login",
+    "requiresAuth": false,
+    "notes": "Direct unauthenticated demo mode available via /demo or the 'Demo View' button on /login"
+  },
+  "features": [
+    {
+      "id": "ai-interview",
+      "name": "AI Mock Interview",
+      "description": "Real-time voice mock interviews with neural multi-accent personas, progressive audio streaming, and automatic diagnostic scoring reports.",
+      "route": "/interview/session"
+    },
+    {
+      "id": "resume-screener",
+      "name": "ATS Resume Screener",
+      "description": "Evaluates resumes against job descriptions, identifying ATS risks, missing skills, and scoring match percentages.",
+      "route": "/app"
+    },
+    {
+      "id": "resume-builder",
+      "name": "AI Resume Builder",
+      "description": "Interactive CV editor with AI bullet enhancers and instant PDF export.",
+      "route": "/app"
+    }
+  ],
+  "links": {
+    "documentation": "/llms.txt",
+    "fullDocumentation": "/llms-full.txt",
+    "sitemap": "/sitemap.xml",
+    "robots": "/robots.txt"
+  }
+}
+

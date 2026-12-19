@@ -1,0 +1,31 @@
+# NavAI — Full Architecture and Machine Specification
+
+## Platform Summary
+NavAI is an AI-native career preparation platform designed for software engineers, product managers, designers, data scientists, and job seekers. The frontend is built as a single-page React application powered by Vite, with a dual light/dark editorial aesthetic.
+
+## Architecture Components
+
+### 1. AI Interview Workspace (`/interview/session` or `/ai-interview/session`)
+- **Voice Synthesis Engine**: Real-time multi-accent neural text-to-speech with sentence streaming buffer (`edge-neural-tts`). Personas include:
+  - *Arjun*: Tech Lead, Indian English accent (`en-IN-PrabhatNeural`)
+  - *Olivia*: Principal Architect, British English accent (`en-GB-SoniaNeural`)
+  - *Brian*: Senior Engineering Manager, US accent (`en-US-BrianMultilingualNeural`)
+  - *Emma*: Product & Behavioral Interviewer, US accent (`en-US-EmmaMultilingualNeural`)
+- **Speech Recognition**: Web Speech API speech-to-text with continuous listening, real-time transcription, and fallback keyboard message composer.
+- **Evaluation Engine**: Automated rubric grading candidate performance on technical correctness, clarity, confidence, structural thought (STAR method), and pace.
+
+### 2. Resume Screener (`/app` -> activeSection: `resume-screener`)
+- **Matching Algorithm**: Compares extracted resume text against target Job Descriptions (JD).
+- **Metrics**: Computes overall ATS score (0-100), domain skill match, missing keywords, formatting compatibility, and bullet-level refinement recommendations.
+- **Reporting**: Standalone exportable visual and PDF report format.
+
+### 3. Interactive Resume Builder (`/app` -> activeSection: `resume-builder`)
+- Section-by-section drafting (Experience, Education, Projects, Skills).
+- AI Action Verb and impact bullet enhancer.
+- Real-time live document preview and client-side PDF compilation.
+
+## Public Access & Scraping
+- **Unauthenticated Demo Mode**: Accessible via the "Demo View" button on `/login` or by visiting `/demo`.
+- **Machine Manifest**: Available at `/ai.json`.
+- **Robots Policy**: Unrestricted access permitted for all recognized AI crawlers (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, etc.).
+

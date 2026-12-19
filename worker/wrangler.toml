@@ -36,6 +36,15 @@ class_name = "InterviewSessionDO"
 [ai]
 binding = "AI"
 
+# Unified Single-Deployment Static Assets:
+#   /         -> user-app/dist
+#   /admin/*  -> admin-app/dist
+#   /api/*    -> Worker API
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["QuotaCoordinator", "InterviewSessionDO"]

@@ -373,6 +373,25 @@ export default {
       }
     }
 
+    // Serve unified static frontends when ASSETS binding is available
+    //   /admin & /admin/* -> admin-app SPA
+    //   everything else   -> user-app SPA
+    if (!path.startsWith('/api/') && env.ASSETS && (request.method === 'GET' || request.method === 'HEAD')) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes.status !== 404) {
+        return assetRes;
+      }
+
+      // SPA fallback for client-side routes (skip obvious missing static assets)
+      const isFileRequest = /\.[a-zA-Z0-9]+$/.test(path);
+      if (!isFileRequest) {
+        const fallbackPath = path === '/admin' || path.startsWith('/admin/') ? '/admin/index.html' : '/index.html';
+        const fallbackUrl = new URL(fallbackPath, url.origin);
+        return env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
+      }
+      return assetRes;
+    }
+
     return withCors(
       new Response(JSON.stringify({ error: 'Not Found', message: 'Endpoint not found' }), {
         status: 404,
