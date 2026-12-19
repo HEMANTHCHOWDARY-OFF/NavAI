@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = [
   },
   {
     key: 'STORAGE_QUOTAS',
-    value: { maxResumes: 2, maxQuestionSets: 2, maxFileSizeMb: 10 },
+    value: { maxResumes: 2, maxFileSizeMb: 10 },
     description: 'Private storage quotas per user',
     updated_at: new Date().toISOString(),
   },

@@ -9,7 +9,7 @@ const VALID_SECTIONS = new Set([
   'resume-builder',
   'resume-screener',
   'ai-interview',
-  'generate-questions',
+  'roadmap',
 ]);
 
 function getInitialSection() {
@@ -39,11 +39,6 @@ const initialMainContentState = {
   supportDescription: '',
 };
 
-const initialQuestionGenState = {
-  workflowStep: 1,
-  activeGenerationId: null,
-};
-
 const initialSection = getInitialSection();
 
 /**
@@ -60,7 +55,6 @@ export const useUIStateStore = create((set, get) => ({
 
   mainContent: { ...initialMainContentState },
   resumeBuilderDraft: null,
-  questionGenerator: { ...initialQuestionGenState },
 
   setActiveUserId: (userId) => {
     const prev = get().activeUserId;
@@ -110,11 +104,6 @@ export const useUIStateStore = create((set, get) => ({
 
   setResumeBuilderDraft: (draft) => set({ resumeBuilderDraft: draft }),
 
-  updateQuestionGenerator: (patch) =>
-    set((state) => ({
-      questionGenerator: { ...state.questionGenerator, ...patch },
-    })),
-
   resetUserScopedState: () =>
     set({
       activeUserId: null,
@@ -123,6 +112,5 @@ export const useUIStateStore = create((set, get) => ({
       scrollPositions: {},
       mainContent: { ...initialMainContentState },
       resumeBuilderDraft: null,
-      questionGenerator: { ...initialQuestionGenState },
     }),
 }));

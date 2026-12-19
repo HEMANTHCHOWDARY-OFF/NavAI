@@ -4,13 +4,7 @@ import { supabase } from '../utils/supabaseClient';
 import { profileService } from '../services/profileService';
 import { careerMetricsService } from '../services/careerMetricsService';
 import { creditService } from '../services/creditService';
-import {
-  claimSingleDeviceSession,
-  sendSessionHeartbeat,
-  releaseSingleDeviceSession,
-  clearStoredSessionId,
-  getSessionHeaders,
-} from '../services/deviceSessionService';
+import { clearStoredSessionId } from '../services/deviceSessionService';
 import { clearAllUserQueryCache } from '../lib/queryClient';
 import { useUIStateStore } from '../stores/uiStateStore';
 
@@ -82,7 +76,7 @@ export const AuthProvider = ({ children }) => {
     prevUserIdRef.current = currentId;
   }, [user?.id]);
 
-  const apiUrl = 'http://localhost:5000';
+  const apiUrl = import.meta.env.VITE_API_BASE_URL || '';
   const api = axios.create({
     baseURL: apiUrl,
   });
@@ -184,31 +178,6 @@ export const AuthProvider = ({ children }) => {
             }
           } catch {}
 
-          const claimResult = await claimSingleDeviceSession({
-            accessToken: initialSession.access_token,
-            userId: initialSession.user.id,
-          });
-
-          if (!claimResult.allowed) {
-            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-            localStorage.removeItem('navai_user');
-            localStorage.removeItem('navai_access_token');
-            localStorage.removeItem('navai_refresh_token');
-            clearStoredSessionId();
-            if (mounted) {
-              setBlockedSessionInfo({
-                activeSession: claimResult.activeSession,
-                email: initialSession.user.email || null,
-                pendingCredentials: null,
-                pendingAccessToken: initialSession.access_token,
-                pendingUser: initialSession.user,
-                pendingSession: initialSession,
-              });
-              setIsLoading(false);
-            }
-            return;
-          }
-
           const formatted = formatUser(initialSession.user);
           setUser(formatted);
           setSession(initialSession);
@@ -264,37 +233,6 @@ export const AuthProvider = ({ children }) => {
             return;
           }
         } catch {}
-
-        if (event === 'SIGNED_IN') {
-          const claimResult = await claimSingleDeviceSession({
-            accessToken: newSession.access_token,
-            userId: newSession.user.id,
-          });
-
-          if (!claimResult.allowed) {
-            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-            localStorage.removeItem('navai_user');
-            localStorage.removeItem('navai_access_token');
-            localStorage.removeItem('navai_refresh_token');
-            clearStoredSessionId();
-            if (mounted) {
-              setUser(null);
-              setSession(null);
-              setAccessToken(null);
-              setRefreshToken(null);
-              setBlockedSessionInfo({
-                activeSession: claimResult.activeSession,
-                email: newSession.user.email || null,
-                pendingCredentials: null,
-                pendingAccessToken: newSession.access_token,
-                pendingUser: newSession.user,
-                pendingSession: newSession,
-              });
-              setIsLoading(false);
-            }
-            return;
-          }
-        }
 
         const formatted = formatUser(newSession.user);
         setUser(formatted);
@@ -367,31 +305,6 @@ export const AuthProvider = ({ children }) => {
       if (error) throw error;
 
       if (data.session?.user) {
-        const claimResult = await claimSingleDeviceSession({
-          accessToken: data.session.access_token,
-          userId: data.session.user.id,
-        });
-
-        if (!claimResult.allowed) {
-          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-          clearStoredSessionId();
-          setBlockedSessionInfo({
-            activeSession: claimResult.activeSession,
-            email,
-            pendingCredentials: { email, password },
-            pendingAccessToken: null,
-            pendingUser: null,
-            pendingSession: null,
-          });
-          const err = new Error(
-            claimResult.message ||
-              'This account is currently logged in on another device.'
-          );
-          err.code = 'ACCOUNT_ALREADY_ACTIVE';
-          err.activeSession = claimResult.activeSession;
-          throw err;
-        }
-
         const formatted = formatUser(data.session.user);
         setBlockedSessionInfo(null);
         setUser(formatted);
@@ -423,34 +336,6 @@ export const AuthProvider = ({ children }) => {
       if (error) throw error;
 
       if (data.session?.user) {
-        const claimResult = await claimSingleDeviceSession({
-          accessToken: data.session.access_token,
-          userId: data.session.user.id,
-        });
-
-        if (!claimResult.allowed) {
-          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-          localStorage.removeItem('navai_user');
-          localStorage.removeItem('navai_access_token');
-          localStorage.removeItem('navai_refresh_token');
-          clearStoredSessionId();
-          setBlockedSessionInfo({
-            activeSession: claimResult.activeSession,
-            email,
-            pendingCredentials: { email, password },
-            pendingAccessToken: data.session.access_token,
-            pendingUser: data.session.user,
-            pendingSession: data.session,
-          });
-          const err = new Error(
-            claimResult.message ||
-              'This account is currently logged in on another device.'
-          );
-          err.code = 'ACCOUNT_ALREADY_ACTIVE';
-          err.activeSession = claimResult.activeSession;
-          throw err;
-        }
-
         const formatted = formatUser(data.session.user);
         setBlockedSessionInfo(null);
         setUser(formatted);
@@ -617,12 +502,9 @@ export const AuthProvider = ({ children }) => {
   // Set axios default header when access token changes
   useEffect(() => {
     if (accessToken) {
-      const headers = getSessionHeaders(accessToken);
-      api.defaults.headers.common['Authorization'] = headers.Authorization;
-      api.defaults.headers.common['X-NavAI-Device-Id'] = headers['X-NavAI-Device-Id'];
-      if (headers['X-NavAI-Session-Id']) {
-        api.defaults.headers.common['X-NavAI-Session-Id'] = headers['X-NavAI-Session-Id'];
-      }
+      api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
+      delete api.defaults.headers.common['X-NavAI-Device-Id'];
+      delete api.defaults.headers.common['X-NavAI-Session-Id'];
     } else {
       delete api.defaults.headers.common['Authorization'];
       delete api.defaults.headers.common['X-NavAI-Device-Id'];
@@ -630,48 +512,7 @@ export const AuthProvider = ({ children }) => {
     }
   }, [accessToken]);
 
-  // Active session heartbeat (every 60s + on tab visibility return)
-  useEffect(() => {
-    if (!user || user.isDemo || !accessToken) return;
-
-    const runHeartbeat = async () => {
-      const result = await sendSessionHeartbeat({
-        accessToken,
-        userId: user.id,
-      });
-
-      if (!result.valid && !result.offline) {
-        // Session explicitly expired or terminated on backend
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        clearStoredSessionId();
-        setUser(null);
-        setSession(null);
-        setAccessToken(null);
-        setRefreshToken(null);
-        localStorage.removeItem('navai_user');
-        localStorage.removeItem('navai_access_token');
-        localStorage.removeItem('navai_refresh_token');
-      }
-    };
-
-    const intervalId = setInterval(runHeartbeat, 60000);
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        const now = Date.now();
-        if (now - lastVisibilityHeartbeatRef.current > 15000) {
-          lastVisibilityHeartbeatRef.current = now;
-          runHeartbeat();
-        }
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [user, accessToken]);
+  // Single-device session heartbeat removed — multiple devices share the same server-side credit balance.
 
   const login = (userData, accessTokenData, refreshTokenData) => {
     setUser(userData);
@@ -697,71 +538,9 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const retryBlockedLogin = useCallback(async () => {
-    if (!blockedSessionInfo) {
-      return { allowed: false, needsReauth: true };
-    }
-
-    // Case 1: Token-based claim check (fast, avoids hitting signInWithPassword on every poll)
-    if (blockedSessionInfo.pendingAccessToken && blockedSessionInfo.pendingUser) {
-      try {
-        // Restore Supabase session temporarily if needed so RPC fallback has auth.uid()
-        if (blockedSessionInfo.pendingSession?.refresh_token) {
-          await supabase.auth.setSession({
-            access_token: blockedSessionInfo.pendingSession.access_token,
-            refresh_token: blockedSessionInfo.pendingSession.refresh_token,
-          }).catch(() => {});
-        }
-
-        const claimResult = await claimSingleDeviceSession({
-          accessToken: blockedSessionInfo.pendingAccessToken,
-          userId: blockedSessionInfo.pendingUser.id,
-        });
-
-        if (!claimResult.allowed) {
-          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-          setBlockedSessionInfo((prev) =>
-            prev ? { ...prev, activeSession: claimResult.activeSession } : prev
-          );
-          return { allowed: false, activeSession: claimResult.activeSession };
-        }
-
-        const formatted = formatUser(blockedSessionInfo.pendingUser);
-        setBlockedSessionInfo(null);
-        setUser(formatted);
-        setSession(blockedSessionInfo.pendingSession || null);
-        setAccessToken(blockedSessionInfo.pendingAccessToken);
-        setRefreshToken(blockedSessionInfo.pendingSession?.refresh_token || null);
-        localStorage.setItem('navai_user', JSON.stringify(formatted));
-        localStorage.setItem('navai_access_token', blockedSessionInfo.pendingAccessToken);
-        localStorage.setItem(
-          'navai_refresh_token',
-          blockedSessionInfo.pendingSession?.refresh_token || ''
-        );
-        return { allowed: true };
-      } catch {
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        // Fall through to credential-based login if token expired
-        if (!blockedSessionInfo.pendingCredentials) {
-          return { allowed: false, needsReauth: true };
-        }
-      }
-    }
-
-    // Case 2: Email/Password credentials held in memory for this blocked attempt
-    if (blockedSessionInfo.pendingCredentials) {
-      try {
-        await loginWithSupabase(blockedSessionInfo.pendingCredentials);
-        return { allowed: true };
-      } catch (err) {
-        if (err?.code === 'ACCOUNT_ALREADY_ACTIVE') {
-          return { allowed: false, activeSession: err.activeSession };
-        }
-        throw err;
-      }
-    }
-
-    return { allowed: false, needsReauth: true };
-  }, [blockedSessionInfo]);
+    setBlockedSessionInfo(null);
+    return { allowed: true };
+  }, []);
 
   const logout = async () => {
     const currentAccessToken = accessToken;
@@ -786,19 +565,7 @@ export const AuthProvider = ({ children }) => {
     clearAllUserQueryCache().catch(() => {});
 
     if (!isDemoUser) {
-      // Resolve live token before clearing Supabase local session so both Worker
-      // and Supabase RPC fallback remain authenticated during release.
-      let tokenToRelease = currentAccessToken;
-      if (!tokenToRelease) {
-        try {
-          const { data } = await supabase.auth.getSession();
-          tokenToRelease = data?.session?.access_token || null;
-        } catch {}
-      }
-      await releaseSingleDeviceSession({
-        accessToken: tokenToRelease,
-        userId: currentUserId,
-      }).catch(() => {});
+      clearStoredSessionId();
       await supabase.auth.signOut({ scope: 'local' }).catch((err) => {
         console.warn('Supabase signOut error:', err);
       });

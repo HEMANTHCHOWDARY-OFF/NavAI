@@ -8,7 +8,7 @@
 export const NAVAI_FAQS = [
   {
     q: 'What is NavAI and how does it work?',
-    a: 'NavAI is a career preparation platform with four integrated tools: an ATS Resume Builder, an AI Resume Screener, a Voice AI Interview simulator, and an AI Question Generator. You can draft or upload your resume, compare it against a target job description, generate role-specific practice questions, and rehearse spoken interviews with AI feedback.',
+    a: 'NavAI is a career preparation platform with three integrated tools: an ATS Resume Builder, an AI Resume Screener, and a Voice AI Interview simulator. You can draft or upload your resume, compare it against a target job description, and rehearse spoken interviews with AI feedback.',
   },
   {
     q: 'Is NavAI free to use?',
@@ -24,7 +24,7 @@ export const NAVAI_FAQS = [
   },
   {
     q: 'Can I upload my existing resume?',
-    a: 'Yes. You can upload an existing resume in PDF, DOCX, or DOC format in the Resume Screener, AI Question Generator, and AI Interview setup (the AI Interview setup also accepts TXT files). You can also build and export a single-column resume directly inside the Resume Builder.',
+    a: 'Yes. You can upload an existing resume in PDF, DOCX, or DOC format in the Resume Screener and AI Interview setup (the AI Interview setup also accepts TXT files). You can also build and export a single-column resume directly inside the Resume Builder.',
   },
   {
     q: 'How does NavAI guarantee 100% ATS parseability?',
@@ -36,11 +36,11 @@ export const NAVAI_FAQS = [
   },
   {
     q: 'What is the difference between the free and paid plans?',
-    a: 'The Free plan (₹0) provides 100 credits every 7 days. Paid passes—Starter (₹39 for 12 days), Pro (₹69 for 30 days), and Premium (₹99 for 90 days)—all provide 500 credits every 24 hours, along with expanded access to exports, saved question banks, and detailed feedback. Paid plans are one-time passes with no automatic renewal.',
+    a: 'The Free plan (₹0) provides 100 credits every 7 days. Paid passes—Starter (₹39 for 12 days), Pro (₹69 for 30 days), and Premium (₹99 for 90 days)—all provide 500 credits every 24 hours, along with expanded access to exports and detailed feedback. Paid plans are one-time passes with no automatic renewal.',
   },
   {
     q: 'What is the Starter plan (₹39 for 12 days)?',
-    a: 'Starter is a 12-day pass designed for active interview preparation. It provides 500 daily credits (refreshed every 24 hours), up to 5 AI voice interviews per day, enhanced ATS resume screening, and a saved question bank with zero auto-renewal traps.',
+    a: 'Starter is a 12-day pass designed for active interview preparation. It provides 500 daily credits (refreshed every 24 hours), up to 5 AI voice interviews per day, and enhanced ATS resume screening with zero auto-renewal traps.',
   },
   {
     q: 'What is the difference between Pro (₹69 / 30 days) and Premium (₹99 / 90 days)?',
@@ -48,7 +48,7 @@ export const NAVAI_FAQS = [
   },
   {
     q: 'How do credits work?',
-    a: 'Actions across NavAI consume credits based on the tool used: 100 credits for an AI Voice Interview, 50 credits for Resume Screening, 50 credits for AI Question Generation, and 10 credits per AI enhancement click in the Resume Builder. Free credits reset every 7 days (100 credits), while paid plan credits reset every 24 hours (500 credits) for the duration of your pass.',
+    a: 'Actions across NavAI consume credits based on the tool used: 100 credits for an AI Voice Interview, 50 credits for Resume Screening, and 10 credits per AI enhancement click in the Resume Builder. Free credits reset every 7 days (100 credits), while paid plan credits reset every 24 hours (500 credits) for the duration of your pass.',
   },
   {
     q: 'Can I cancel my subscription?',

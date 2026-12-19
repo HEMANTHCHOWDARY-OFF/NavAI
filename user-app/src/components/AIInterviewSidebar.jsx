@@ -156,7 +156,7 @@ const AIInterviewSidebar = ({ isOpen, toggleSidebar, onNewInterview }) => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Voice Dialogue</h4>
-                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">US Tech Lead (Brian or Emma) with conversational dialogue.</p>
+                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">Ryan (UK Male) or Ava (US Female) with natural conversational dialogue.</p>
                   </div>
                 </div>
 

@@ -25,7 +25,6 @@ const sections = [
   'resume-builder',
   'resume-screener',
   'ai-interview',
-  'generate-questions',
   'pricing',
 ];
 

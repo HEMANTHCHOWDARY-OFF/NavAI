@@ -44,6 +44,7 @@ export const MATCH_STATUS_VALUES = {
 
 export const REQUIREMENT_WEIGHTS = {
   mandatory: 4.0,
+  must_have: 3.0,
   technical_skill: 3.0,
   required: 3.0,
   experience: 2.5,
@@ -73,6 +74,7 @@ export const normalizeStatus = (status) => {
 export const normalizeImportance = (importance) => {
   if (!importance) return 'required';
   const imp = String(importance).toLowerCase().trim().replace(/[-\s]/g, '_');
+  if (imp === 'must_have') return 'must_have';
   if (imp.includes('mandatory')) return 'mandatory';
   if (imp.includes('prefer') || imp.includes('nice') || imp.includes('optional')) return 'preferred';
   if (imp.includes('exp') || imp.includes('seniority')) return 'experience';

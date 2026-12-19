@@ -16,7 +16,6 @@ export type AdminPermission =
   | 'resumes.download'
   | 'screenings.read'
   | 'interviews.read'
-  | 'questions.read'
   | 'ai.read'
   | 'billing.read'
   | 'billing.update'
@@ -69,7 +68,6 @@ export interface DashboardKPIs {
   totalInterviews: number;
   completedInterviews: number;
   abandonedInterviews: number;
-  questionGenerations: number;
   totalCreditsConsumed: number;
   apiSuccessRate: number;
   aiProviderErrors: number;

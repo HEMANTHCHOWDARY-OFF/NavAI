@@ -63,7 +63,6 @@ export const adminQueryKeys = {
   resumes: (adminId, params) => ['admin', adminId || 'anon', 'resumes', params],
   screenings: (adminId, params) => ['admin', adminId || 'anon', 'screenings', params],
   interviews: (adminId, params) => ['admin', adminId || 'anon', 'interviews', params],
-  questions: (adminId, params) => ['admin', adminId || 'anon', 'questions', params],
   support: (adminId, params) => ['admin', adminId || 'anon', 'support', params],
   auditLogs: (adminId, params) => ['admin', adminId || 'anon', 'auditLogs', params],
   roles: (adminId) => ['admin', adminId || 'anon', 'roles'],

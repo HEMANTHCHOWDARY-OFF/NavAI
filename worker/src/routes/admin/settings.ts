@@ -2,8 +2,21 @@ import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
 import { logAdminEvent } from '../../services/auditService';
+import { cacheGet, cacheSet, cacheDel, REDIS_KEYS } from '../../services/redisCache';
+import { clearSettingsCache } from '../../ai-gateway/settingsCache';
+
+const SETTINGS_CACHE_TTL_SECONDS = 60;
 
 export async function handleGetSettings(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
+  const cacheKey = REDIS_KEYS.adminSettings();
+  const cached = await cacheGet<unknown[]>(env, cacheKey);
+  if (cached) {
+    return new Response(JSON.stringify({ data: cached }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' },
+    });
+  }
+
   const supabase = createAdminServiceClient(env);
 
   try {
@@ -19,9 +32,12 @@ export async function handleGetSettings(request: Request, env: Env, auth: AdminA
       });
     }
 
+    const list = settings || [];
+    await cacheSet(env, cacheKey, list, SETTINGS_CACHE_TTL_SECONDS);
+
     return new Response(
-      JSON.stringify({ data: settings || [] }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+      JSON.stringify({ data: list }),
+      { status: 200, headers: { 'Content-Type': 'application/json', 'X-Cache': 'MISS' } }
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error retrieving settings';
@@ -76,6 +92,10 @@ export async function handleUpdateSetting(
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    // Invalidate both admin settings and AI gateway runtime settings caches
+    clearSettingsCache(env);
+    await cacheDel(env, [REDIS_KEYS.adminSettings(), REDIS_KEYS.gatewaySettings()]);
 
     await logAdminEvent(env, {
       actorId: auth.user.id,

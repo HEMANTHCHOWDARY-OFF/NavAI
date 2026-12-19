@@ -359,9 +359,9 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   </g>
 
                   {/* Ticks & Labels: generous clearance, ZERO overlap with arc */}
-                  <text x="26" y="125" fontSize="9" fill="#667168" fontFamily="monospace" textAnchor="middle">0%</text>
-                  <text x="120" y="12" fontSize="9" fill="#667168" fontFamily="monospace" textAnchor="middle">50%</text>
-                  <text x="214" y="125" fontSize="9" fill="#667168" fontFamily="monospace" textAnchor="middle">100%</text>
+                  <text x="26" y="125" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">0%</text>
+                  <text x="120" y="12" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">50%</text>
+                  <text x="214" y="125" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">100%</text>
                 </svg>
               </div>
 

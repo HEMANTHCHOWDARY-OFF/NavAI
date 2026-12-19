@@ -12,69 +12,61 @@
  */
 
 export const INTERVIEW_VOICE_PROFILES = {
-  brian: {
-    id: 'brian',
-    voiceId: 'brian',
-    displayName: 'Brian',
-    interviewerName: 'Brian',
-    locale: 'en-US',
-    name: 'English (US) • Male',
-    language: 'English (US)',
-    country: 'United States',
-    flag: '🇺🇸',
-    accent: 'American Accent',
+  ryan: {
+    id: 'ryan',
+    voiceId: 'ryan',
+    displayName: 'Ryan',
+    interviewerName: 'Ryan',
+    locale: 'en-GB',
+    name: 'English (UK) • Male',
+    language: 'English (UK)',
+    country: 'United Kingdom',
+    flag: '🇬🇧',
+    accent: 'British Accent',
     gender: 'male',
     displayGender: 'Male',
     targetAge: '26 – 34',
     avatar: '/avatars/brian.jpg',
-    personality: 'Warm, confident, conversational, tech-fluent, and encouraging',
+    personality: 'Warm, articulate, confident, composed, and professional',
     voiceStyle:
-      'Natural American conversational English with tech slang, smooth conversational cadence, and engaging interview pacing.',
+      'Natural British English with crisp articulation, calm pacing, and polished conversational flow.',
     overviewDescription:
-      'A warm, confident, and conversational American tech interviewer with natural pacing, clear articulation, tech slang, and a relatable conversational style.',
+      'A warm, articulate British English interviewer with calm pacing, clear pronunciation, and polished conversational flow.',
     description:
-      'A warm, confident, and conversational American tech interviewer with natural pacing, clear articulation, tech slang, and a relatable conversational style.',
+      'A warm, articulate British English interviewer with calm pacing, clear pronunciation, and polished conversational flow.',
     toneDescription:
-      'Warm, upbeat, and professional with natural American conversational flow and tech slang.',
-    personaTitle: 'American English Professional (Male)',
-    providerVoiceId: 'en-US-BrianMultilingualNeural',
-    neuralVoice: 'en-US-BrianMultilingualNeural',
+      'Warm, composed, and professional with natural British English cadence.',
+    personaTitle: 'British English Professional (Male)',
+    providerVoiceId: 'en-GB-RyanNeural',
+    neuralVoice: 'en-GB-RyanNeural',
     neuralPitch: '+0Hz',
-    neuralRate: '+2%',
+    neuralRate: '+4%',
+    previewAudioUrl: '/test_choice_uk_male_ryan.mp3',
     previewPhrase:
-      "Hey there! Awesome to meet you. Let's dive right into it. Walk me through your background and the coolest tech challenge you've tackled recently.",
+      "Hello! Lovely to meet you. Let's get started—could you walk me through your background and a project you're proud of?",
     sampleUtterance:
-      "Hey there! Awesome to meet you. Let's dive right into it. Walk me through your background and the coolest tech challenge you've tackled recently.",
-    langPrefixes: ['en-us', 'en_us', 'en'],
+      "Hello! Lovely to meet you. Let's get started—could you walk me through your background and a project you're proud of?",
+    langPrefixes: ['en-gb', 'en_gb', 'en'],
     preferredMaleKeywords: [
-      'brian',
-      'andrew',
+      'ryan',
+      'george',
+      'oliver',
+      'daniel',
+      'arthur',
       'guy',
       'david',
       'mark',
-      'ryan',
-      'christopher',
-      'eric',
-      'daniel',
-      'alex',
       'male',
     ],
-    regionalFallbackKeywords: [
-      'us',
-      'united states',
-      'american',
-      'brian',
-      'guy',
-      'david',
-    ],
+    regionalFallbackKeywords: ['uk', 'british', 'gb', 'ryan', 'george', 'daniel'],
     pitch: 1.0,
     rate: 1.05,
   },
-  emma: {
-    id: 'emma',
-    voiceId: 'emma',
-    displayName: 'Emma',
-    interviewerName: 'Emma',
+  ava: {
+    id: 'ava',
+    voiceId: 'ava',
+    displayName: 'Ava',
+    interviewerName: 'Ava',
     locale: 'en-US',
     name: 'English (US) • Female',
     language: 'English (US)',
@@ -85,27 +77,27 @@ export const INTERVIEW_VOICE_PROFILES = {
     displayGender: 'Female',
     targetAge: '25 – 33',
     avatar: '/avatars/emma.jpg',
-    personality: 'Engaging, cheerful, sharp, empathetic, and professional',
+    personality: 'Engaging, sharp, warm, empathetic, and clear',
     voiceStyle:
-      'Vibrant American conversational English with modern tech phrasing, encouraging inflections, and clear cadence.',
+      'Natural American English with bright, clear articulation and engaging interview cadence.',
     overviewDescription:
-      'A vibrant, articulate, and welcoming American tech interviewer with engaging phrasing, clear tone, modern tech slang, and supportive conversational cadence.',
+      'An engaging, articulate American English interviewer with warm phrasing, clear tone, and natural conversational cadence.',
     description:
-      'A vibrant, articulate, and welcoming American tech interviewer with engaging phrasing, clear tone, modern tech slang, and supportive conversational cadence.',
+      'An engaging, articulate American English interviewer with warm phrasing, clear tone, and natural conversational cadence.',
     toneDescription:
-      'Vibrant, articulate, and encouraging with modern American conversational flow.',
+      'Warm, articulate, and encouraging with natural American conversational flow.',
     personaTitle: 'American English Professional (Female)',
-    providerVoiceId: 'en-US-EmmaMultilingualNeural',
-    neuralVoice: 'en-US-EmmaMultilingualNeural',
+    providerVoiceId: 'en-US-AvaNeural',
+    neuralVoice: 'en-US-AvaNeural',
     neuralPitch: '+0Hz',
-    neuralRate: '+2%',
+    neuralRate: '+4%',
+    previewAudioUrl: '/test_choice_us_female_ava.mp3',
     previewPhrase:
-      "Hi there! Super excited to chat today! Let's kick things off with a quick look at your background and how you approach complex technical problems.",
+      "Hi there! Great to meet you today. Let's dive in—tell me a little about yourself and your recent work.",
     sampleUtterance:
-      "Hi there! Super excited to chat today! Let's kick things off with a quick look at your background and how you approach complex technical problems.",
+      "Hi there! Great to meet you today. Let's dive in—tell me a little about yourself and your recent work.",
     langPrefixes: ['en-us', 'en_us', 'en'],
     preferredFemaleKeywords: [
-      'emma',
       'ava',
       'jenny',
       'aria',
@@ -116,26 +108,21 @@ export const INTERVIEW_VOICE_PROFILES = {
       'zira',
       'female',
     ],
-    regionalFallbackKeywords: [
-      'us',
-      'united states',
-      'american',
-      'emma',
-      'ava',
-      'jenny',
-    ],
-    pitch: 1.02,
+    regionalFallbackKeywords: ['us', 'united states', 'american', 'ava', 'jenny', 'aria'],
+    pitch: 1.0,
     rate: 1.05,
   },
 };
 
 // Aliases for compatibility
-INTERVIEW_VOICE_PROFILES.male = INTERVIEW_VOICE_PROFILES.brian;
-INTERVIEW_VOICE_PROFILES.female = INTERVIEW_VOICE_PROFILES.emma;
-INTERVIEW_VOICE_PROFILES.india = INTERVIEW_VOICE_PROFILES.brian;
-INTERVIEW_VOICE_PROFILES.uk = INTERVIEW_VOICE_PROFILES.emma;
-INTERVIEW_VOICE_PROFILES.arjun = INTERVIEW_VOICE_PROFILES.brian;
-INTERVIEW_VOICE_PROFILES.olivia = INTERVIEW_VOICE_PROFILES.emma;
+INTERVIEW_VOICE_PROFILES.male = INTERVIEW_VOICE_PROFILES.ryan;
+INTERVIEW_VOICE_PROFILES.female = INTERVIEW_VOICE_PROFILES.ava;
+INTERVIEW_VOICE_PROFILES.brian = INTERVIEW_VOICE_PROFILES.ryan;
+INTERVIEW_VOICE_PROFILES.emma = INTERVIEW_VOICE_PROFILES.ava;
+INTERVIEW_VOICE_PROFILES.india = INTERVIEW_VOICE_PROFILES.ryan;
+INTERVIEW_VOICE_PROFILES.uk = INTERVIEW_VOICE_PROFILES.ryan;
+INTERVIEW_VOICE_PROFILES.arjun = INTERVIEW_VOICE_PROFILES.ryan;
+INTERVIEW_VOICE_PROFILES.olivia = INTERVIEW_VOICE_PROFILES.ava;
 
 const MALE_VOICE_NAMES = [
   'prabhat',
@@ -339,27 +326,45 @@ export const splitTextIntoChunks = (text, maxLength = 160) => {
   return refined.length > 0 ? refined : [text];
 };
 
+// Word-boundary matcher so e.g. 'female' never falsely matches 'male', and 'alexa' never matches 'alex'.
+const matchesVoiceToken = (text, token) => {
+  if (!text || !token) return false;
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(text);
+};
+
+/**
+ * Normalizes any voiceType alias to a canonical voice key ('male' | 'female').
+ */
+export const normalizeInterviewVoiceKey = (voiceType = 'ryan') => {
+  const lower = String(voiceType || '').toLowerCase().trim();
+  if (lower === 'female' || lower === 'ava' || lower === 'olivia' || lower === 'emma' || lower === 'us_female') {
+    return 'female';
+  }
+  return 'male';
+};
+
 /**
  * Inspect active voice configuration.
  * Returns display metadata and verified voice options.
  *
- * @param {'male' | 'female' | 'india' | 'uk'} voiceType
+ * @param {'male' | 'female' | 'brian' | 'emma' | 'india' | 'uk'} voiceType
  */
 export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
-  const normalizedKey = (voiceType === 'female' || voiceType === 'uk' || voiceType === 'olivia' || voiceType === 'emma') ? 'female' : 'male';
-  const profile = INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.male;
+  const normalizedKey = normalizeInterviewVoiceKey(voiceType);
+  const profile = INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES.male;
 
   const isMaleMatch = (voice) => {
     const combined = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
-    const isExplicitMale = MALE_VOICE_NAMES.some((m) => combined.includes(m));
-    const isExplicitFemale = FEMALE_VOICE_NAMES.some((f) => combined.includes(f));
+    const isExplicitMale = MALE_VOICE_NAMES.some((m) => matchesVoiceToken(combined, m));
+    const isExplicitFemale = FEMALE_VOICE_NAMES.some((f) => matchesVoiceToken(combined, f));
     return isExplicitMale && !isExplicitFemale;
   };
 
   const isFemaleMatch = (voice) => {
     const combined = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
-    const isExplicitFemale = FEMALE_VOICE_NAMES.some((f) => combined.includes(f));
-    const isExplicitMale = MALE_VOICE_NAMES.some((m) => combined.includes(m));
+    const isExplicitFemale = FEMALE_VOICE_NAMES.some((f) => matchesVoiceToken(combined, f));
+    const isExplicitMale = MALE_VOICE_NAMES.some((m) => matchesVoiceToken(combined, m));
     return isExplicitFemale && !isExplicitMale;
   };
 
@@ -375,7 +380,7 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
       localVoice =
         voices.find((v) => {
           const combined = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-          const hasMaleName = profile.preferredMaleKeywords.some((k) => combined.includes(k));
+          const hasMaleName = profile.preferredMaleKeywords.some((k) => matchesVoiceToken(combined, k));
           const matchesUsLang = matchesLang(v, profile.langPrefixes);
           return ((matchesUsLang && isMaleMatch(v)) || hasMaleName) && !isFemaleMatch(v);
         }) ||
@@ -385,10 +390,10 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
       localVoice =
         voices.find((v) => {
           const combined = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-          const hasFemaleName = profile.preferredFemaleKeywords.some((k) => combined.includes(k));
-          return (matchesLang(v, profile.langPrefixes) && isFemaleMatch(v)) || hasFemaleName;
+          const hasFemaleName = profile.preferredFemaleKeywords.some((k) => matchesVoiceToken(combined, k));
+          return ((matchesLang(v, profile.langPrefixes) && isFemaleMatch(v)) || hasFemaleName) && !isMaleMatch(v);
         }) ||
-        voices.find((v) => matchesLang(v, ['en']) && isFemaleMatch(v)) ||
+        voices.find((v) => matchesLang(v, ['en']) && isFemaleMatch(v) && !isMaleMatch(v)) ||
         null;
     }
   }
@@ -399,8 +404,8 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
     fallbackReason: null,
     displayName:
       normalizedKey === 'female'
-        ? '🇺🇸 Emma (Natural American English • Female)'
-        : '🇺🇸 Brian (Natural American English • Male)',
+        ? '🇺🇸 Ava (Natural American English • Female)'
+        : '🇬🇧 Ryan (Natural British English • Male)',
     interviewerName: profile.interviewerName,
     shortName: profile.displayName,
     gender: profile.gender,
@@ -427,8 +432,19 @@ const speakWithWebSpeech = (cleanedText, { voiceType, currentSession, onStart, o
     return;
   }
 
-  const profile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.india;
-  const voiceInfo = getActiveInterviewVoiceInfo(voiceType);
+  const normalizedKey = normalizeInterviewVoiceKey(voiceType);
+  const profile = INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES.male;
+  const voiceInfo = getActiveInterviewVoiceInfo(normalizedKey);
+
+  // Strict gender lock: never let the browser fall back to an arbitrary default voice
+  // that may be the opposite gender from the user's selected interviewer.
+  if (!voiceInfo.voice) {
+    console.warn(`[NavAI Voice] No gender-matched local Web Speech voice found for "${normalizedKey}". Skipping fallback speech to prevent voice gender switch.`);
+    if (onError) onError(new Error(`No matching local voice for ${normalizedKey}`));
+    if (onEnd) onEnd();
+    return;
+  }
+
   const chunks = splitTextIntoChunks(cleanedText);
 
   let currentChunkIndex = 0;
@@ -452,26 +468,11 @@ const speakWithWebSpeech = (cleanedText, { voiceType, currentSession, onStart, o
     const utterance = new SpeechSynthesisUtterance(chunkText);
     activeUtterances.add(utterance);
 
-    if (voiceInfo.voice) {
-      utterance.voice = voiceInfo.voice;
-      utterance.lang = voiceInfo.locale || voiceInfo.voice.lang || profile.locale;
-    } else {
-      utterance.lang = profile.locale;
-    }
+    utterance.voice = voiceInfo.voice;
+    utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale;
 
-    // Natural, warm, upbeat pitch & rate for Indian technical interviewer (matching Viraj-style conversational pace)
-    utterance.pitch =
-      typeof pitch === 'number'
-        ? pitch
-        : voiceType === 'india'
-        ? 1.08
-        : profile.pitch;
-    utterance.rate =
-      typeof rate === 'number'
-        ? rate
-        : voiceType === 'india'
-        ? 1.15
-        : profile.rate;
+    utterance.pitch = typeof pitch === 'number' ? pitch : profile.pitch;
+    utterance.rate = typeof rate === 'number' ? rate : profile.rate;
     utterance.volume = volume;
 
     utterance.onstart = () => {
@@ -588,9 +589,10 @@ export const speakInterviewUtterance = (text, options = {}) => {
     return null;
   }
 
-  const profile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.male;
-  const isFemale = voiceType === 'female' || voiceType === 'uk' || voiceType === 'emma' || voiceType === 'olivia';
-  const neuralVoice = profile.neuralVoice || (isFemale ? 'en-US-EmmaMultilingualNeural' : 'en-US-BrianMultilingualNeural');
+  const normalizedKey = normalizeInterviewVoiceKey(voiceType);
+  const profile = INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES.male;
+  const isFemale = normalizedKey === 'female';
+  const neuralVoice = profile.neuralVoice || (isFemale ? 'en-US-AvaNeural' : 'en-GB-RyanNeural');
 
   const controller = {
     sessionId: currentSession,
@@ -746,10 +748,10 @@ export const stopInterviewSpeech = () => {
  * - Supports loading, playing, and error callbacks.
  * - Employs accent-appropriate preview phrases for Indian and British English.
  */
-export const previewInterviewVoice = (voiceType = 'male', callbacks = {}) => {
+export const previewInterviewVoice = (voiceType = 'ryan', callbacks = {}) => {
   stopInterviewSpeech();
-  const profile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.male;
-  const phrase = profile.previewPhrase || profile.sampleUtterance;
+  const normalizedKey = normalizeInterviewVoiceKey(voiceType);
+  const profile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES.ryan;
 
   if (callbacks.onLoading) {
     try {
@@ -757,6 +759,44 @@ export const previewInterviewVoice = (voiceType = 'male', callbacks = {}) => {
     } catch {}
   }
 
+  // Play the static pre-rendered MP3 sample immediately (0ms TTS latency)
+  if (profile.previewAudioUrl && typeof window !== 'undefined' && typeof Audio !== 'undefined') {
+    activeSpeechSessionId++;
+    const currentSession = activeSpeechSessionId;
+    const audio = new Audio(profile.previewAudioUrl);
+    activeAudioElement = audio;
+    audio.onplay = () => {
+      if (currentSession !== activeSpeechSessionId) {
+        audio.pause();
+        return;
+      }
+      if (callbacks.onStart) callbacks.onStart();
+    };
+    audio.onended = () => {
+      if (activeAudioElement === audio) activeAudioElement = null;
+      if (currentSession === activeSpeechSessionId && callbacks.onEnd) callbacks.onEnd();
+    };
+    audio.onerror = () => {
+      if (activeAudioElement === audio) activeAudioElement = null;
+      if (currentSession === activeSpeechSessionId) {
+        speakInterviewUtterance(profile.previewPhrase || profile.sampleUtterance, {
+          voiceType,
+          onLoading: callbacks.onLoading,
+          onStart: callbacks.onStart,
+          onEnd: callbacks.onEnd,
+          onError: callbacks.onError,
+        });
+      }
+    };
+    audio.play().catch((err) => {
+      if (currentSession === activeSpeechSessionId && callbacks.onError) {
+        callbacks.onError(err);
+      }
+    });
+    return { sessionId: currentSession, cancel: stopInterviewSpeech };
+  }
+
+  const phrase = profile.previewPhrase || profile.sampleUtterance;
   return speakInterviewUtterance(phrase, {
     voiceType,
     onLoading: callbacks.onLoading,

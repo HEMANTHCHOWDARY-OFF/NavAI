@@ -3,7 +3,7 @@
  * Powers the AI Interview section with high-speed LLM turns and Whisper STT.
  */
 
-import { supabase } from './supabaseClient.js';
+import { gatewayPost, gatewayPostForm, gatewayPostSse } from './aiClient.js';
 
 const DEFAULT_GROQ_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_MODEL) ||
@@ -54,29 +54,12 @@ export const transcribeAudioWithGroq = async (audioBlob, options = {}) => {
     formData.append('prompt', String(prompt).slice(0, 750));
   }
 
-  const response = await fetch('/api/ai/groq/transcribe', {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `Speech transcription failed with status ${response.status}`);
-  }
-
-  const result = await response.json();
-  const segments = Array.isArray(result.segments) ? result.segments : [];
-  const avgNoSpeech = segments.length
-    ? segments.reduce((s, seg) => s + (seg.no_speech_prob ?? 0), 0) / segments.length
-    : 0;
-  const avgLogprob = segments.length
-    ? segments.reduce((s, seg) => s + (seg.avg_logprob ?? 0), 0) / segments.length
-    : 0;
+  const result = await gatewayPostForm('/api/ai/stt', formData);
   return {
     text: result.text || '',
-    noSpeechProb: avgNoSpeech,
-    avgLogprob,
-    modelUsed: model || WHISPER_FALLBACK_MODEL,
+    noSpeechProb: result.noSpeechProb ?? 0,
+    avgLogprob: result.avgLogprob ?? 0,
+    modelUsed: result.modelUsed || model || WHISPER_FALLBACK_MODEL,
   };
 };
 
@@ -104,99 +87,31 @@ export const callGroqChat = async ({
     }))
   );
 
-  let lastError = null;
-
-  for (const model of CANDIDATE_CHAT_MODELS) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const requestBody = {
-        model,
-        messages: formattedMessages,
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const data = await gatewayPost(
+      '/api/ai/interview/turn',
+      {
+        sessionId: 'chat_turn',
+        history: formattedMessages,
+        systemPrompt,
+        stream: false,
         temperature,
-        max_tokens: maxTokens,
-      };
-
-      if (jsonMode) {
-        requestBody.response_format = { type: 'json_object' };
-      }
-
-      const response = await fetch('/api/ai/groq/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      // Production fallback to Supabase Edge Function ai-gateway when local Vite proxy is absent
-      if (response.status === 404) {
-        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
-          body: {
-            provider: 'groq',
-            model,
-            messages: formattedMessages,
-            systemPrompt,
-            temperature,
-            maxTokens,
-          },
-        });
-        if (!edgeErr && edgeData?.success && edgeData?.data) {
-          return {
-            content: edgeData.data.content || edgeData.data.text || '',
-            modelUsed: edgeData.data.model || model,
-          };
-        }
-      }
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const errMsg = data?.error?.message || response.statusText;
-        console.warn(`Groq model ${model} failed (${response.status}):`, errMsg);
-
-        const isContextError = response.status === 400 && (
-          errMsg.toLowerCase().includes('context_length') ||
-          errMsg.toLowerCase().includes('maximum context length') ||
-          errMsg.toLowerCase().includes('token limit') ||
-          data?.error?.code === 'context_length_exceeded'
-        );
-
-        const err = new Error(errMsg || `AI request failed (${response.status}): ${response.statusText}`);
-        err.status = response.status;
-        err.isContextLengthError = isContextError;
-
-        if (isContextError) {
-          err.code = 'context_length_exceeded';
-          // Immediately throw context length error for caller context-pruning recovery
-          throw err;
-        }
-
-        lastError = err;
-        // If rate limited (429) or overloaded (503/500), try next candidate model
-        continue;
-      }
-
-      const content = data.choices?.[0]?.message?.content || '';
-      return { content, modelUsed: model };
-    } catch (err) {
-      clearTimeout(timeoutId);
-      if (err.isContextLengthError || err.code === 'context_length_exceeded') {
-        throw err; // Propagate context length errors immediately for prompt compaction
-      }
-      const isAbort = err.name === 'AbortError';
-      const errMsg = isAbort ? `Groq request timed out after ${timeoutMs}ms on model ${model}` : err.message;
-      console.warn(`Groq model ${model} exception:`, errMsg);
-      lastError = new Error(errMsg);
-      continue;
-    }
+        maxTokens,
+        jsonMode,
+      },
+      { signal: controller.signal }
+    );
+    clearTimeout(timeoutId);
+    return {
+      content: data.aiText || data.content || '',
+      modelUsed: data.modelUsed || 'navai-gateway',
+    };
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw err;
   }
-
-  throw lastError || new Error('Failed to generate AI response. Please try again.');
 };
 
 /**
@@ -255,14 +170,19 @@ export const streamGroqChat = async ({
         requestBody.response_format = { type: 'json_object' };
       }
 
-      const response = await fetch('/api/ai/groq/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const response = await gatewayPostSse(
+        '/api/ai/interview/turn',
+        {
+          sessionId: 'stream_turn',
+          history: formattedMessages,
+          systemPrompt,
+          stream: true,
+          temperature,
+          maxTokens,
+          jsonMode,
         },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
+        { signal: controller.signal }
+      );
 
       clearTimeout(timeoutId);
 
@@ -448,7 +368,7 @@ export const startGroqAIInterview = async ({
   };
 
   const personaDirectives = {
-    male: `PERSONA & DIALECT: American Male Interviewer (Brian — English (US), 26–34 years old).
+    male: `PERSONA & DIALECT: American Male Interviewer (Brian â€” English (US), 26â€“34 years old).
 - Maintain an engaging, confident, warm, and conversational American tech interviewer style.
 - Tone & Delivery: Energetic, clear pronunciation, smooth pacing, and authentic Silicon Valley conversational tech idioms and slang.
 - Natural conversational transitions and tech slang:
@@ -457,7 +377,7 @@ export const startGroqAIInterview = async ({
   * "Fair enough! Moving on, how did you tackle scalability on that?"
   * "Sounds great! Could you walk me through your tech stack?"
   * "Totally, love that approach. Let's dig deeper into the architecture."`,
-    female: `PERSONA & DIALECT: American Female Interviewer (Emma — English (US), 25–33 years old).
+    female: `PERSONA & DIALECT: American Female Interviewer (Emma â€” English (US), 25â€“33 years old).
 - Maintain an engaging, cheerful, sharp, empathetic, and professional American tech interviewer style.
 - Tone & Delivery: Smooth conversational pacing, natural American pronunciation, and upbeat encouraging intonation.
 - Modern American conversational tech phrasing:
@@ -528,7 +448,7 @@ export const sendGroqInterviewTurn = async ({
   };
 
   const personaDirectives = {
-    male: `PERSONA & DIALECT: American Male Interviewer (Brian — English (US), 26–34 years old).
+    male: `PERSONA & DIALECT: American Male Interviewer (Brian â€” English (US), 26â€“34 years old).
 - Maintain an engaging, confident, warm, and conversational American tech interviewer style.
 - Tone & Delivery: Energetic, clear pronunciation, smooth pacing, and authentic Silicon Valley conversational tech idioms and slang.
 - Natural conversational transitions and tech slang:
@@ -537,7 +457,7 @@ export const sendGroqInterviewTurn = async ({
   * "Fair enough! Moving on, how did you tackle scalability on that?"
   * "Sounds great! Could you walk me through your tech stack?"
   * "Totally, love that approach. Let's dig deeper into the architecture."`,
-    female: `PERSONA & DIALECT: American Female Interviewer (Emma — English (US), 25–33 years old).
+    female: `PERSONA & DIALECT: American Female Interviewer (Emma â€” English (US), 25â€“33 years old).
 - Maintain an engaging, cheerful, sharp, empathetic, and professional American tech interviewer style.
 - Tone & Delivery: Smooth conversational pacing, natural American pronunciation, and upbeat encouraging intonation.
 - Modern American conversational tech phrasing:

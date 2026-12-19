@@ -10,15 +10,17 @@ export const InterviewHeader = ({
   interviewType = 'Technical',
   interviewerName = 'Brian',
   interviewerTitle = 'AI Interviewer',
+  questionNumber = 1,
   primaryIndex = 0,
-  primaryTotal = 10,
-  timeRemainingSeconds = null,
-  formatTimer,
+  primaryTotal = 8,
+  recordingSecondsRemaining = null,
   onConcludeInterview,
   isConcluding = false,
   onNavigateToPricing,
   className = '',
 }) => {
+  const displayTotal = 8;
+  const displayCurrent = Math.max(1, Math.min(displayTotal, questionNumber || primaryIndex + 1));
   return (
     <header className={`w-full bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
       
@@ -51,25 +53,24 @@ export const InterviewHeader = ({
         </div>
       </div>
 
-      {/* Center: Question Progress & Timer */}
-      <div className="hidden lg:flex items-center gap-3">
-        {/* Question Counter */}
+      {/* Center: Question Progress & Answer Timer */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Fixed Question Counter */}
         <div className="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#F7F9FC] dark:bg-[#1A1A1A] border border-[#E4EAE8] dark:border-white/10 text-[#172B2A] dark:text-[#F5F3F0]">
-          <span className="text-[#667784] dark:text-[#8E9B91]">Progress:</span>
+          <span className="hidden sm:inline text-[#667784] dark:text-[#8E9B91]">Progress:</span>
           <span className="font-bold text-[#176B55] dark:text-[#FF7028]">
-            Question {Math.min(primaryIndex + 1, primaryTotal || 1)} of {primaryTotal || 1}
+            Question {displayCurrent} of {displayTotal}
           </span>
         </div>
 
-        {/* Duration / Countdown Indicator */}
-        {timeRemainingSeconds !== null && (
+        {/* 2-minute per-answer recording limit indicator */}
+        {recordingSecondsRemaining !== null && (
           <div className={`flex items-center gap-1.5 text-xs font-mono font-semibold px-3 py-1 rounded-full border transition-all ${
-            timeRemainingSeconds < 180
+            recordingSecondsRemaining <= 20
               ? 'bg-rose-50 dark:bg-rose-950/40 text-[#D64545] border-rose-200 dark:border-rose-900 animate-pulse'
               : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0] border-[#E4EAE8] dark:border-white/10'
           }`}>
-            <span>⏱</span>
-            <span>{formatTimer ? formatTimer(timeRemainingSeconds) : `${Math.floor(timeRemainingSeconds / 60)}m`} remaining</span>
+            <span>{Math.floor(recordingSecondsRemaining / 60)}:{String(recordingSecondsRemaining % 60).padStart(2, '0')} left</span>
           </div>
         )}
       </div>

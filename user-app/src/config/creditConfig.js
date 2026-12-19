@@ -33,14 +33,14 @@ export const PREMIUM_DURATION_DAYS = 90;
 /**
  * Feature Credit Cost Structure
  * Relative ratio:
- * AI Interview (100) : Question Generator (50) / Resume Screening (50) = 2 : 1
+ * AI Interview (100) : Resume Screening (50) = 2 : 1
  */
 export const CREDIT_COSTS = {
   AI_INTERVIEW: 100,
-  INTERVIEW_QUESTION_GENERATOR: 50,
-  QUESTION_GENERATOR: 50, // alias for consistency
   RESUME_SCREENING: 50,
   RESUME_BUILDER: 10, // AI summary / bullet enhancements (10 credits per enhance click)
+  ROADMAP_CREATE: 0,  // Disabled for now (future pricing TBD)
+  ROADMAP_ENHANCE: 0, // Disabled for now (future pricing TBD)
 };
 
 /**
@@ -72,7 +72,6 @@ export const SUBSCRIPTION_PLANS = {
       '1 full AI voice interview per cycle',
       'Basic ATS resume screening (2/cycle)',
       'Basic single-column resume builder',
-      'AI interview question generation',
       'Essential career resources & guides',
     ],
   },
@@ -101,9 +100,7 @@ export const SUBSCRIPTION_PLANS = {
       'Up to 5 AI voice interviews daily',
       'Enhanced ATS resume screening',
       'Full resume builder & PDF/DOCX export',
-      'AI-generated interview questions',
       'Detailed resume feedback & scoring',
-      'Saved interview question bank',
       'Zero auto-renew (12-day pass)',
     ],
   },
@@ -135,7 +132,6 @@ export const SUBSCRIPTION_PLANS = {
       'Personalized post-interview feedback',
       'Technical & HR interview preparation',
       'Detailed AI performance insights',
-      'Saved question bank & exports',
     ],
   },
   PREMIUM: {

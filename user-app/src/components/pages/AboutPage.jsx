@@ -36,10 +36,6 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Voice AI Interview:</strong>{' '}
             Conversational mock interview sessions with spoken turn-taking and post-session feedback.
           </li>
-          <li>
-            <strong className="text-[#17221B] dark:text-[#F5F3F0]">AI Question Generator:</strong>{' '}
-            Role-tailored technical and behavioral practice prompts with structured guidance.
-          </li>
         </ul>
       </section>
 

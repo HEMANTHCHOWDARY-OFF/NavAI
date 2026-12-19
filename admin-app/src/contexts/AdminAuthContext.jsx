@@ -18,7 +18,6 @@ const ROLE_DEFAULT_PERMISSIONS = {
     'resumes.download',
     'screenings.read',
     'interviews.read',
-    'questions.read',
     'analytics.read',
     'analytics.export',
     'ai.read',
@@ -43,7 +42,6 @@ const ROLE_DEFAULT_PERMISSIONS = {
     'ai.read',
     'screenings.read',
     'interviews.read',
-    'questions.read',
   ],
   billing_admin: [
     'dashboard.read',
@@ -240,6 +238,7 @@ export const AdminAuthProvider = ({ children }) => {
       }
 
       if (
+        import.meta.env.DEV &&
         cleanEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() &&
         password === SUPER_ADMIN_PASS
       ) {

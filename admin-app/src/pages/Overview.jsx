@@ -4,7 +4,6 @@ import {
   FileText,
   ScanText,
   Mic,
-  HelpCircle,
   Coins,
   Activity,
   ShieldAlert,
@@ -135,15 +134,7 @@ export const Overview = () => {
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Question Sets Generated"
-          value={kpis?.questionGenerations}
-          subtext="Domain questions created by AI"
-          icon={HelpCircle}
-          isLoading={isLoading}
-        />
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           title="Total Credits Consumed"
           value={kpis?.totalCreditsConsumed?.toLocaleString()}
@@ -196,7 +187,7 @@ export const Overview = () => {
                 <div
                   className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.max(5, ((kpis?.totalScreenings || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalScreenings || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
                   }}
                 />
               </div>
@@ -211,22 +202,7 @@ export const Overview = () => {
                 <div
                   className="h-full bg-[#E7B65A] dark:bg-[#FFD078] rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.max(5, ((kpis?.totalInterviews || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F5F3F0]">
-                <span>Interview Question Generations</span>
-                <span className="text-[#66615C] dark:text-[#B2ADA7]">{kpis?.questionGenerations || 0} batches</span>
-              </div>
-              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
-                <div
-                  className="h-full bg-[#3d8b66] dark:bg-[#FF9B32] rounded-full transition-all duration-500"
-                  style={{
-                    width: `${Math.min(100, Math.max(5, ((kpis?.questionGenerations || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalInterviews || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
                   }}
                 />
               </div>
@@ -241,7 +217,7 @@ export const Overview = () => {
                 <div
                   className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.max(5, ((kpis?.totalResumes || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.questionGenerations || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
+                    width: `${Math.min(100, Math.max(5, ((kpis?.totalResumes || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
                   }}
                 />
               </div>

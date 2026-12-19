@@ -51,7 +51,7 @@ export const RefundPolicyPage = () => {
         </h2>
         <p>
           Credits are deducted when you run AI-powered actions (100 credits per AI Interview, 50 per
-          Resume Screening, 50 per Question Generation, and 10 per Resume Builder AI enhancement).
+          Resume Screening, and 10 per Resume Builder AI enhancement).
           Unused daily credits do not carry over past their 24-hour reset window (or 7-day window on
           the Free tier).
         </p>

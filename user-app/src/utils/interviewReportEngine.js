@@ -54,18 +54,45 @@ export const computeDeterministicReportMetrics = ({
   messages = [],
 } = {}) => {
   const rawEvidence = Array.isArray(evaluationEvidence) ? evaluationEvidence : [];
-  // Filter out repeat-only / unintelligible turns if any slipped in
+  // Filter out repeat-only, unintelligible, degraded/fallback, refused, skipped, and abusive turns
   const scorableTurns = rawEvidence.filter(
     (e) =>
       e &&
       typeof e.score === 'number' &&
+      !e.degraded &&
+      !e.judgeDegraded &&
       !e.ignoredForContent &&
+      e.outcome !== 'skipped' &&
+      e.outcome !== 'refused' &&
+      e.outcome !== 'abusive' &&
+      e.outcome !== 'clarification' &&
+      e.outcome !== 'off_topic' &&
       e.behavior !== 'repeat_request' &&
       e.behavior !== 'asks_question'
   );
 
+  const degradedTurnsCount = rawEvidence.filter((e) => e && (e.degraded || e.judgeDegraded)).length;
+  const skippedCount = rawEvidence.filter((e) => e && (e.outcome === 'skipped' || e.behavior === 'dont_know')).length;
+  const refusedCount = rawEvidence.filter((e) => e && (e.outcome === 'refused' || e.behavior === 'refusal')).length;
+  const abusiveCount = rawEvidence.filter((e) => e && (e.outcome === 'abusive' || e.behavior === 'abusive' || e.behavior === 'rude')).length;
+
   const strikes = conduct?.strikes || 0;
   const conductEnded = terminalReason === TERMINAL.CONDUCT;
+  const endedByCandidate =
+    terminalReason === TERMINAL.ENDED_BY_CANDIDATE || terminalReason === 'ENDED_BY_CANDIDATE';
+
+  const endingStatus = conductEnded
+    ? 'Ended due to conduct'
+    : endedByCandidate
+    ? 'Ended by candidate'
+    : terminalReason === 'TIME_LIMIT_REACHED'
+    ? 'Time limit reached'
+    : terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY'
+    ? 'Ended due to inactivity'
+    : terminalReason === TERMINAL.UNINTELLIGIBLE
+    ? 'Ended (unintelligible responses)'
+    : 'Completed';
+
   const n = scorableTurns.length;
 
   const evidenceLevel = n === 0 ? 'none' : n <= 2 ? 'limited' : 'adequate';
@@ -204,7 +231,13 @@ export const computeDeterministicReportMetrics = ({
     trend,
     strikes,
     conductEnded,
+    endedByCandidate,
+    endingStatus,
     terminalReason,
+    degradedTurnsCount,
+    skippedCount,
+    refusedCount,
+    abusiveCount,
     isPartialAssessment,
     hasInsufficientEvidence: evidenceLevel !== 'adequate',
     durationMinutes: Math.max(1, Math.round(durationMinutes)),
@@ -237,7 +270,13 @@ export const buildDeterministicFallbackReport = (metrics) => {
     trend,
     strikes,
     conductEnded,
+    endedByCandidate,
+    endingStatus,
     terminalReason,
+    degradedTurnsCount,
+    skippedCount,
+    refusedCount,
+    abusiveCount,
     isPartialAssessment,
     hasInsufficientEvidence,
     durationMinutes,
@@ -254,11 +293,21 @@ export const buildDeterministicFallbackReport = (metrics) => {
   const allGaps = uniq(scorableTurns.flatMap((e) => e.gaps || []), 6);
 
   if (evidenceLevel === 'none') {
+    const statusNote = endingStatus && endingStatus !== 'Completed' ? ` Session status: ${endingStatus}.` : '';
+    const degradedNote =
+      degradedTurnsCount > 0 ? ` (${degradedTurnsCount} turn(s) had limited AI analysis.)` : '';
     return {
       round,
       difficulty,
       overallScore: null,
+      endingStatus,
+      endedByCandidate,
+      degradedTurnsCount,
+      skippedCount,
+      refusedCount,
+      abusiveCount,
       verdict: 'Not Enough Data',
+      scoreExplanation: `Insufficient data to compute a reliable performance score.${statusNote}${degradedNote}`,
       headline: 'Not Enough Data to Score This Session',
       evidenceLevel,
       trend: null,
@@ -360,6 +409,12 @@ export const buildDeterministicFallbackReport = (metrics) => {
       ? `This report is based on ${answeredCount} of ${plannedQuestionsCount} planned questions (${evidenceLevel} evidence).`
       : '',
     terminalReason,
+    endingStatus,
+    endedByCandidate,
+    degradedTurnsCount,
+    skippedCount,
+    refusedCount,
+    abusiveCount,
     durationMinutes,
     turnsCount: answeredCount,
     answeredCount,
@@ -476,6 +531,7 @@ export const generateDiagnosticReport = async ({
   conduct = {},
   plannedQuestionsCount = 12,
   llm = null,
+  useLlmNarrative = false,
 } = {}) => {
   const metrics = computeDeterministicReportMetrics({
     round,
@@ -490,7 +546,8 @@ export const generateDiagnosticReport = async ({
 
   const fallbackReport = buildDeterministicFallbackReport(metrics);
 
-  if (metrics.evidenceLevel === 'none' || !llm || typeof llm.chat !== 'function') {
+  // Basic evaluation mode (default): zero post-interview LLM tokens spent.
+  if (!useLlmNarrative || metrics.evidenceLevel === 'none' || !llm || typeof llm.chat !== 'function') {
     return fallbackReport;
   }
 
@@ -553,7 +610,7 @@ ${JSON.stringify(evidencePayload, null, 2)}`;
       systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
       temperature: 0.25,
-      maxTokens: 1400,
+      maxTokens: 1000,
       jsonMode: true,
     });
     const parsed = safeParseJson(raw, null);

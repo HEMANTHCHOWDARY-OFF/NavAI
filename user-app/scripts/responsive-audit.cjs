@@ -12,8 +12,7 @@ const sections = [
   'home',
   'resume-builder',
   'resume-screener',
-  'ai-interview',
-  'generate-questions'
+  'ai-interview'
 ];
 
 (async () => {

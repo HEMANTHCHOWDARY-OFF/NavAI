@@ -107,14 +107,6 @@ export async function handleGetUserDetail(request: Request, env: Env, auth: Admi
       .order('created_at', { ascending: false })
       .limit(5);
 
-    // Fetch recent question sets
-    const { data: questionSets } = await supabase
-      .from('generated_questions')
-      .select('id, job_role, question_count, created_at')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(5);
-
     // Fetch recent credit transactions
     const { data: creditHistory } = await supabase
       .from('credit_transactions')
@@ -134,7 +126,6 @@ export async function handleGetUserDetail(request: Request, env: Env, auth: Admi
             subscription_status: 'FREE',
           },
           resumes: resumes || [],
-          questionSets: questionSets || [],
           creditHistory: creditHistory || [],
         },
       }),

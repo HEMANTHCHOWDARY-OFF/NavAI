@@ -4,8 +4,7 @@
  * and intelligent graceful fallback if the legacy model is restricted by Google.
  */
 
-import { callOpenRouter } from './openrouterService.js';
-import { callGroqChat } from './groqService.js';
+import { gatewayPost } from './aiClient.js';
 import { supabase } from './supabaseClient.js';
 import { validateJobDescription } from './jobDescriptionValidator.js';
 import { extractAndValidateResume, inspectResumeText } from './resumeExtractionValidator.js';
@@ -16,6 +15,51 @@ import {
   RESUME_ERROR_MESSAGES,
 } from './resumeValidator.js';
 import { buildScreeningReport } from './screeningScoringEngine.js';
+import {
+  RUBRIC_VERSION,
+  computeTextHash,
+  buildEvidenceJudgmentPrompt,
+  normalizeExtractedRequirements,
+  validateJudgmentResults,
+  mapEvidenceToLockedRequirements,
+} from './jdRequirementExtractor.js';
+
+const jdRequirementsCache = new Map();
+
+const loadCachedJdRequirements = async (jobDescription) => {
+  const hash = await computeTextHash(`${String(jobDescription || '').trim()}::${RUBRIC_VERSION}`);
+  const cacheKey = `navai_jd_reqs_${RUBRIC_VERSION}_${hash}`;
+  if (jdRequirementsCache.has(cacheKey)) {
+    return { cacheKey, requirements: jdRequirementsCache.get(cacheKey) };
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          jdRequirementsCache.set(cacheKey, parsed);
+          return { cacheKey, requirements: parsed };
+        }
+      }
+    }
+  } catch {
+    // Non-fatal storage read
+  }
+  return { cacheKey, requirements: null };
+};
+
+const saveCachedJdRequirements = (cacheKey, requirements) => {
+  if (!cacheKey || !Array.isArray(requirements) || requirements.length === 0) return;
+  jdRequirementsCache.set(cacheKey, requirements);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(cacheKey, JSON.stringify(requirements));
+    }
+  } catch {
+    // Non-fatal storage write
+  }
+};
 
 export const DEFAULT_MODEL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_MODEL) ||
@@ -116,8 +160,8 @@ export const fileToBase64 = (file) => {
 };
 
 /**
- * Core function to send requests across the strict 5-tier ordered model pipeline.
- * If quota for a model completes (429 / resource exhausted), it immediately advances to the next model in order.
+ * Core function to route AI requests through the centralized NavAI Worker AI Gateway.
+ * Preserves existing return shape { text, modelUsed, raw } while removing browser-side cascades.
  */
 export const callGemini = async ({
   prompt,
@@ -125,237 +169,40 @@ export const callGemini = async ({
   inlineData = null,
   model = null,
   expectJson = false,
+  task = 'screening',
 }) => {
-  // Follow the strict 5-tier pipeline order
-  let pipeline = [...ORDERED_MODEL_PIPELINE];
-  if (model) {
-    const specific = pipeline.find((m) => m.id === model);
-    if (specific) {
-      pipeline = [specific, ...pipeline.filter((m) => m.id !== model)];
-    } else {
-      pipeline = [
-        {
-          id: model,
-          name: model,
-          provider: 'google',
-          multimodal: !model.toLowerCase().includes('gemma'),
-        },
-        ...pipeline,
-      ];
-    }
+  const route =
+    task === 'questions'
+      ? '/api/ai/questions'
+      : task === 'builder'
+      ? '/api/ai/builder'
+      : '/api/ai/screening';
+
+  const data = await gatewayPost(route, {
+    prompt,
+    systemInstruction,
+    inlineData,
+    model,
+    expectJson,
+  });
+
+  const rawText = typeof data?.text === 'string' && data.text.trim().length > 0
+    ? data.text
+    : '';
+  if (!rawText) {
+    throw new Error('AI gateway returned an empty response');
+  }
+  if (expectJson) {
+    cleanAndParseJSON(rawText);
   }
 
-  const now = Date.now();
-  let lastError = null;
-
-  for (const candidate of pipeline) {
-    // Check if model has hit quota/RPM exhaustion in this session
-    const quotaRecord = quotaExhaustedModels.get(candidate.id);
-    if (quotaRecord) {
-      const exhaustedAt = typeof quotaRecord === 'number' ? quotaRecord : quotaRecord.timestamp;
-      const cooldownDuration =
-        typeof quotaRecord === 'object' && quotaRecord.cooldown ? quotaRecord.cooldown : RPM_COOLDOWN_MS;
-      if (now - exhaustedAt < cooldownDuration) {
-        const remainingSec = Math.ceil((cooldownDuration - (now - exhaustedAt)) / 1000);
-        console.info(`[ModelCascade] Skipping ${candidate.name} (cooldown active, ${remainingSec}s remaining).`);
-        continue;
-      } else {
-        // Cooldown has elapsed! Clear from memory and probe the primary model again
-        quotaExhaustedModels.delete(candidate.id);
-        console.info(`[ModelCascade] Cooldown expired for ${candidate.name}. Returning to probe model.`);
-      }
-    }
-
-    // Step 1 to 4: Google API Models (Gemini 3.5, Gemini 3.1, Gemma 4 26B, Gemma 4 31B)
-    if (candidate.provider === 'google') {
-      // If payload contains binary PDF and model is text-only (Gemma), omit inlineData and use text prompt
-      const sendInlineData = inlineData && candidate.multimodal;
-
-      try {
-        const parts = [];
-        if (sendInlineData) {
-          parts.push({
-            inlineData: {
-              mimeType: inlineData.mimeType || 'application/pdf',
-              data: inlineData.data,
-            },
-          });
-        }
-        parts.push({ text: prompt });
-
-        const requestPayload = {
-          model: candidate.id,
-          contents: [{ role: 'user', parts }],
-        };
-
-        if (systemInstruction) {
-          requestPayload.systemInstruction = {
-            parts: [{ text: systemInstruction }],
-          };
-        }
-
-        if (expectJson && !candidate.id.toLowerCase().includes('gemma')) {
-          requestPayload.generationConfig = {
-            responseMimeType: 'application/json',
-          };
-        }
-
-        // Call secure server proxy (no API keys exposed in browser DevTools) with timeout
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(new Error(`${candidate.name} request timed out`)), 35000);
-        let response;
-        try {
-          response = await fetch('/api/ai/gemini', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestPayload),
-            signal: controller.signal,
-          });
-        } finally {
-          clearTimeout(timeoutId);
-        }
-
-        let data = null;
-        try {
-          data = await response.json();
-        } catch {
-          data = null;
-        }
-
-        // Graceful fallback to Supabase Edge Function only if the local /api/ai/gemini route itself is missing (not a Google model 404)
-        if (!response.ok && response.status === 404 && !data?.error?.message) {
-          try {
-            const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('ai-gateway', {
-              body: {
-                provider: 'gemini',
-                model: candidate.id,
-                prompt,
-                systemPrompt: systemInstruction,
-                systemInstruction,
-                inlineData,
-              },
-            });
-            if (!edgeErr && edgeData?.data) {
-              const edgeText = edgeData.data.text || '';
-              if (expectJson) {
-                cleanAndParseJSON(edgeText);
-              }
-              return {
-                text: edgeText,
-                modelUsed: candidate.name,
-                raw: edgeData.data,
-              };
-            }
-          } catch (edgeCatchErr) {
-            console.warn('[ModelCascade] Supabase Edge fallback failed:', edgeCatchErr.message);
-          }
-        }
-
-        if (!response.ok) {
-          const errorMsg = data?.error?.message || response.statusText;
-          lastError = new Error(errorMsg);
-
-          const isQuota =
-            response.status === 429 ||
-            errorMsg.toLowerCase().includes('quota') ||
-            errorMsg.toLowerCase().includes('rate') ||
-            errorMsg.toLowerCase().includes('resource_exhausted');
-
-          if (isQuota) {
-            const isDaily = errorMsg.toLowerCase().includes('daily') || errorMsg.toLowerCase().includes('per day');
-            const cooldown = isDaily ? RPD_COOLDOWN_MS : RPM_COOLDOWN_MS;
-            console.warn(
-              `[ModelCascade] Quota/RPM hit for ${candidate.name} (${response.status}: ${errorMsg}). Cooling down for ${cooldown / 1000}s, advancing to next model in order...`
-            );
-            quotaExhaustedModels.set(candidate.id, { timestamp: Date.now(), cooldown });
-            continue;
-          }
-
-          console.warn(
-            `[ModelCascade] ${candidate.name} returned ${response.status}: ${errorMsg}. Advancing to next model in order...`
-          );
-          continue;
-        }
-
-        let rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (candidate.id.startsWith('gemma')) {
-          rawText = cleanGemmaOutput(rawText);
-        }
-
-        if (expectJson) {
-          try {
-            cleanAndParseJSON(rawText);
-          } catch (jsonErr) {
-            console.warn(`[ModelCascade] ${candidate.name} returned invalid JSON. Advancing to next model in order...`);
-            lastError = jsonErr;
-            continue;
-          }
-        }
-
-        return {
-          text: rawText,
-          modelUsed: candidate.name,
-          raw: data,
-        };
-      } catch (err) {
-        console.warn(`[ModelCascade] Error on ${candidate.name}:`, err.message);
-        lastError = err;
-        continue;
-      }
-    }
-
-    // Step 5: OpenRouter Models
-    if (candidate.provider === 'openrouter') {
-      try {
-        console.info('[ModelCascade] Advancing to Step 5: OpenRouter Models...');
-        const openRouterRes = await callOpenRouter({
-          prompt,
-          systemPrompt: systemInstruction,
-        });
-        if (openRouterRes?.content) {
-          if (expectJson) {
-            try {
-              cleanAndParseJSON(openRouterRes.content);
-            } catch (jsonErr) {
-              console.warn('[ModelCascade] OpenRouter returned invalid JSON. Advancing to next model...');
-              lastError = jsonErr;
-              continue;
-            }
-          }
-          return {
-            text: openRouterRes.content,
-            modelUsed: 'NavAI Engine',
-            raw: openRouterRes.raw,
-          };
-        }
-      } catch (orErr) {
-        console.warn('[ModelCascade] OpenRouter fallback failed:', orErr.message);
-        lastError = orErr;
-        continue;
-      }
-    }
-  }
-
-  // Emergency safety net: Groq API
-  try {
-    console.warn('[ModelCascade] All 5 models exhausted. Engaging Groq emergency safety net...');
-    const groqRes = await callGroqChat({
-      messages: [{ role: 'user', content: prompt }],
-      systemPrompt: systemInstruction,
-    });
-    if (groqRes?.content) {
-      return {
-        text: groqRes.content,
-        modelUsed: 'NavAI Engine',
-        raw: groqRes,
-      };
-    }
-  } catch (groqErr) {
-    console.warn('[ModelCascade] Groq safety net failed:', groqErr.message);
-  }
-
-  throw lastError || new Error('All configured AI models in pipeline exhausted.');
+  return {
+    text: rawText,
+    modelUsed: data.modelUsed || 'navai-gateway',
+    raw: data,
+  };
 };
+
 
 /**
  * Safely parse JSON from LLM markdown code blocks or wrapped responses
@@ -542,7 +389,7 @@ const getFormatInstructions = (questionType, difficulty, jobRole) => {
   if (lower.includes('mixed')) {
     return {
       allowOptions: true,
-      rules: `- Generate a balanced mix of formats (Technical, Conceptual, Scenario-Based, Coding, Behavioral — set each item's "type" accurately).
+      rules: `- Generate a balanced mix of formats (Technical, Conceptual, Scenario-Based, Coding, Behavioral â€” set each item's "type" accurately).
 - Only include 4 "options" + "correctOptionIndex" if an item's "type" is "Multiple Choice"; for all other types set "options": [] and "correctOptionIndex": null.
 - For Coding items include "examples" and "constraints"; for Scenario-Based items include "scenario".`,
       exampleFields: `"options": [],
@@ -1002,8 +849,25 @@ Rules:
  * Layer 2: AI-assisted evidence extraction (extracts requirements & resume evidence without hallucinating)
  * Layer 3: Deterministic scoring engine (calculates transparent mathematical scores from verified evidence)
  */
-export const screenResumeWithGemini = async (file, jobDescription = '', documentMetadata = null, preExtractedText = null) => {
+export const screenResumeWithGemini = async (
+  file,
+  jobDescription = '',
+  documentMetadata = null,
+  preExtractedText = null,
+  onStageChange = null
+) => {
+  const emitStage = (stage) => {
+    if (typeof onStageChange === 'function') {
+      try {
+        onStageChange(stage);
+      } catch {
+        // Never allow UI progress callbacks to interrupt screening
+      }
+    }
+  };
+
   // Layer 1: Strict Input Validation (Deterministic)
+  emitStage('processing');
   // 1a. Strict Job Description Validation
   const jdValidation = validateJobDescription(jobDescription);
   if (!jdValidation.isValid) {
@@ -1064,15 +928,29 @@ CRITICAL OPERATING RULES:
      Set "is_valid_resume": true
      Set "document_type": "resume"
      Set "rejection_reason": null
-6. Extract requirements from the job description and evaluate candidate evidence with status:
-   - "demonstrated": Direct explicit resume evidence proves the requirement in candidate's career/projects.
-   - "partially_demonstrated": Relevant evidence exists, but full requirement is unproven or lacks depth.
-   - "not_demonstrated": No sufficient supporting evidence in resume.
-   - "unclear": Information is ambiguous or unverifiable.
-7. For each requirement, quote exact verbatim text from the resume in "evidence", specify "resume_section", and provide concise rationale.
+6. STEP 1 — Extract job description requirements strictly following these rules:
+   - One requirement = one skill, tool, qualification or experience condition.
+   - Split "Python and SQL" into two. Keep "AWS or Azure" as one.
+   - Include only what is explicitly written. Do not infer.
+   - Merge duplicates.
+   - Ignore company descriptions, benefits and generic statements.
+   - type: "preferred" if marked preferred, bonus or nice-to-have; otherwise "must_have".
+   - category: technical_skill, experience, education, certification, soft_skill or responsibility.
+   - Keep the order of the job description.
+   - Assign sequential IDs: "R1", "R2", "R3", ...
+7. STEP 2 — Judge the resume against each requirement in the list.
+   Do not add, remove, merge, split or reword requirements.
+   Status:
+   - demonstrated: the resume clearly shows all of it, such as use in a job or project, or the stated degree or certificate.
+   - partial: only part is shown, the experience is shorter than asked, or a skill is only listed without any use.
+   - not_demonstrated: no direct evidence.
+   Rules:
+   - Evidence must be an exact quote from the resume. No quote means not_demonstrated.
+   - Accept standard synonyms (JS = JavaScript). Do not treat related tools as equal.
+   - Do not guess, and do not calculate any score.
 8. Return strictly valid JSON with no markdown wrapping or conversational preamble.`;
 
-  const prompt = `Perform structured evidence extraction for this resume against the validated job description.
+  const prompt = `Extract the requirements from the job description below, then judge the resume against each requirement ID in order.
 
 === JOB DESCRIPTION ===
 ${jobDescription.trim()}
@@ -1080,7 +958,7 @@ ${jobDescription.trim()}
 ${textFallback ? `=== RESUME CONTENT ===\n${textFallback}\n` : '=== RESUME DOCUMENT ATTACHED AS PDF INLINE DATA ===\n'}
 ${documentMetadata ? `=== DOCUMENT METADATA ===\n${JSON.stringify(documentMetadata)}\n` : ''}
 
-CRITICAL: Return ONLY a valid JSON object matching this schema:
+CRITICAL: Return ONLY a valid JSON object matching this exact schema:
 {
   "document_diagnostics": {
     "is_valid_resume": true,
@@ -1093,34 +971,107 @@ CRITICAL: Return ONLY a valid JSON object matching this schema:
     "is_single_column": true,
     "extraction_status": "complete"
   },
-  "skill_analysis": [
+  "requirements": [
     {
-      "skill": "Exact requirement text from job description",
-      "importance": "mandatory | technical_skill | experience | responsibility | tool_domain | preferred",
-      "status": "demonstrated | partially_demonstrated | not_demonstrated | unclear",
-      "evidence": "Exact verbatim quote from resume or null if not found",
-      "resume_section": "Name of resume section or null",
-      "reasoning": "Concise factual justification for this status",
-      "recommendation": "Actionable guidance if missing or partially demonstrated, else null"
+      "id": "R1",
+      "text": "",
+      "type": "must_have | preferred",
+      "category": "technical_skill | experience | education | certification | soft_skill | responsibility",
+      "keywords": [],
+      "source_quote": ""
+    }
+  ],
+  "results": [
+    {
+      "id": "R1",
+      "status": "demonstrated | partial | not_demonstrated",
+      "evidence": "",
+      "reason": ""
     }
   ]
 }`;
 
+  // Check if normalized requirements were already extracted for this JD + rubric version
+  const { cacheKey: jdCacheKey, requirements: cachedLockedReqs } =
+    await loadCachedJdRequirements(jobDescription);
+
+  const effectivePrompt = cachedLockedReqs
+    ? `${buildEvidenceJudgmentPrompt(cachedLockedReqs, textFallback)}
+
+Also include "document_diagnostics" in the JSON object with keys: is_valid_resume, document_type, rejection_reason, sections_found, has_email, has_phone, has_chronology, is_single_column, extraction_status.`
+    : prompt;
+
+  emitStage('analyzing');
   const { text } = await callGemini({
-    prompt,
+    prompt: effectivePrompt,
     inlineData,
     systemInstruction,
     expectJson: true,
   });
 
-  const parsed = cleanAndParseJSON(text);
+  emitStage('finalizing');
+  let parsed = cleanAndParseJSON(text);
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Screening model returned malformed output. Please retry analysis.');
   }
 
-  const rawRequirements = Array.isArray(parsed.skill_analysis)
-    ? parsed.skill_analysis
-    : (Array.isArray(parsed.requirements) ? parsed.requirements : []);
+  let rawRequirements = [];
+  const sourceReqs = cachedLockedReqs || parsed.requirements;
+  if (Array.isArray(sourceReqs) && sourceReqs.length > 0) {
+    const { requirements: lockedReqs, rawIdToCanonicalId } = normalizeExtractedRequirements(
+      sourceReqs
+    );
+    if (!cachedLockedReqs && lockedReqs.length > 0) {
+      saveCachedJdRequirements(jdCacheKey, lockedReqs);
+    }
+
+    let resultList = Array.isArray(parsed.results)
+      ? parsed.results
+      : (Array.isArray(parsed.matches)
+        ? parsed.matches
+        : (Array.isArray(parsed.skill_analysis) ? parsed.skill_analysis : []));
+
+    // Validate JSON: every ID exactly once, valid status, and each quote exists in resume.
+    // Retry once with validation errors if validation fails.
+    const validation = validateJudgmentResults(
+      lockedReqs,
+      resultList,
+      rawIdToCanonicalId,
+      extractedResumeText
+    );
+    if (!validation.isValid && lockedReqs.length > 0) {
+      try {
+        const retryPrompt = `${buildEvidenceJudgmentPrompt(lockedReqs, textFallback)}
+
+PREVIOUS RESPONSE FAILED VALIDATION — FIX ALL ISSUES BELOW:
+${validation.errors.map((e) => `- ${e}`).join('\n')}`;
+        const retryRes = await callGemini({
+          prompt: retryPrompt,
+          inlineData,
+          systemInstruction,
+          expectJson: true,
+        });
+        const retryParsed = cleanAndParseJSON(retryRes.text);
+        if (retryParsed && Array.isArray(retryParsed.results)) {
+          resultList = retryParsed.results;
+          if (!parsed.document_diagnostics && retryParsed.document_diagnostics) {
+            parsed = { ...parsed, document_diagnostics: retryParsed.document_diagnostics };
+          }
+        }
+      } catch (retryErr) {
+        console.warn('[geminiService] Judgment validation retry warning:', retryErr?.message || retryErr);
+      }
+    }
+
+    rawRequirements = mapEvidenceToLockedRequirements(
+      lockedReqs,
+      resultList,
+      rawIdToCanonicalId,
+      extractedResumeText
+    );
+  } else if (Array.isArray(parsed.skill_analysis)) {
+    rawRequirements = parsed.skill_analysis;
+  }
 
   if (rawRequirements.length === 0) {
     throw new Error('No structured requirements could be extracted from the target job description. Please ensure the job description contains clear responsibilities and skills.');
@@ -1178,9 +1129,9 @@ Focus: Deep architectural trade-offs, concurrency, scalability bottlenecks, and 
   };
 
   const personaInstructions = {
-    male: `PERSONA & DIALECT: American Male Interviewer (Brian — English (US), 26–34 years old).
+    male: `PERSONA & DIALECT: American Male Interviewer (Brian â€” English (US), 26â€“34 years old).
 Speak with an engaging, confident, warm, and conversational American tech delivery. Use natural American tech idioms and conversational slang (e.g., "Hey there! Awesome to meet you.", "Got it, that makes total sense!", "Fair enough! Moving on...", "Sounds great!", "Totally, love that approach."). Clear pronunciation, smooth pacing, and zero monotone or robotic drone.`,
-    female: `PERSONA & DIALECT: American Female Interviewer (Emma — English (US), 25–33 years old).
+    female: `PERSONA & DIALECT: American Female Interviewer (Emma â€” English (US), 25â€“33 years old).
 Maintain an engaging, cheerful, sharp, empathetic, and professional American tech interviewer style. Use natural American pronunciation and modern tech phrasing (e.g. "Hi there! Super excited to chat today! Let's kick things off.", "Love that approach! Makes total sense.", "Could you walk me through how you handled that?", "Sweet, let's explore that deeper.").`
   };
   personaInstructions.india = personaInstructions.male;
@@ -1251,9 +1202,9 @@ export const sendInterviewTurnWithGemini = async ({ messages, userMessage, inter
   };
 
   const personaInstructions = {
-    male: `PERSONA & DIALECT: American Male Interviewer (Brian — English (US), 26–34 years old).
+    male: `PERSONA & DIALECT: American Male Interviewer (Brian â€” English (US), 26â€“34 years old).
 Speak with an engaging, confident, warm, and conversational American tech delivery. Use natural American tech idioms and conversational slang (e.g., "Hey there! Awesome to meet you.", "Got it, that makes total sense!", "Fair enough! Moving on...", "Sounds great!", "Totally, love that approach."). Clear pronunciation, smooth pacing, and zero monotone or robotic drone.`,
-    female: `PERSONA & DIALECT: American Female Interviewer (Emma — English (US), 25–33 years old).
+    female: `PERSONA & DIALECT: American Female Interviewer (Emma â€” English (US), 25â€“33 years old).
 Maintain an engaging, cheerful, sharp, empathetic, and professional American tech interviewer style. Use natural American pronunciation and modern tech phrasing (e.g. "Hi there! Super excited to chat today! Let's kick things off.", "Love that approach! Makes total sense.", "Could you walk me through how you handled that?", "Sweet, let's explore that deeper.").`
   };
   personaInstructions.india = personaInstructions.male;
@@ -1283,41 +1234,49 @@ Provide your interviewer response. Acknowledge what they said and transition nat
 };
 
 /**
- * 6. Enhance Professional Summary / Objective with Gemini (Strict ATS Standard)
+ * 6. Enhance Professional Summary / Objective with Gemini (Strict Factual Grounding)
  */
 export const enhanceSummaryWithGemini = async ({
   currentSummary = '',
-  jobRole = '',
-  skills = [],
 }) => {
-  const skillsList = Array.isArray(skills) ? skills.filter(Boolean).join(', ') : '';
+  const trimmedSummary = typeof currentSummary === 'string' ? currentSummary.trim() : '';
 
-  const prompt = `You are an elite executive resume consultant and ATS optimization specialist.
-${
-  currentSummary && currentSummary.trim().length > 0
-    ? `Elevate, refine, and polish this candidate's draft resume summary into a high-impact, professional 2-3 sentence executive summary adhering strictly to ATS guidelines:
-"${currentSummary.trim()}"`
-    : `Draft a powerful, compelling 2-3 sentence professional resume summary for a ${jobRole || 'technology professional'}${skillsList ? ` with core expertise in ${skillsList}` : ''}.`
-}
+  if (!trimmedSummary) {
+    return { enhancedSummary: 'INSUFFICIENT_INPUT', modelUsed: null };
+  }
 
-Candidate Context:
-- Target Role / Current Title: ${jobRole || 'Professional'}
-${skillsList ? `- Core Strengths & Skills: ${skillsList}` : ''}
+  const prompt = `You are a professional resume writer who polishes the "Professional Summary / Objective" section of a resume.
 
-Strict ATS Guidelines:
-1. Limit to exactly 2 to 3 concise, impactful sentences (approx. 45-70 words).
-2. Begin with professional identity (e.g. "Final-year B.Tech student in Artificial Intelligence...", or "Backend Developer with hands-on experience in..."). Avoid generic ambiguous phrasing.
-3. Feature demonstrable value, strong active verbs, and key technical capabilities.
-4. ATS-optimized: eliminate filler, clichés (e.g., "hard worker", "results-driven person", "fast learner"), and generic fluff.
-5. NO first-person pronouns ("I", "my", "we").
-6. STRICT FACTUAL GROUNDING: Enhance and elevate ONLY the candidate's real experience and skills. NEVER invent fictional certifications, fake patents, or fabricated company tenures not mentioned by the candidate.
-7. Return ONLY the polished summary text. Do NOT include markdown styling, headings, asterisks, bullet points, quotes, or conversational notes.`;
+TASK
+Rewrite the user's summary so it is clear, polished, and professional, while keeping every fact exactly as the user stated it.
+
+OUTPUT REQUIREMENTS
+- Length: 4 to 5 lines (about 60-90 words), written as one cohesive paragraph.
+- Write in implied first person (no "I", "my", or "he/she"). Example: "Detail-oriented software engineer with..."
+- Use a confident, professional tone with strong action-oriented language.
+- Cover, where the user provided them: current role or qualification, key skills, notable strengths, and career goal or desired role.
+- Naturally include relevant keywords so the summary works well with applicant tracking systems (ATS).
+- Return ONLY the rewritten summary. No headings, labels, quotes, bullet points, markdown, or explanations.
+
+STRICT RULES
+- Use ONLY information found in the user's input.
+- NEVER invent or assume job titles, companies, skills, tools, certifications, degrees, years of experience, numbers, or achievements.
+- If the user mentions no career goal, do not make one up. End with a general statement about their strengths instead.
+- Fix grammar, spelling, and awkward phrasing. Remove filler words and clichÃ©s such as "hard-working", "team player", and "passionate" unless the user specifically used them.
+- If the input is too short to enhance, gibberish, empty, or unrelated to a professional profile, respond with exactly: INSUFFICIENT_INPUT
+
+User's summary:
+"""
+${trimmedSummary}
+"""`;
 
   const { text, modelUsed } = await callGemini({
     prompt,
     systemInstruction:
-      'You are NavAI Executive Resume Enhancer. You write concise, high-converting, ATS-optimized professional summaries. Return only the raw enhanced text.',
+      'You are a professional resume writer. Polish only the facts provided by the user, return only the rewritten summary, or respond with exactly INSUFFICIENT_INPUT when the input cannot be enhanced.',
     model: DEFAULT_MODEL,
+    task: 'builder',
+    expectJson: false,
   });
 
   const cleaned = text
@@ -1326,6 +1285,10 @@ Strict ATS Guidelines:
     .replace(/^```[a-z]*\s*/i, '')
     .replace(/```\s*$/i, '')
     .trim();
+
+  if (!cleaned || cleaned.toUpperCase() === 'INSUFFICIENT_INPUT') {
+    return { enhancedSummary: 'INSUFFICIENT_INPUT', modelUsed };
+  }
 
   return { enhancedSummary: cleaned, modelUsed };
 };
@@ -1343,11 +1306,16 @@ export const enhanceBulletWithGemini = async ({
   companyOrOrg = '',
   techStack = '',
 }) => {
+  const trimmedBullet = typeof draftBullet === 'string' ? draftBullet.trim() : '';
+  if (!trimmedBullet) {
+    return { enhancedBullet: '', modelUsed: null };
+  }
+
   const prompt = `You are an expert ATS Resume Bullet Point Optimizer.
 Transform the candidate's draft resume bullet point into an elite, action-verb-driven, ATS-compliant bullet point while STAYING STRICTLY WITHIN THE CANDIDATE'S ORIGINAL FACTUAL CONTEXT.
 
 Candidate's Draft Bullet:
-"${draftBullet.trim()}"
+"${trimmedBullet}"
 
 Context:
 - Role / Project Title: ${roleOrProject || 'Software Engineering'}
@@ -1369,14 +1337,17 @@ CRITICAL ACCURACY & ANTI-HALLUCINATION RULES:
     systemInstruction:
       'You are NavAI ATS Bullet Point Optimizer. Produce a single grounded ATS-compliant bullet point staying strictly within the candidate factual context without inventing fake architectures or statistics.',
     model: DEFAULT_MODEL,
+    task: 'builder',
+    expectJson: false,
   });
 
-  const cleaned = text
+  const cleaned = cleanGemmaOutput(text)
     .trim()
     .replace(/^["'`]|["'`]$/g, '')
     .replace(/^[\u2022\-\*]\s*/, '')
     .replace(/^```[a-z]*\s*/i, '')
     .replace(/```\s*$/i, '')
+    .replace(/\r?\n+/g, ' ')
     .trim();
 
   return { enhancedBullet: cleaned, modelUsed };
@@ -1411,7 +1382,7 @@ export const ATS_BENCHMARK_RESUME = {
       jobTitle: 'Backend Developer',
       company: 'Infosys',
       location: { city: 'Hyderabad', country: 'India' },
-      duration: 'Mar 2026 – Jun 2026',
+      duration: 'Mar 2026 â€“ Jun 2026',
       bullets: [
         'Achieved Best Employee of the Month award'
       ]
@@ -1421,7 +1392,7 @@ export const ATS_BENCHMARK_RESUME = {
     {
       title: 'NavAI',
       technologies: 'Node.js, Express.js, React, Supabase (Authentication, Database, File Storage)',
-      duration: 'Sep 2025 – Mar 2026',
+      duration: 'Sep 2025 â€“ Mar 2026',
       bullets: [
         'Application that helps students build resumes, screen them, and take AI virtual interviews'
       ]
@@ -1431,21 +1402,21 @@ export const ATS_BENCHMARK_RESUME = {
     {
       degree: 'Bachelor of Technology',
       institution: 'Annamacharya Institute of Technology and Sciences',
-      duration: '2024 – 2028',
+      duration: '2024 â€“ 2028',
       graduationYear: '',
       cgpaPercentage: 'CGPA: 9.12'
     },
     {
       degree: 'Intermediate',
       institution: 'Sri Chaitanya',
-      duration: '2022 – 2024',
+      duration: '2022 â€“ 2024',
       graduationYear: '',
       cgpaPercentage: 'Percentage: 9.33%'
     },
     {
       degree: 'SSC',
       institution: 'Sri Chaitanya School',
-      duration: '2021 – 2022',
+      duration: '2021 â€“ 2022',
       graduationYear: '',
       cgpaPercentage: 'Percentage: 88%'
     }
@@ -1463,7 +1434,7 @@ export const ATS_BENCHMARK_RESUME = {
 
 /**
  * 9. Auto-calibrate Entire Resume using Gemini
- * Standardizes dates to "Mon YYYY – Mon YYYY", removes first-person words from all bullets,
+ * Standardizes dates to "Mon YYYY â€“ Mon YYYY", removes first-person words from all bullets,
  * ensures skills match projects, and refines summary.
  */
 export const autoCalibrateEntireResumeWithGemini = async (resumeData) => {
@@ -1476,7 +1447,7 @@ ${JSON.stringify(resumeData, null, 2)}
 Calibration Rules:
 1. SUMMARY: 2 to 3 sentences (45-70 words). If candidate's B.Tech duration is ongoing, reflect their status accurately (e.g. "Final-year student" or "B.Tech candidate"). Remove any first-person pronouns ("I", "my", "we").
 2. BULLETS (Experience and Projects): Every single bullet MUST begin with a strong active verb. Eliminate ANY occurrence of "I", "me", "my", "our", "we". Include quantifiable metrics/impact wherever possible.
-3. DATES: Ensure all dates are standardized to consistent "Mon YYYY – Mon YYYY" (e.g. "Mar 2026 – Jun 2026") or "YYYY – YYYY" for education.
+3. DATES: Ensure all dates are standardized to consistent "Mon YYYY â€“ Mon YYYY" (e.g. "Mar 2026 â€“ Jun 2026") or "YYYY â€“ YYYY" for education.
 4. SKILLS & PROJECTS: Ensure key technologies mentioned in Projects and Experience are also categorized in Technical Skills.
 5. CLEAN URLS: Ensure LinkedIn and GitHub URLs are clean (e.g. "linkedin.com/in/username" without "https://" or "www.").
 6. Return valid JSON matching the exact input structure. Do not change object keys or wrap in markdown backticks.`;

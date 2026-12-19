@@ -12,7 +12,12 @@
  * 6. Revokes object URLs and releases resources immediately after chunk playback.
  */
 
-import { INTERVIEW_VOICE_PROFILES, cleanSpeechText } from './interviewVoiceSynthesis.js';
+import {
+  INTERVIEW_VOICE_PROFILES,
+  cleanSpeechText,
+  getActiveInterviewVoiceInfo,
+  normalizeInterviewVoiceKey,
+} from './interviewVoiceSynthesis.js';
 
 export const createStreamingAudioQueue = ({
   responseId,
@@ -20,7 +25,7 @@ export const createStreamingAudioQueue = ({
   maxConcurrency = 3,
   volume = 1.0,
   isMuted = false,
-  interSentenceGapMs = 280, // Natural conversational gap/breath between sentences
+  interSentenceGapMs = 0, // Back-to-back playback without gaps or overlap
   onPlaybackStart = () => {},
   onSentenceStart = () => {},
   onSentenceProgress = () => {},
@@ -30,6 +35,7 @@ export const createStreamingAudioQueue = ({
   onTtsError = () => {},
   onBuffering = () => {},
   onChunkReady = () => {},
+  onUsage = () => {},
 }) => {
   let isCancelled = false;
   let allSentencesEnqueued = false;
@@ -44,12 +50,12 @@ export const createStreamingAudioQueue = ({
   // Queue of sentence audio items indexed by sequenceIndex
   const queue = [];
 
-  const profile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.male;
-  const isFemale =
-    voiceType === 'female' || voiceType === 'uk' || voiceType === 'emma' || voiceType === 'olivia';
+  const normalizedVoiceKey = normalizeInterviewVoiceKey(voiceType);
+  const profile = INTERVIEW_VOICE_PROFILES[normalizedVoiceKey] || INTERVIEW_VOICE_PROFILES.male;
+  const isFemale = normalizedVoiceKey === 'female';
   const neuralVoice =
     profile.neuralVoice ||
-    (isFemale ? 'en-US-EmmaMultilingualNeural' : 'en-US-BrianMultilingualNeural');
+    (isFemale ? 'en-US-AvaNeural' : 'en-GB-RyanNeural');
 
   const getWordTokens = (text) => {
     const trimmed = (text || '').trim();
@@ -133,70 +139,165 @@ export const createStreamingAudioQueue = ({
   };
 
   /**
-   * Dispatches TTS request for a single sentence chunk.
+   * Dispatches TTS request for a single sentence chunk (with 1 automatic retry
+   * so transient TTS hiccups stay on the exact same neural voice).
    */
   const startGeneratingChunk = async (item) => {
     if (isCancelled || item.status !== 'pending') return;
     item.status = 'generating';
 
-    const timeoutTimer = setTimeout(() => {
+    const maxAttempts = 2;
+    let lastErr = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (isCancelled) return;
+
+      const attemptController = new AbortController();
+      item.abortController = attemptController;
+      const timeoutTimer = setTimeout(() => {
+        try {
+          attemptController.abort();
+        } catch {}
+      }, 12000);
+
       try {
-        item.abortController.abort();
-      } catch {}
-    }, 12000);
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/x-ndjson',
+          },
+          body: JSON.stringify({
+            text: item.cleanedText,
+            voice: neuralVoice,
+            rate: profile.neuralRate || '+0%',
+            pitch: profile.neuralPitch || '+0Hz',
+            stream: true,
+          }),
+          signal: attemptController.signal,
+        });
 
-    try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: item.cleanedText,
-          voice: neuralVoice,
-          rate: profile.neuralRate || '+0%',
-          pitch: profile.neuralPitch || '+0Hz',
-        }),
-        signal: item.abortController.signal,
-      });
+        clearTimeout(timeoutTimer);
+        if (isCancelled) return;
 
-      clearTimeout(timeoutTimer);
-      if (isCancelled) return;
+        if (!res.ok) {
+          throw new Error(`TTS API returned status ${res.status}`);
+        }
 
-      if (!res.ok) {
-        throw new Error(`TTS API returned status ${res.status}`);
+        const contentType = res.headers.get('content-type') || '';
+        let blob = null;
+        let wordTimings = [];
+        let reportedDurationMs = 0;
+
+        if (contentType.includes('application/x-ndjson') && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let lineBuf = '';
+          const binaryChunks = [];
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (isCancelled) return;
+            if (done) break;
+            lineBuf += decoder.decode(value, { stream: true });
+            const lines = lineBuf.split('\n');
+            lineBuf = lines.pop() || '';
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line) continue;
+              try {
+                const evt = JSON.parse(line);
+                if (evt.type === 'audio' && evt.data) {
+                  const binStr = atob(evt.data);
+                  const bytes = new Uint8Array(binStr.length);
+                  for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                  }
+                  binaryChunks.push(bytes);
+                } else if (evt.type === 'word') {
+                  wordTimings.push({
+                    text: evt.text || '',
+                    offsetMs: Number(evt.offsetMs) || 0,
+                    durationMs: Number(evt.durationMs) || 0,
+                  });
+                } else if (evt.type === 'done') {
+                  reportedDurationMs = Number(evt.durationMs) || 0;
+                } else if (evt.type === 'error') {
+                  throw new Error(evt.message || 'TTS stream error');
+                }
+              } catch (parseErr) {
+                if (parseErr?.message === 'TTS stream error') throw parseErr;
+              }
+            }
+          }
+
+          if (binaryChunks.length === 0) {
+            throw new Error('TTS stream returned empty audio payload');
+          }
+          blob = new Blob(binaryChunks, { type: 'audio/mpeg' });
+        } else {
+          blob = await res.blob();
+          if (isCancelled) return;
+          if (!blob || blob.size === 0) {
+            throw new Error('TTS API returned empty audio payload');
+          }
+        }
+
+        const blobUrl = URL.createObjectURL(blob);
+        const audio = new Audio(blobUrl);
+        audio.preload = 'auto';
+
+        item.audioBlob = blob;
+        item.audioUrl = blobUrl;
+        item.audioElement = audio;
+        item.wordTimings = wordTimings;
+        item.reportedDurationMs = reportedDurationMs;
+        item.status = 'ready';
+
+        try {
+          onUsage({
+            requests: 1,
+            chars: item.cleanedText.length,
+            audioDurationMs: reportedDurationMs,
+          });
+        } catch {}
+
+        onChunkReady({ sequenceIndex: item.sequenceIndex, responseId });
+        pumpGenerationQueue();
+        checkAndPlayNext();
+        return;
+      } catch (err) {
+        clearTimeout(timeoutTimer);
+        lastErr = err;
+        if (isCancelled) return;
+
+        if (attempt < maxAttempts) {
+          console.warn(
+            `[StreamingAudioQueue] TTS fetch attempt ${attempt} failed for sentence #${item.sequenceIndex}, retrying with same voice (${neuralVoice}):`,
+            err.message
+          );
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
       }
+    }
 
-      const blob = await res.blob();
-      if (isCancelled) return;
+    console.warn(
+      `[StreamingAudioQueue] TTS fetch failed for sentence #${item.sequenceIndex} after ${maxAttempts} attempts:`,
+      lastErr?.message
+    );
 
-      const blobUrl = URL.createObjectURL(blob);
-      const audio = new Audio(blobUrl);
-      audio.preload = 'auto';
-
-      item.audioBlob = blob;
-      item.audioUrl = blobUrl;
-      item.audioElement = audio;
-      item.status = 'ready';
-
-      onChunkReady({ sequenceIndex: item.sequenceIndex, responseId });
+    // Only fall back to Web Speech if a strictly gender-matched local voice exists;
+    // otherwise simulate text reveal silently so the voice gender never switches mid-interview.
+    const matchedVoiceInfo = getActiveInterviewVoiceInfo(normalizedVoiceKey);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && matchedVoiceInfo.voice) {
+      item.status = 'ready_webspeech';
       pumpGenerationQueue();
       checkAndPlayNext();
-    } catch (err) {
-      clearTimeout(timeoutTimer);
-      if (isCancelled) return;
-
-      console.warn(`[StreamingAudioQueue] TTS fetch failed for sentence #${item.sequenceIndex}:`, err.message);
-
-      // Attempt fallback to Web Speech synthesis for this single sentence if browser supports it
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        item.status = 'ready_webspeech';
-        pumpGenerationQueue();
-        checkAndPlayNext();
-      } else {
-        item.status = 'failed';
-        onTtsError({ sequenceIndex: item.sequenceIndex, error: err });
-        pumpGenerationQueue();
-        checkAndPlayNext();
-      }
+    } else {
+      item.status = 'failed';
+      onTtsError({ sequenceIndex: item.sequenceIndex, error: lastErr });
+      pumpGenerationQueue();
+      checkAndPlayNext();
     }
   };
 
@@ -211,8 +312,12 @@ export const createStreamingAudioQueue = ({
 
     const rawSentence = (item.text || '').trim();
     const wordTokens = getWordTokens(rawSentence);
+    const wordTimings = Array.isArray(item.wordTimings) ? item.wordTimings : [];
     const prefix = getPrefixText(item.sequenceIndex);
-    const estimatedDuration = Math.max(0.6, wordTokens.length * 0.32);
+    const estimatedDuration =
+      item.reportedDurationMs > 0
+        ? item.reportedDurationMs / 1000
+        : Math.max(0.6, wordTokens.length * 0.32);
 
     onSentenceStart({
       sequenceIndex: item.sequenceIndex,
@@ -226,14 +331,30 @@ export const createStreamingAudioQueue = ({
 
     const startTime = Date.now();
 
-    const emit = (ratio, isFinal = false) => {
+    const emit = (ratio, currentTimeMs = 0, isFinal = false) => {
       if (isCancelled) return;
       const clampedRatio = Math.min(1.0, Math.max(0, ratio));
       let sentenceVisible = '';
 
-      if (isFinal || clampedRatio >= 0.98 || wordTokens.length <= 1) {
+      if (isFinal || clampedRatio >= 0.99 || wordTokens.length <= 1) {
         sentenceVisible = rawSentence;
+      } else if (wordTimings.length > 0) {
+        // Reveal in step with real word boundary timestamps
+        let shownCount = 0;
+        for (let i = 0; i < wordTimings.length; i++) {
+          if (currentTimeMs >= wordTimings[i].offsetMs) {
+            shownCount = i + 1;
+          } else {
+            break;
+          }
+        }
+        const scaledCount = Math.min(
+          wordTokens.length,
+          Math.max(1, Math.round((shownCount / wordTimings.length) * wordTokens.length))
+        );
+        sentenceVisible = wordTokens.slice(0, scaledCount).join('').trimEnd();
       } else {
+        // Fallback: pace smoothly by audio duration
         const wordsToShow = Math.min(
           wordTokens.length,
           Math.max(1, Math.ceil(clampedRatio * wordTokens.length))
@@ -257,7 +378,7 @@ export const createStreamingAudioQueue = ({
     };
 
     // Emit initial word immediately upon speech playback start
-    emit(0.01, false);
+    emit(0.01, 0, false);
 
     // High frequency 25ms timer for smooth word-by-word reveal in lockstep with audio.currentTime
     progressInterval = setInterval(() => {
@@ -270,16 +391,19 @@ export const createStreamingAudioQueue = ({
       }
 
       let ratio = 0;
+      let currentTimeMs = 0;
       if (audioElement && isFinite(audioElement.duration) && audioElement.duration > 0) {
         const dur = audioElement.duration;
         const cur = audioElement.currentTime || 0;
+        currentTimeMs = cur * 1000;
         ratio = cur / dur;
       } else {
         const elapsedSec = (Date.now() - startTime) / 1000;
+        currentTimeMs = elapsedSec * 1000;
         ratio = elapsedSec / estimatedDuration;
       }
 
-      emit(ratio, false);
+      emit(ratio, currentTimeMs, false);
     }, 25);
   };
 
@@ -465,12 +589,22 @@ export const createStreamingAudioQueue = ({
       };
 
       audio.onerror = (e) => {
-        console.warn(`[StreamingAudioQueue] Playback error on chunk #${currentItem.sequenceIndex}:`, e);
+        console.error(`[StreamingAudioQueue] Playback error on chunk #${currentItem.sequenceIndex}:`, e);
         if (progressInterval) {
           clearInterval(progressInterval);
           progressInterval = null;
         }
-        finishCurrentAudio(currentItem);
+        if (currentItem.audioUrl) {
+          try {
+            URL.revokeObjectURL(currentItem.audioUrl);
+          } catch {}
+          currentItem.audioUrl = null;
+        }
+        currentItem.audioElement = null;
+        currentAudio = null;
+        onTtsError({ sequenceIndex: currentItem.sequenceIndex, error: e });
+        // Fall back to browser SpeechSynthesis for this chunk so conversation is never blocked
+        playWebSpeechChunk(currentItem);
       };
 
       audio.play().catch((playErr) => {
@@ -534,10 +668,24 @@ export const createStreamingAudioQueue = ({
       return;
     }
 
+    // Strict gender lock: ALWAYS pick a local voice matching the user's selected gender.
+    // Never allow the browser to fall back to its arbitrary default voice.
+    const voiceInfo = getActiveInterviewVoiceInfo(normalizedVoiceKey);
+    if (!voiceInfo.voice) {
+      console.warn(
+        `[StreamingAudioQueue] No gender-matched Web Speech voice available for "${normalizedVoiceKey}". Using silent text reveal to preserve voice consistency.`
+      );
+      playSimulatedSentence(item);
+      return;
+    }
+
     const utterance = new SpeechSynthesisUtterance(item.cleanedText);
     currentSpeechUtterance = utterance;
+    utterance.voice = voiceInfo.voice;
+    utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale || 'en-US';
+    utterance.pitch = typeof profile.pitch === 'number' ? profile.pitch : 1.0;
+    utterance.rate = typeof profile.rate === 'number' ? profile.rate : 1.05;
     utterance.volume = isMuted ? 0 : volume;
-    utterance.lang = profile.locale || 'en-US';
 
     utterance.onstart = () => {
       if (isCancelled) {

@@ -82,6 +82,7 @@ test('LLM narrative enriches report without altering deterministic scores', asyn
   const report = await generateDiagnosticReport({
     evaluationEvidence: evidence,
     conduct: { strikes: 0 },
+    useLlmNarrative: true,
     llm: {
       chat: async () =>
         JSON.stringify({
@@ -117,6 +118,52 @@ test('LLM narrative enriches report without altering deterministic scores', asyn
   assert.equal(report.missingOrIncompleteConcepts[0], 'did not mention index selectivity');
   assert.equal(report.turnReview[0].interviewerNote, 'Good start on B-trees, stopped short of selectivity.');
   assert.match(report.turnReview[0].betterAnswerOutline, /cardinality/i);
+});
+
+test('excludes degraded, refused, skipped, and abusive turns and sets Ended by candidate status', async () => {
+  const report = await generateDiagnosticReport({
+    evaluationEvidence: [
+      { question: 'Q1', answerExcerpt: 'rude', score: 0, clarity: 2, behavior: 'rude', outcome: 'abusive', ignoredForContent: true },
+      { question: 'Q2', answerExcerpt: 'not interested', score: 0, clarity: 0, behavior: 'refusal', outcome: 'refused', ignoredForContent: true },
+      { question: 'Q3', answerExcerpt: 'fallback turn', score: 6, clarity: 6, behavior: 'professional', degraded: true },
+      { question: 'Q4', answerExcerpt: 'skip', score: 0, clarity: 0, behavior: 'dont_know', outcome: 'skipped', ignoredForContent: true },
+    ],
+    conduct: { strikes: 1 },
+    terminalReason: TERMINAL.ENDED_BY_CANDIDATE,
+    plannedQuestionsCount: 12,
+  });
+
+  assert.equal(report.evidenceLevel, 'none');
+  assert.equal(report.overallScore, null);
+  assert.equal(report.verdict, 'Not Enough Data');
+  assert.equal(report.endingStatus, 'Ended by candidate');
+  assert.equal(report.degradedTurnsCount, 1);
+  assert.equal(report.skippedCount, 1);
+  assert.equal(report.refusedCount, 1);
+  assert.equal(report.abusiveCount, 1);
+});
+
+test('basic evaluation mode makes zero LLM calls by default', async () => {
+  let llmCalled = false;
+  const report = await generateDiagnosticReport({
+    evaluationEvidence: [
+      { question: 'Q1', answerExcerpt: 'Used Redis cache', score: 8, clarity: 8, behavior: 'professional', strengths: ['Caching'] },
+      { question: 'Q2', answerExcerpt: 'Added DB index', score: 7, clarity: 8, behavior: 'professional', gaps: ['Explain selectivity'] },
+    ],
+    conduct: { strikes: 0 },
+    plannedQuestionsCount: 4,
+    llm: {
+      chat: async () => {
+        llmCalled = true;
+        throw new Error('Should not be called in basic mode');
+      },
+    },
+  });
+
+  assert.equal(llmCalled, false);
+  assert.equal(typeof report.overallScore, 'number');
+  assert.equal(report.verdict.length > 0, true);
+  assert.equal(report.endingStatus, 'Completed');
 });
 
 test('computes STAR breakdown and Behavioral criteria label for Behavioral/HR interviews', () => {

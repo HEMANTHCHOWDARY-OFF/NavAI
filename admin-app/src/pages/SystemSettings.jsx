@@ -207,10 +207,6 @@ export const SystemSettings = () => {
               <span>Max Resumes Per Account:</span>
               <span className="font-mono font-bold">{quotaSetting?.value?.maxResumes || 2} documents</span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[#DDE3DD] dark:border-white/10">
-              <span>Max Question Sets:</span>
-              <span className="font-mono font-bold">{quotaSetting?.value?.maxQuestionSets || 2} batches</span>
-            </div>
             <div className="flex justify-between py-1.5">
               <span>Max File Size:</span>
               <span className="font-mono font-bold">{quotaSetting?.value?.maxFileSizeMb || 10} MB limit</span>

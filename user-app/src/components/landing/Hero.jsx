@@ -48,19 +48,6 @@ export const Hero = ({ onExploreClick }) => {
       metricA: 'Audio Latency: 280ms',
       metricB: 'Pacing: 135 WPM (Optimal)',
     },
-    {
-      id: 'agent-4',
-      title: 'Question Generator',
-      subtitle: 'Role Banks & STAR Rubrics',
-      status: 'Calibrated',
-      statusColor: '#2F6B4F',
-      x: '75%',
-      y: '68%',
-      delay: 0.45,
-      badge: 'STAR Prompts',
-      metricA: 'Depth: Staff / Senior',
-      metricB: 'Rubrics: Complete',
-    },
   ];
 
   return (
@@ -97,7 +84,7 @@ export const Hero = ({ onExploreClick }) => {
             className="max-w-xl flex flex-col gap-6"
           >
             <p className="text-lg sm:text-xl text-[#667168] dark:text-[#A39E93] leading-relaxed font-normal tracking-[-0.015em]">
-              The unified career intelligence engine. Build ATS-beating resumes, screen profiles against job descriptions, rehearse with real-time spoken voice mock interviews, and generate role-tailored question banks.
+              The unified career intelligence engine. Build ATS-beating resumes, screen profiles against job descriptions, and rehearse with real-time spoken voice mock interviews.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">

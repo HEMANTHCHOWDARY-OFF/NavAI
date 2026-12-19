@@ -1,11 +1,23 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
+import { cacheGet, cacheSet, REDIS_KEYS } from '../../services/redisCache';
 import { validateDateRange } from '../../../../shared/validation/schemas';
+
+const DASHBOARD_CACHE_TTL_SECONDS = 60;
 
 export async function handleGetDashboard(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const url = new URL(request.url);
   const timeRange = validateDateRange(url.searchParams.get('timeRange'));
+  const cacheKey = REDIS_KEYS.adminDashboard(timeRange);
+  const cached = await cacheGet<Record<string, unknown>>(env, cacheKey);
+  if (cached) {
+    return new Response(JSON.stringify({ data: cached }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' },
+    });
+  }
+
   const supabase = createAdminServiceClient(env);
 
   let dateFilter: string | null = null;
@@ -41,28 +53,21 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
     }
     const { count: totalResumes } = await resumesQuery;
 
-    // 4. Generated Questions count
-    let questionsQuery = supabase.from('generated_questions').select('*', { count: 'exact', head: true });
-    if (dateFilter) {
-      questionsQuery = questionsQuery.gte('created_at', dateFilter);
-    }
-    const { count: totalQuestions } = await questionsQuery;
-
-    // 5. Screenings count
+    // 4. Screenings count
     let screeningsQuery = supabase.from('screening_results').select('*', { count: 'exact', head: true });
     if (dateFilter) {
       screeningsQuery = screeningsQuery.gte('created_at', dateFilter);
     }
     const { count: totalScreenings } = await screeningsQuery;
 
-    // 6. Interviews count
+    // 5. Interviews count
     let interviewsQuery = supabase.from('interview_sessions').select('*', { count: 'exact', head: true });
     if (dateFilter) {
       interviewsQuery = interviewsQuery.gte('created_at', dateFilter);
     }
     const { count: totalInterviews } = await interviewsQuery;
 
-    // 7. Completed vs Abandoned Interviews
+    // 6. Completed vs Abandoned Interviews
     const { count: completedInterviews } = await supabase
       .from('interview_sessions')
       .select('*', { count: 'exact', head: true })
@@ -73,7 +78,7 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
       .select('*', { count: 'exact', head: true })
       .eq('status', 'abandoned');
 
-    // 8. Total credits consumed across all users
+    // 7. Total credits consumed across all users
     const { data: creditSumData } = await supabase
       .from('user_subscriptions')
       .select('total_credits_consumed');
@@ -83,7 +88,7 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
       0
     );
 
-    // 9. AI provider requests & errors telemetry in period
+    // 8. AI provider requests & errors telemetry in period
     let aiTotalQuery = supabase.from('ai_request_telemetry').select('*', { count: 'exact', head: true });
     let aiQuery = supabase.from('ai_request_telemetry').select('*', { count: 'exact', head: true }).eq('status', 'ERROR');
     if (dateFilter) {
@@ -96,36 +101,36 @@ export async function handleGetDashboard(request: Request, env: Env, auth: Admin
         ? Number((((aiTotalRequests - (aiProviderErrors ?? 0)) / aiTotalRequests) * 100).toFixed(1))
         : 100;
 
-    // 10. Recent security & admin audit events in period
+    // 9. Recent security & admin audit events in period
     let auditQuery = supabase.from('admin_audit_logs').select('*', { count: 'exact', head: true });
     if (dateFilter) {
       auditQuery = auditQuery.gte('created_at', dateFilter);
     }
     const { count: recentSecurityEvents } = await auditQuery;
 
+    const payload = {
+      totalUsers: totalUsers ?? 0,
+      newUsersPeriod: newUsersPeriod ?? 0,
+      activeUsersPeriod: newUsersPeriod ?? 0,
+      totalResumes: totalResumes ?? 0,
+      totalScreenings: totalScreenings ?? 0,
+      totalInterviews: totalInterviews ?? 0,
+      completedInterviews: completedInterviews ?? 0,
+      abandonedInterviews: abandonedInterviews ?? 0,
+      totalCreditsConsumed,
+      apiSuccessRate,
+      aiProviderErrors: aiProviderErrors ?? 0,
+      recentSecurityEvents: recentSecurityEvents ?? 0,
+      timeRange,
+      serverTimestamp: new Date().toISOString(),
+    };
+    await cacheSet(env, cacheKey, payload, DASHBOARD_CACHE_TTL_SECONDS);
+
     return new Response(
-      JSON.stringify({
-        data: {
-          totalUsers: totalUsers ?? 0,
-          newUsersPeriod: newUsersPeriod ?? 0,
-          activeUsersPeriod: newUsersPeriod ?? 0,
-          totalResumes: totalResumes ?? 0,
-          totalScreenings: totalScreenings ?? 0,
-          totalInterviews: totalInterviews ?? 0,
-          completedInterviews: completedInterviews ?? 0,
-          abandonedInterviews: abandonedInterviews ?? 0,
-          questionGenerations: totalQuestions ?? 0,
-          totalCreditsConsumed,
-          apiSuccessRate,
-          aiProviderErrors: aiProviderErrors ?? 0,
-          recentSecurityEvents: recentSecurityEvents ?? 0,
-          timeRange,
-          serverTimestamp: new Date().toISOString(),
-        },
-      }),
+      JSON.stringify({ data: payload }),
       {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Cache': 'MISS' },
       }
     );
   } catch (err: unknown) {

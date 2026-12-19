@@ -60,7 +60,7 @@ const PreInterviewReadiness = ({
   const { interviewType, difficulty, voiceType, voiceSupport } = configuration;
 
   const [voiceDetails, setVoiceDetails] = useState({ displayName: '', isFallback: false });
-  const voiceProfile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.brian || INTERVIEW_VOICE_PROFILES.india;
+  const voiceProfile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.ryan;
 
   useEffect(() => {
     preloadInterviewVoices();
@@ -160,11 +160,11 @@ const PreInterviewReadiness = ({
               </span>
             </div>
 
-            {/* Target Duration */}
+            {/* Fixed Question Count */}
             <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
-              <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Duration</span>
+              <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Format</span>
               <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
-                ⏱ {configuration.durationMinutes || 30} Mins
+                8 Questions
               </span>
             </div>
 
@@ -186,7 +186,7 @@ const PreInterviewReadiness = ({
             <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Interviewer</span>
               <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
-                {voiceProfile.flag || '🇺🇸'} {voiceProfile.displayName || (voiceType === 'emma' ? 'Emma' : 'Brian')}
+                {voiceProfile.flag || '🇬🇧'} {voiceProfile.displayName || (voiceType === 'ava' || voiceType === 'emma' || voiceType === 'female' ? 'Ava' : 'Ryan')}
               </span>
             </div>
 

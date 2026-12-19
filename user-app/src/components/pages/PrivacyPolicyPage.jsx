@@ -34,7 +34,7 @@ export const PrivacyPolicyPage = () => {
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Resumes &amp; Uploaded Documents:</strong>{' '}
             Files you upload (PDF, DOC, DOCX, or TXT in interview setup) and resume content you
-            enter in the Resume Builder, Resume Screener, or Question Generator.
+            enter in the Resume Builder or Resume Screener.
           </li>
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">AI Interview Inputs &amp; Transcripts:</strong>{' '}
@@ -63,7 +63,7 @@ export const PrivacyPolicyPage = () => {
           <li>Authenticating your account and protecting against concurrent unauthorized sessions.</li>
           <li>Generating, formatting, and exporting resumes in the Resume Builder.</li>
           <li>Analyzing resume-to-job-description alignment in the Resume Screener.</li>
-          <li>Conducting AI mock interviews, generating practice questions, and producing feedback.</li>
+          <li>Conducting AI mock interviews and producing evaluation feedback.</li>
           <li>Managing credit allowances, plan validity, and responding to support requests.</li>
         </ul>
       </section>
@@ -82,8 +82,7 @@ export const PrivacyPolicyPage = () => {
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Built-in Retention Caps:</strong>{' '}
             Per our storage service rules, Resume Builder retains at most the 2 most recent resumes
-            per user and Interview Question Generator retains at most the 2 most recent generations,
-            purging older stored files automatically.
+            per user, purging older stored files automatically.
           </li>
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">AI Interview &amp; Resume Screening:</strong>{' '}

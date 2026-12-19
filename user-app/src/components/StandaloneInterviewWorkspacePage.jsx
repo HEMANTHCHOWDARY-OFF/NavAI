@@ -41,10 +41,9 @@ const StandaloneInterviewWorkspacePage = () => {
     }
     return {
       selectedOptions: {
-        voiceType: 'brian',
+        voiceType: 'ryan',
         interviewType: 'Technical',
         difficulty: 'Medium',
-        durationMinutes: 30,
         voiceSupport: true,
       },
       resumeFileName: '',
@@ -62,10 +61,9 @@ const StandaloneInterviewWorkspacePage = () => {
   const autoStartAttemptedRef = useRef(false);
 
   const selectedOptions = setupPayload.selectedOptions || {
-    voiceType: 'brian',
+    voiceType: 'ryan',
     interviewType: 'Technical',
     difficulty: 'Medium',
-    durationMinutes: 30,
     voiceSupport: true,
   };
   const resumeFileName = setupPayload.resumeFileName || '';
@@ -193,8 +191,8 @@ const StandaloneInterviewWorkspacePage = () => {
       }
 
       const normalizedInterviewType = normalizeInterviewType(selectedOptions.interviewType);
-      const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian || {};
-      const personaName = persona.displayName || persona.name || (selectedOptions.voiceType === 'emma' ? 'Emma' : 'Brian');
+      const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.ryan || PERSONA_SPECIFICATIONS.brian || {};
+      const personaName = persona.displayName || persona.name || (selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan');
 
       // 2. Instant type-matched opening ("Tell me about yourself", labeled "Introduction")
       const { openingText: openingResponse, topicOrSkill: openingTopic } = getDefaultOpeningForType({
@@ -204,15 +202,12 @@ const StandaloneInterviewWorkspacePage = () => {
 
       const initialActivityTime = new Date().toISOString();
       const provisionalSessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const durationMinutes = selectedOptions.durationMinutes || 30;
       const provisionalSessionRecord = {
         id: provisionalSessionId,
         user_id: user?.id || null,
         interview_mode: normalizedInterviewType,
         difficulty: selectedOptions.difficulty,
         current_difficulty_level: selectedOptions.difficulty,
-        target_duration_minutes: durationMinutes,
-        session_deadline: new Date(Date.now() + durationMinutes * 60 * 1000).toISOString(),
         session_state: 'ACTIVE_INTERVIEW',
         last_candidate_activity_at: initialActivityTime,
         created_at: initialActivityTime,
@@ -220,7 +215,9 @@ const StandaloneInterviewWorkspacePage = () => {
         consecutive_strong_answers: 0,
         consecutive_weak_answers: 0,
         planned_questions: [],
-        planned_question_count: 12,
+        planned_question_count: 8,
+        current_question_number: 1,
+        covered_topics: ['Introduction'],
         evaluation_evidence: [],
       };
 
@@ -228,8 +225,7 @@ const StandaloneInterviewWorkspacePage = () => {
         interviewId: provisionalSessionId,
         sessionRecord: provisionalSessionRecord,
         planned_questions: [],
-        planned_question_count: 12,
-        session_deadline: provisionalSessionRecord.session_deadline,
+        planned_question_count: 8,
         messages: [
           {
             role: 'ai',
@@ -265,7 +261,6 @@ const StandaloneInterviewWorkspacePage = () => {
             userId: user?.id,
             interviewMode: normalizedInterviewType,
             difficulty: selectedOptions.difficulty,
-            targetDurationMinutes: durationMinutes,
             voiceType: selectedOptions.voiceType,
             resumeText: resumeSnippet,
             resumeAnalysis,
@@ -277,13 +272,13 @@ const StandaloneInterviewWorkspacePage = () => {
                   ...prev,
                   interviewId: sessionRecord.id || prev.interviewId,
                   planned_questions: sessionRecord.planned_questions || prev.planned_questions,
-                  planned_question_count: sessionRecord.planned_question_count || prev.planned_question_count,
+                  planned_question_count: 8,
                   resumeAnalysis: resumeAnalysis || prev.resumeAnalysis,
                   sessionRecord: {
                     ...prev.sessionRecord,
                     id: sessionRecord.id || prev.sessionRecord.id,
                     planned_questions: sessionRecord.planned_questions || [],
-                    planned_question_count: sessionRecord.planned_question_count || 12,
+                    planned_question_count: 8,
                     resume_analysis: resumeAnalysis || prev.sessionRecord.resume_analysis,
                   },
                 }
@@ -341,8 +336,8 @@ const StandaloneInterviewWorkspacePage = () => {
     }
   };
 
-  const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian || {};
-  const interviewerDisplayName = persona.displayName || persona.name || (selectedOptions.voiceType === 'emma' ? 'Emma' : 'Brian');
+  const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.ryan || PERSONA_SPECIFICATIONS.brian || {};
+  const interviewerDisplayName = persona.displayName || persona.name || (selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan');
 
   // Step 2: Modern Real-Time AI Interview Interface (Full-Screen Viewport with 60/40 Split)
   if (currentStep === 2 && activeInterview) {

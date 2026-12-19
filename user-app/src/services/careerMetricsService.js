@@ -5,7 +5,6 @@
  * 1. Generated Resumes (count, ATS compliance)
  * 2. Voice Sessions (completed sessions count, minutes of vocal drill)
  * 3. Average ATS Match (dynamic average score across all screenings)
- * 4. Question Sets (bank count and custom prompt count)
  */
 
 const STORAGE_PREFIX = 'navai_career_metrics';
@@ -23,9 +22,6 @@ const getCleanInitialMetrics = () => ({
   voiceHistory: [],
   atsScores: [],
   averageAtsScore: 0,
-  questionBanks: 0,
-  customPrompts: 0,
-  questionSetsList: [],
   updatedAt: new Date().toISOString(),
 });
 
@@ -51,19 +47,9 @@ const sanitizeStoredMetrics = (parsed) => {
     .map(Number)
     .filter((s) => !isNaN(s) && !MOCK_ATS_SET.has(s));
 
-  // Filter out any mock question sets
-  const rawQuestions = Array.isArray(parsed.questionSetsList) ? parsed.questionSetsList : [];
-  const realQuestions = rawQuestions.filter(
-    (q) => q && q.id && !String(q.id).startsWith('qb_mock') && !String(q.id).startsWith('mock_')
-  );
-
   const sumAts = realAtsScores.reduce((acc, s) => acc + s, 0);
   const avgAts = realAtsScores.length > 0 ? Number((sumAts / realAtsScores.length).toFixed(1)) : 0;
   const vocalMins = realVoice.reduce((acc, v) => acc + (Number(v.durationMinutes) || 0), 0);
-  const promptsCount = realQuestions.reduce((acc, q) => acc + (Number(q.questionCount) || 0), 0);
-
-  // If there are no real saved question sets, questionBanks must be 0
-  const qBanksCount = realQuestions.length;
 
   return {
     generatedResumes: realResumes.length,
@@ -73,9 +59,6 @@ const sanitizeStoredMetrics = (parsed) => {
     voiceHistory: realVoice,
     atsScores: realAtsScores,
     averageAtsScore: avgAts,
-    questionBanks: qBanksCount,
-    customPrompts: promptsCount,
-    questionSetsList: realQuestions,
     updatedAt: parsed.updatedAt || new Date().toISOString(),
   };
 };
@@ -96,10 +79,9 @@ export const careerMetricsService = {
         const hadMockResumes = (parsed.resumesList || []).some((r) => r.id && String(r.id).startsWith('res_b'));
         const hadMockVoice = (parsed.voiceHistory || []).some((v) => v.id && String(v.id).startsWith('voice_b'));
         const hadMockAts = (parsed.atsScores || []).some((s) => MOCK_ATS_SET.has(Number(s)));
-        const hadMockQuestions = parsed.questionBanks === 8 && parsed.customPrompts === 35 && (!parsed.questionSetsList || parsed.questionSetsList.length === 0);
         const hadMockAvg = parsed.averageAtsScore === 94.8 || parsed.averageAtsScore === 90.1;
 
-        if (hadMockResumes || hadMockVoice || hadMockAts || hadMockQuestions || hadMockAvg || sanitized.atsScores.length !== (parsed.atsScores?.length || 0)) {
+        if (hadMockResumes || hadMockVoice || hadMockAts || hadMockAvg || sanitized.atsScores.length !== (parsed.atsScores?.length || 0)) {
           this.saveMetrics(userId, sanitized);
           return sanitized;
         }
@@ -202,29 +184,6 @@ export const careerMetricsService = {
       ...current,
       atsScores: newScores,
       averageAtsScore: avg,
-    };
-    return this.saveMetrics(userId, updated);
-  },
-
-  /**
-   * Record a question generator bank creation
-   */
-  recordQuestionGeneration(userId, { jobRole = 'Software Engineer', questionCount = 5 } = {}) {
-    const current = this.getMetrics(userId);
-    const count = Math.max(1, Number(questionCount) || 5);
-    const updated = {
-      ...current,
-      questionBanks: (current.questionBanks || 0) + 1,
-      customPrompts: (current.customPrompts || 0) + count,
-      questionSetsList: [
-        {
-          id: `qb_${Date.now()}`,
-          jobRole,
-          questionCount: count,
-          timestamp: new Date().toISOString(),
-        },
-        ...(current.questionSetsList || []),
-      ].slice(0, 50),
     };
     return this.saveMetrics(userId, updated);
   },

@@ -1,11 +1,23 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
+import { cacheGet, cacheSet, REDIS_KEYS } from '../../services/redisCache';
 import { validateDateRange } from '../../../../shared/validation/schemas';
+
+const AI_MONITORING_CACHE_TTL_SECONDS = 60;
 
 export async function handleGetAIMonitoring(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const url = new URL(request.url);
   const timeRange = validateDateRange(url.searchParams.get('timeRange'));
+  const cacheKey = REDIS_KEYS.adminAiMonitoring(timeRange);
+  const cached = await cacheGet<Record<string, unknown>>(env, cacheKey);
+  if (cached) {
+    return new Response(JSON.stringify({ data: cached }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' },
+    });
+  }
+
   const supabase = createAdminServiceClient(env);
 
   let dateFilter: string | null = null;
@@ -64,24 +76,25 @@ export async function handleGetAIMonitoring(request: Request, env: Env, auth: Ad
     const averageLatencyMs = totalRequests > 0 ? Math.round(totalLatency / totalRequests) : 0;
     const errorRatePercentage = totalRequests > 0 ? Number(((errorCount / totalRequests) * 100).toFixed(2)) : 0;
 
+    const payload = {
+      totalRequests,
+      requestsByFeature,
+      providerDistribution,
+      modelDistribution,
+      averageLatencyMs,
+      errorRatePercentage,
+      estimatedTokens: totalTokens,
+      timeRange,
+      instrumentationStatus: {
+        telemetryActive: true,
+        storageType: 'ai_request_telemetry',
+      },
+    };
+    await cacheSet(env, cacheKey, payload, AI_MONITORING_CACHE_TTL_SECONDS);
+
     return new Response(
-      JSON.stringify({
-        data: {
-          totalRequests,
-          requestsByFeature,
-          providerDistribution,
-          modelDistribution,
-          averageLatencyMs,
-          errorRatePercentage,
-          estimatedTokens: totalTokens,
-          timeRange,
-          instrumentationStatus: {
-            telemetryActive: true,
-            storageType: 'ai_request_telemetry',
-          },
-        },
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+      JSON.stringify({ data: payload }),
+      { status: 200, headers: { 'Content-Type': 'application/json', 'X-Cache': 'MISS' } }
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error retrieving AI monitoring metrics';

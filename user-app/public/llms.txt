@@ -1,13 +1,12 @@
 # NavAI
 
-> NavAI is an AI-powered career acceleration workspace and job interview platform featuring real-time interactive AI mock interviews with neural voice synthesis, automated ATS resume screening, tailored interview question generation, and intelligent resume building.
+> NavAI is an AI-powered career acceleration workspace and job interview platform featuring real-time interactive AI mock interviews with neural voice synthesis, automated ATS resume screening, and intelligent resume building.
 
 ## Overview
 
 NavAI provides career seekers and professionals with intelligent tools to prepare for job applications and technical interviews:
 - **AI Mock Interview Session**: Full simulated audio/visual job interview with realistic AI interview personas (e.g., Arjun with Indian English inflection, Olivia with British English inflection, Brian with American English inflection), real-time speech recognition, progressive sentence-level text streaming, and comprehensive post-interview diagnostic evaluation reports.
 - **ATS Resume Screener**: Deep semantic resume parsing against specific Job Descriptions (JD). Calculates match scores, missing keyword detection, ATS formatting warnings, and actionable recommendations.
-- **AI Question Generator**: Custom tailored behavioral, technical, situational, and architectural interview questions tailored by target job role, difficulty level, and domain.
 - **Resume Builder**: Interactive resume editor with AI bullet point enhancer, PDF generation, and multi-format export.
 - **Credit & Subscription System**: Built-in tiered credit accounting for fair feature usage with automated period resets.
 
@@ -17,7 +16,7 @@ NavAI provides career seekers and professionals with intelligent tools to prepar
 - [Demo View](/demo) - Direct instant guest access with NO login or authentication required. Pre-loaded with demo credits to test all features.
 - [Login Page](/login) - Sign in with email/password, Google OAuth, or click "Demo View" to explore without credentials.
 - [Register Page](/register) - Create a new account with custom career goals and experience level.
-- [App Workspace](/app) - Main dashboard housing all 4 core AI career agents and personal performance analytics.
+- [App Workspace](/app) - Main dashboard housing all 3 core AI career agents and personal performance analytics.
 - [Machine Manifest](/ai.json) - Structured JSON schema defining platform metadata, endpoints, and capabilities for AI agents.
 
 ## AI Scraper & Agent Guide

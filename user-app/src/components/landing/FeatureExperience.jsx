@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const FeatureExperience = () => {
-  const [activeTab, setActiveTab] = useState('builder'); // 'builder' | 'screener' | 'interview' | 'questions'
+  const [activeTab, setActiveTab] = useState('builder'); // 'builder' | 'screener' | 'interview'
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulationLog, setSimulationLog] = useState('');
 
@@ -10,7 +10,6 @@ export const FeatureExperience = () => {
     { id: 'builder', label: 'ATS Resume Builder', badge: 'Live Preview' },
     { id: 'screener', label: 'Resume Screener', badge: 'Match 92%' },
     { id: 'interview', label: 'Voice AI Interview', badge: 'NavAI Voice' },
-    { id: 'questions', label: 'Question Bank', badge: 'STAR Rubric' },
   ];
 
   const handleSimulate = () => {
@@ -23,8 +22,6 @@ export const FeatureExperience = () => {
         setSimulationLog('Identified 3 missing job description keywords: ["Kubernetes", "gRPC", "Observability"].');
       } else if (activeTab === 'interview') {
         setSimulationLog('Simulated voice response evaluated: 134 WPM, 0 filler words, clear technical depth.');
-      } else {
-        setSimulationLog('Synthesized 5 Staff-level system design and behavioral STAR prompts.');
       }
       setIsSimulating(false);
     }, 1800);
@@ -39,11 +36,11 @@ export const FeatureExperience = () => {
             02 // THE NAVAI SUITE
           </span>
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#17221B] font-['Inter',sans-serif] max-w-3xl leading-[1.02]">
-            Four specialized tools. <br />
+            Three specialized tools. <br />
             <span className="text-[#2F6B4F]">One hiring advantage.</span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#667168] max-w-xl">
-            Switch between writing ATS-tailored resumes, auditing job descriptions, practicing full-duplex spoken interviews, and generating question banks.
+            Switch between writing ATS-tailored resumes, auditing job descriptions, and practicing full-duplex spoken interviews.
           </p>
         </div>
 
@@ -91,7 +88,6 @@ export const FeatureExperience = () => {
                   {activeTab === 'builder' && 'resume-builder.ats'}
                   {activeTab === 'screener' && 'candidate-jd-screen.diag'}
                   {activeTab === 'interview' && 'voice-ai-session.live'}
-                  {activeTab === 'questions' && 'question-synthesizer.star'}
                 </span>
               </span>
             </div>
@@ -170,21 +166,6 @@ export const FeatureExperience = () => {
                     <span>Voice AI Interview</span>
                   </div>
                   <span className="font-mono text-[10px] text-[#E7B65A] font-bold">LIVE</span>
-                </div>
-
-                <div
-                  onClick={() => setActiveTab('questions')}
-                  className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
-                    activeTab === 'questions'
-                      ? 'bg-[#D8E8DC]/50 dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FF7028] font-semibold'
-                      : 'text-[#667168] dark:text-[#A39E93] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>💡</span>
-                    <span>Question Generator</span>
-                  </div>
-                  <span className="font-mono text-[10px] dark:text-[#FFD078]">STAR</span>
                 </div>
               </div>
 
@@ -386,55 +367,6 @@ export const FeatureExperience = () => {
                     <div className="p-3 rounded-xl bg-[#F7F8F3] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-center">
                       <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] block">TECHNICAL ACCURACY</span>
                       <span className="text-sm font-bold text-[#2F6B4F] dark:text-[#FF7028]">98% (High Depth)</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: QUESTION GENERATOR */}
-              {activeTab === 'questions' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#DDE3DD] dark:border-white/10 pb-3">
-                    <div>
-                      <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">AI Interview Question Bank</h4>
-                      <p className="text-xs text-[#667168] dark:text-[#8E8B85]">Tailored question sets mapped directly to your resume and role level</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-full bg-[#D8E8DC] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border dark:border-white/10 text-xs font-mono font-bold">
-                        14 Prompts Ready
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#2F6B4F] dark:bg-[#FF7028] text-white">
-                          SYSTEM DESIGN // DISTRIBUTED SYSTEMS
-                        </span>
-                        <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85]">Difficulty: Hard</span>
-                      </div>
-                      <p className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
-                        "Design a rate limiter for a multi-tenant API capable of handling 500,000 requests per second with strict latency SLA &lt; 5ms."
-                      </p>
-                      <p className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
-                        Evaluation rubric: Evaluates token bucket vs leaky bucket algorithm, Redis cluster coordination, and edge caching strategies.
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E7B65A] dark:bg-[#FFD078] text-[#17221B] dark:text-[#171514] font-bold">
-                          STAR BEHAVIORAL // CONFLICT RESOLUTION
-                        </span>
-                        <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85]">Leadership Loop</span>
-                      </div>
-                      <p className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
-                        "Describe a scenario where you strongly disagreed with a Principal Architect or Product Lead on a technical tradeoff. How did you resolve it?"
-                      </p>
-                      <p className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
-                        Evaluation rubric: Checks for data-driven argumentation, active listening, and commitment to project deadlines.
-                      </p>
                     </div>
                   </div>
                 </div>

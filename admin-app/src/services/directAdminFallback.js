@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = [
   },
   {
     key: 'STORAGE_QUOTAS',
-    value: { maxResumes: 2, maxQuestionSets: 2, maxFileSizeMb: 10 },
+    value: { maxResumes: 2, maxFileSizeMb: 10 },
     description: 'Private storage quotas per user',
     updated_at: new Date().toISOString(),
   },
@@ -142,7 +142,6 @@ export const directAdminFallback = {
       totalUsers,
       newUsersPeriod,
       totalResumes,
-      totalQuestions,
       totalScreenings,
       totalInterviews,
       completedInterviews,
@@ -155,7 +154,6 @@ export const directAdminFallback = {
       safeCount('profiles'),
       safeCount('profiles', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('resumes', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
-      safeCount('generated_questions', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('screening_results', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('interview_sessions', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('interview_sessions', (q) => q.eq('status', 'completed')),
@@ -191,7 +189,6 @@ export const directAdminFallback = {
         totalInterviews,
         completedInterviews,
         abandonedInterviews,
-        questionGenerations: totalQuestions,
         totalCreditsConsumed,
         apiSuccessRate,
         aiProviderErrors,
@@ -271,12 +268,9 @@ export const directAdminFallback = {
       ? { ...profiles[0], ...(statusOverrides[userId] || {}) }
       : { id: userId, email: 'Unknown User', account_status: 'active', created_at: new Date().toISOString() };
 
-    const [subs, resumes, questionSets, creditHistory] = await Promise.all([
+    const [subs, resumes, creditHistory] = await Promise.all([
       safeSelect('user_subscriptions', '*', (q) => q.eq('user_id', userId).limit(1)),
       safeSelect('resumes', 'id, file_name, file_type, file_size, created_at', (q) =>
-        q.eq('user_id', userId).order('created_at', { ascending: false }).limit(5)
-      ),
-      safeSelect('generated_questions', 'id, job_role, question_count, created_at', (q) =>
         q.eq('user_id', userId).order('created_at', { ascending: false }).limit(5)
       ),
       safeSelect('credit_transactions', '*', (q) =>
@@ -289,7 +283,6 @@ export const directAdminFallback = {
         profile,
         subscription: subs[0] || { plan_type: 'FREE', credits_remaining: 100, total_credits_consumed: 0 },
         resumes,
-        questionSets,
         creditHistory,
       },
     };
@@ -452,12 +445,11 @@ export const directAdminFallback = {
 
   async getAnalytics(timeRange = '30d') {
     const dateFilter = getDateFilter(timeRange);
-    const [regData, resumesCount, questionsCount, screeningsCount, interviewsCount] = await Promise.all([
+    const [regData, resumesCount, screeningsCount, interviewsCount] = await Promise.all([
       safeSelect('profiles', 'created_at', (q) =>
         (dateFilter ? q.gte('created_at', dateFilter) : q).order('created_at', { ascending: true })
       ),
       safeCount('resumes', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
-      safeCount('generated_questions', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('screening_results', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
       safeCount('interview_sessions', (q) => (dateFilter ? q.gte('created_at', dateFilter) : q)),
     ]);
@@ -478,7 +470,6 @@ export const directAdminFallback = {
           resumesCreated: resumesCount,
           screeningsPerformed: screeningsCount,
           interviewsConducted: interviewsCount,
-          questionsGenerated: questionsCount,
         },
         systemUptimePercentage: 99.98,
         timestamp: new Date().toISOString(),
@@ -764,5 +755,81 @@ export const directAdminFallback = {
 
     appendLocalAudit('SYSTEM_SETTINGS_UPDATE', 'SYSTEM_SETTING', key, 'SUCCESS', { value: payload.value });
     return { success: true, data: updatedRecord };
+  },
+
+  async getResumes(params = {}) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.max(1, Number(params.limit) || 15);
+    const search = (params.search || '').trim().toLowerCase();
+    let rows = await safeSelect('resumes', '*', (q) => q.order('created_at', { ascending: false }));
+    if (search) {
+      rows = rows.filter(
+        (r) =>
+          (r.file_name || r.title || '').toLowerCase().includes(search) ||
+          (r.user_email || '').toLowerCase().includes(search)
+      );
+    }
+    const total = rows.length;
+    const start = (page - 1) * limit;
+    return {
+      data: rows.slice(start, start + limit),
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
+  },
+
+  async getResumeSignedUrl(resumeId) {
+    throw new Error('Secure signed download URLs require the Worker API with SUPABASE_SERVICE_ROLE_KEY configured.');
+  },
+
+  async getScreenings(params = {}) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.max(1, Number(params.limit) || 15);
+    const search = (params.search || '').trim().toLowerCase();
+    const status = params.status || 'all';
+    let rows = await safeSelect('screening_results', '*', (q) =>
+      q.order('created_at', { ascending: false })
+    );
+    if (status !== 'all') {
+      rows = rows.filter((r) => (r.status || 'completed') === status);
+    }
+    if (search) {
+      rows = rows.filter(
+        (r) =>
+          (r.job_title || r.role || '').toLowerCase().includes(search) ||
+          (r.candidate_name || '').toLowerCase().includes(search)
+      );
+    }
+    const total = rows.length;
+    const start = (page - 1) * limit;
+    return {
+      data: rows.slice(start, start + limit),
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
+  },
+
+  async getInterviews(params = {}) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.max(1, Number(params.limit) || 15);
+    const search = (params.search || '').trim().toLowerCase();
+    const status = params.status || 'all';
+    let rows = await safeSelect('interview_sessions', '*', (q) =>
+      q.order('created_at', { ascending: false })
+    );
+    if (status !== 'all') {
+      rows = rows.filter((r) => (r.status || 'completed') === status);
+    }
+    if (search) {
+      rows = rows.filter(
+        (r) =>
+          (r.target_role || r.role || r.title || '').toLowerCase().includes(search) ||
+          (r.user_email || '').toLowerCase().includes(search)
+      );
+    }
+    const total = rows.length;
+    const start = (page - 1) * limit;
+    return {
+      data: rows.slice(start, start + limit),
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
   },
 };

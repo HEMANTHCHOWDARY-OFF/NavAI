@@ -24,11 +24,27 @@ export const AdminTopNav = ({ openMobile }) => {
 
   useEffect(() => {
     let mounted = true;
-    adminApi.checkWorkerHealth().then((ok) => {
-      if (mounted) setWorkerOnline(ok);
-    });
+    const onStatus = (e) => {
+      if (mounted && typeof e?.detail?.available === 'boolean') {
+        setWorkerOnline(e.detail.available);
+      }
+    };
+    window.addEventListener('navai_admin_worker_status', onStatus);
+
+    if (typeof adminApi.workerAvailable === 'boolean') {
+      setWorkerOnline(adminApi.workerAvailable);
+    } else {
+      adminApi.checkWorkerHealth().then((ok) => {
+        if (mounted && adminApi.workerAvailable === null) {
+          setWorkerOnline(ok);
+        } else if (mounted && typeof adminApi.workerAvailable === 'boolean') {
+          setWorkerOnline(adminApi.workerAvailable);
+        }
+      });
+    }
     return () => {
       mounted = false;
+      window.removeEventListener('navai_admin_worker_status', onStatus);
     };
   }, [location.pathname]);
 

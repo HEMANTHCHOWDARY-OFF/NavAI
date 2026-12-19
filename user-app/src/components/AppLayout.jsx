@@ -6,7 +6,7 @@ import MainContent from './MainContent.jsx';
 import ResumeBuilder from './ResumeBuilder.jsx';
 import ResumeScreener from './ResumeScreener.jsx';
 import AIInterview from './AIInterview.jsx';
-import AIQuestionGenerator from './AIQuestionGenerator.jsx';
+import Roadmap from './Roadmap.jsx';
 import PageLoadingSkeleton from './PageLoadingSkeleton.jsx';
 import { ThemeToggle } from '../contexts/ThemeContext.jsx';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
@@ -128,7 +128,7 @@ const AppLayout = () => {
       <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-4 flex items-center justify-between md:hidden">
         <div className="flex items-center gap-2">
           {/* Mobile Menu Hamburger Toggle (Home, Profile, Pricing, Help) */}
-          {!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) && (
+          {!['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) && (
             <button
               onClick={toggleSidebar}
               data-cursor="MENU"
@@ -144,7 +144,7 @@ const AppLayout = () => {
           {/* Logo & Brand Name */}
           <div
             className={`flex items-center space-x-2 cursor-pointer group transition-all ${
-              ['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection)
+              ['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection)
                 ? 'pl-12 md:pl-0'
                 : ''
             }`}
@@ -209,7 +209,7 @@ const AppLayout = () => {
               { id: 'resume-builder', label: 'Resume Builder' },
               { id: 'resume-screener', label: 'Resume Screener' },
               { id: 'ai-interview', label: 'AI Interview' },
-              { id: 'generate-questions', label: 'Questions' },
+              { id: 'roadmap', label: 'Roadmap' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -282,11 +282,11 @@ const AppLayout = () => {
             ),
           },
           {
-            id: 'generate-questions',
-            label: 'Questions',
+            id: 'roadmap',
+            label: 'Roadmap',
             icon: (
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
             ),
           },
@@ -319,7 +319,7 @@ const AppLayout = () => {
 
       {/* Loading Animation or Content */}
       <div className="relative w-full min-w-0 flex-1 pt-14 md:pt-0 pb-24 md:pb-0">
-        {!isLoading && !['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) && (
+        {!isLoading && !['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) && (
           <SidebarNavigation
             isOpen={sidebarOpen}
             toggleSidebar={toggleSidebar}
@@ -352,16 +352,16 @@ const AppLayout = () => {
                 </ErrorBoundary>
               </div>
             )}
-            {visitedSections.includes('generate-questions') && (
-              <div className={activeSection === 'generate-questions' ? 'block' : 'hidden'}>
+            {visitedSections.includes('roadmap') && (
+              <div className={activeSection === 'roadmap' ? 'block' : 'hidden'}>
                 <ErrorBoundary onReset={() => handleNavigation('home')}>
-                  <AIQuestionGenerator />
+                  <Roadmap />
                 </ErrorBoundary>
               </div>
             )}
-            {(!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) ||
-              visitedSections.some((s) => !['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(s))) && (
-              <div className={!['resume-builder', 'resume-screener', 'ai-interview', 'generate-questions'].includes(activeSection) ? 'block' : 'hidden'}>
+            {(!['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) ||
+              visitedSections.some((s) => !['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(s))) && (
+              <div className={!['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) ? 'block' : 'hidden'}>
                 <ErrorBoundary onReset={() => handleNavigation('home')}>
                   <MainContent
                     onNavigateToAIInterview={() => handleNavigation('ai-interview')}

@@ -66,10 +66,6 @@ async function runTestSuite() {
   assert(PRO_DURATION_DAYS === 30, 'PRO_DURATION_DAYS is 30 days');
   assert(PREMIUM_DURATION_DAYS === 90, 'PREMIUM_DURATION_DAYS is 90 days');
   assert(
-    CREDIT_COSTS.AI_INTERVIEW === 2 * CREDIT_COSTS.QUESTION_GENERATOR,
-    'AI Interview : Question Generator ratio is exactly 2:1 (100 : 50)'
-  );
-  assert(
     CREDIT_COSTS.AI_INTERVIEW === 2 * CREDIT_COSTS.RESUME_SCREENING,
     'AI Interview : Resume Screening ratio is exactly 2:1 (100 : 50)'
   );
@@ -260,9 +256,9 @@ async function runTestSuite() {
   assert(builderDeduct.creditsDeducted === 10, 'Resume builder AI enhance strictly consumes 10 credits');
   assert(builderDeduct.creditsRemaining === 40, 'Remaining balance after AI enhance is 40');
 
-  // Question generator should be rejected because 50 > 40
-  const qDeductFailed = await creditService.consumeCredits('QUESTION_GENERATOR', {}, testCostsUser);
-  assert(qDeductFailed.success === false, 'Question generator blocked due to insufficient credits (needs 50, has 40)');
+  // Resume screening should be rejected because 50 > 40
+  const sDeductFailed = await creditService.consumeCredits('RESUME_SCREENING', {}, testCostsUser);
+  assert(sDeductFailed.success === false, 'Resume screening blocked due to insufficient credits (needs 50, has 40)');
 
   // -------------------------------------------------------------------
   // TEST 11: Transaction Ledger Integrity

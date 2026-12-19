@@ -37,6 +37,14 @@ import {
 } from '../utils/screeningScoringEngine.js';
 import { validateResumeFile, inspectResumeText } from '../utils/resumeExtractionValidator.js';
 import { saveScreeningReport, getScreeningReport } from '../services/screeningReportService.js';
+import {
+  RUBRIC_VERSION,
+  computeTextHash,
+  normalizeExtractedRequirements,
+  validateJudgmentResults,
+  mapEvidenceToLockedRequirements,
+  calculateWeightedJobMatch,
+} from '../utils/jdRequirementExtractor.js';
 
 // Mock localStorage for Node test environment
 if (typeof localStorage === 'undefined') {
@@ -450,6 +458,79 @@ const standaloneLoad = await getScreeningReport(savedAlice.id, { id: 'usr_alice_
 assert(
   screenerTabState === null && standaloneLoad.success && standaloneLoad.data.id === savedAlice.id,
   '35. Standalone report tab operates completely independently even if screener tab is closed or destroyed'
+);
+
+// -----------------------------------------------------------------
+// GROUP 6: Repeatability, Strict Validation & Weighted Rubric Formula
+// -----------------------------------------------------------------
+console.log('\n--- TEST GROUP 6: Repeatability & Locked Rubric Formula ---');
+
+const sampleJDText = 'Senior Backend Engineer\nRequires Python and SQL.\nAWS or Azure is preferred.';
+const sampleJDVariant = 'Senior Backend Engineer  \r\nRequires Python and SQL.\r\n\r\nAWS or Azure is preferred. ';
+const jdHash1 = await computeTextHash(`${sampleJDText.trim()}::${RUBRIC_VERSION}`);
+const jdHash2 = await computeTextHash(`${sampleJDVariant.trim()}::${RUBRIC_VERSION}`);
+const jdHashOtherRubric = await computeTextHash(`${sampleJDText.trim()}::rubric_v999`);
+assert(
+  jdHash1 === jdHash2 && jdHash1 !== jdHashOtherRubric,
+  '36. JD hash + rubric version is deterministic across whitespace and distinct across rubric versions'
+);
+
+const rawExtractedReqs = [
+  { id: 'R1', text: 'Python', type: 'must_have', category: 'technical_skill', keywords: ['python'], source_quote: 'Requires Python and SQL.' },
+  { id: 'R2', text: 'SQL', type: 'must_have', category: 'technical_skill', keywords: ['sql'], source_quote: 'Requires Python and SQL.' },
+  { id: 'R3', text: 'AWS or Azure', type: 'preferred', category: 'technical_skill', keywords: ['aws', 'azure'], source_quote: 'AWS or Azure is preferred.' },
+];
+const sampleResume = 'Built backend APIs using Python for 3 years. Listed SQL under skills.';
+const sampleJudgmentResults = [
+  { id: 'R1', status: 'demonstrated', evidence: 'Built backend APIs using Python for 3 years.', reason: 'Direct production use.' },
+  { id: 'R2', status: 'partial', evidence: 'Listed SQL under skills.', reason: 'Skill listed without usage.' },
+  { id: 'R3', status: 'not_demonstrated', evidence: '', reason: 'No cloud provider listed.' },
+];
+
+// Simulate Run 1 and Run 2 reusing the locked JD requirements
+const run1 = normalizeExtractedRequirements(rawExtractedReqs);
+const run2 = normalizeExtractedRequirements(rawExtractedReqs);
+const merged1 = mapEvidenceToLockedRequirements(run1.requirements, sampleJudgmentResults, run1.rawIdToCanonicalId, sampleResume);
+const merged2 = mapEvidenceToLockedRequirements(run2.requirements, sampleJudgmentResults, run2.rawIdToCanonicalId, sampleResume);
+const repeatabilityDiagnostics = {
+  hasEmail: true,
+  hasPhone: true,
+  sectionsFound: ['experience', 'education', 'skills'],
+  hasChronology: true,
+  isSingleColumn: true,
+  extractionStatus: 'complete',
+};
+const reportRun1 = buildScreeningReport({ rawRequirements: merged1, jobDescValidation: { isValid: true }, diagnostics: repeatabilityDiagnostics, fileName: 'Resume.pdf' });
+const reportRun2 = buildScreeningReport({ rawRequirements: merged2, jobDescValidation: { isValid: true }, diagnostics: repeatabilityDiagnostics, fileName: 'Resume.pdf' });
+
+assert(
+  JSON.stringify(run1.requirements.map(r => r.id)) === JSON.stringify(run2.requirements.map(r => r.id)) &&
+  reportRun1.scores.job_match.score === reportRun2.scores.job_match.score &&
+  reportRun1.skill_analysis.length === reportRun2.skill_analysis.length,
+  `37. Repeated runs return identical requirements (${reportRun1.skill_analysis.length}) and job_match score (${reportRun1.scores.job_match.score}%)`
+);
+
+// Formula check: R1 (1*3=3) + R2 (0.5*3=1.5) + R3 (0*1=0) = 4.5 / 7 = 64.28 -> round 64
+const formulaScore = calculateWeightedJobMatch(run1.requirements, merged1);
+assert(
+  formulaScore === 64 && reportRun1.scores.job_match.score === 64,
+  `38. Weighted formula matches report score: formula=${formulaScore}, report=${reportRun1.scores.job_match.score} (expected 64)`
+);
+
+const validCheck = validateJudgmentResults(run1.requirements, sampleJudgmentResults, run1.rawIdToCanonicalId, sampleResume);
+const badCheck = validateJudgmentResults(
+  run1.requirements,
+  [
+    { id: 'R1', status: 'demonstrated', evidence: 'Fabricated quote not in resume', reason: 'Invalid' },
+    { id: 'R1', status: 'invalid_status', evidence: '', reason: 'Duplicate + bad status' },
+    // R2 and R3 missing
+  ],
+  run1.rawIdToCanonicalId,
+  sampleResume
+);
+assert(
+  validCheck.isValid === true && badCheck.isValid === false && badCheck.errors.length >= 4,
+  `39. validateJudgmentResults accepts valid JSON and flags missing/duplicate/invalid/fabricated entries (${badCheck.errors.length} errors)`
 );
 
 console.log('\n======================================================');

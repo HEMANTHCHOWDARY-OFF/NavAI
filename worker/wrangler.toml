@@ -4,6 +4,7 @@ compatibility_date = "2024-03-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Public environment variables (NON-SENSITIVE)
+# Update ALLOWED_ORIGINS with your deployed Cloudflare Pages URLs (e.g. https://<project>.pages.dev)
 [vars]
 ENVIRONMENT = "production"
 ALLOWED_ORIGINS = "https://navai.com,https://admin.navai.com,http://localhost:3000,http://localhost:3001,http://localhost:5173"
@@ -17,3 +18,24 @@ SUPABASE_URL = "https://qognagsxisqkczdvukgu.supabase.co"
 # Secrets required in production via `wrangler secret put`:
 # - SUPABASE_SERVICE_ROLE_KEY (for protected server-side admin aggregations)
 # - SUPABASE_ANON_KEY
+# - UPSTASH_REDIS_REST_URL
+# - UPSTASH_REDIS_REST_TOKEN
+# - GEMINI_API_KEY
+# - GROQ_API_KEY
+
+# Durable Objects (SQLite-backed QuotaCoordinator + InterviewSessionDO)
+[[durable_objects.bindings]]
+name = "QUOTA_COORDINATOR"
+class_name = "QuotaCoordinator"
+
+[[durable_objects.bindings]]
+name = "INTERVIEW_SESSION_DO"
+class_name = "InterviewSessionDO"
+
+# Cloudflare Workers AI binding (10,000 Neurons/day free tier)
+[ai]
+binding = "AI"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaCoordinator", "InterviewSessionDO"]

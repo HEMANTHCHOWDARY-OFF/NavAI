@@ -4,6 +4,7 @@ import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
 import ResumePDF from './ResumePDF';
 import AIDisclaimer from './AIDisclaimer';
+import ThinkingOrbPill from './ThinkingOrbPill';
 import ResumeDocumentPreview from './ResumeDocumentPreview';
 import ResumeLengthRecommendation from './ResumeLengthRecommendation';
 import ResumeSectionCustomizer from './ResumeSectionCustomizer';
@@ -271,6 +272,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
   // Bullet point enhancement state
   const [enhancingBulletKey, setEnhancingBulletKey] = useState(null);
+  const [bulletEnhanceError, setBulletEnhanceError] = useState({ key: null, message: null });
 
   // Local storage persistence state for previous entered data
   const [hasPreviousData, setHasPreviousData] = useState(() => !!getStoredResumeData(user));
@@ -322,7 +324,16 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
   const handleEnhanceBullet = async (section, index, subIndex) => {
     const key = `${section}-${index}-${subIndex}`;
     if (enhancingBulletKey) return;
+
+    const entry = formData[section]?.[index];
+    const draftBullet = (entry?.bullets?.[subIndex] || '').trim();
+    if (!draftBullet) {
+      setBulletEnhanceError({ key, message: 'Please enter a bullet point first before enhancing.' });
+      return;
+    }
+
     setEnhancingBulletKey(key);
+    setBulletEnhanceError({ key: null, message: null });
     try {
       const deduction = await consume('RESUME_BUILDER', {
         action: 'enhance_bullet',
@@ -332,8 +343,6 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
         setEnhancingBulletKey(null);
         return;
       }
-      const entry = formData[section][index];
-      const draftBullet = entry.bullets?.[subIndex] || '';
       const roleOrProject = entry.jobTitle || entry.title || '';
       const companyOrOrg = entry.company || entry.organization || '';
       const techStack = entry.technologies || '';
@@ -345,9 +354,18 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
         techStack,
       });
 
-      handleInputChange(section, index, 'bullets', enhancedBullet, subIndex);
+      if (!enhancedBullet || !enhancedBullet.trim()) {
+        setBulletEnhanceError({ key, message: 'Enhancement returned empty output. Please try again.' });
+        return;
+      }
+
+      handleInputChange(section, index, 'bullets', enhancedBullet.trim(), subIndex);
     } catch (err) {
       console.error('Enhance bullet error:', err);
+      setBulletEnhanceError({
+        key,
+        message: err?.message || 'Failed to enhance bullet. Please try again.',
+      });
     } finally {
       setEnhancingBulletKey(null);
     }
@@ -356,14 +374,18 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
   const handleEnhanceSummary = async () => {
     if (isEnhancingSummary) return;
+
+    const trimmedSummary = (formData.professionalSummary || '').trim();
+    if (!trimmedSummary) {
+      setEnhanceError('Please enter a draft summary first before enhancing.');
+      return;
+    }
+
     setIsEnhancingSummary(true);
     setEnhanceError(null);
     setEnhanceModelUsed(null);
     try {
       const jobRole = formData.personalInfo?.jobTitle || formData.workExperience?.[0]?.jobTitle || '';
-      const skills = (formData.skills || [])
-        .flatMap((s) => (Array.isArray(s.items) ? s.items : []))
-        .filter(Boolean);
 
       // Server-authoritative atomic credit deduction
       const deduction = await consume('RESUME_BUILDER', {
@@ -376,11 +398,15 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
         return;
       }
 
-      const { enhancedSummary, modelUsed } = await enhanceSummaryWithGemini({
-        currentSummary: formData.professionalSummary,
-        jobRole,
-        skills,
+      const { enhancedSummary } = await enhanceSummaryWithGemini({
+        currentSummary: trimmedSummary,
       });
+
+      if (!enhancedSummary || enhancedSummary === 'INSUFFICIENT_INPUT') {
+        setEnhanceError('Your summary is too short or unclear to enhance. Please add a bit more detail about your role, skills, or goals.');
+        return;
+      }
+
       setPrevSummary(formData.professionalSummary);
       handleInputChange('professionalSummary', null, null, enhancedSummary);
       setEnhanceModelUsed('NavAI Engine');
@@ -752,25 +778,16 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 id="ai-enhance-summary-btn"
                 onClick={handleEnhanceSummary}
                 disabled={isEnhancingSummary}
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm text-white transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#FF7028] dark:to-[#FF9B32] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.35)]"
+                className={`inline-flex items-center gap-2 rounded-xl font-semibold text-xs sm:text-sm transition-all duration-200 ${
+                  isEnhancingSummary
+                    ? 'p-0 bg-transparent shadow-none cursor-wait'
+                    : 'px-3.5 sm:px-4 py-2 text-white shadow-sm hover:shadow-md bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#FF7028] dark:to-[#FF9B32] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.35)]'
+                }`}
               >
                 {isEnhancingSummary ? (
-                  <>
-                    <svg
-                      className="animate-spin h-4 w-4 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                      />
-                    </svg>
-                    Enhancing with NavAI…
-                  </>
+                  <div className="flex items-center gap-2 whitespace-nowrap">
+                    <ThinkingOrbPill state="searching" size={20} text="Enhancing..." />
+                  </div>
                 ) : (
                   <>
                     <NavAiIcon className="w-4 h-4 flex-shrink-0" />
@@ -902,35 +919,48 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                   const bKey = `workExperience-${index}-${subIndex}`;
                   const isEnhancing = enhancingBulletKey === bKey;
                   return (
-                    <div key={subIndex} className="flex flex-wrap sm:flex-nowrap items-center gap-2 mb-3 sm:mb-2">
-                      <input
-                        type="text"
-                        placeholder="Action-verb bullet (e.g., Engineered scalable backend APIs...)"
-                        value={bullet}
-                        onChange={(e) => handleInputChange('workExperience', index, 'bullets', e.target.value, subIndex)}
-                        className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleEnhanceBullet('workExperience', index, subIndex)}
-                        disabled={isEnhancing || !bullet.trim()}
-                        className="px-2.5 py-2.5 rounded-lg text-xs font-semibold bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50 transition-all flex items-center gap-1 flex-shrink-0"
-                        title="Enhance with active verbs, metrics, and zero first-person pronouns"
-                      >
-                        {isEnhancing ? (
-                          <span className="animate-spin text-xs">↻</span>
-                        ) : (
-                          <NavAiIcon className="w-3.5 h-3.5 flex-shrink-0" />
-                        )}
-                        <span>{isEnhancing ? 'Enhancing…' : 'AI Enhance'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeSubField('workExperience', index, 'bullets', subIndex)}
-                        className="p-2 text-red-500 hover:text-red-700 text-xs font-medium"
-                      >
-                        Remove
-                      </button>
+                    <div key={subIndex} className="mb-3 sm:mb-2">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Action-verb bullet (e.g., Engineered scalable backend APIs...)"
+                          value={bullet}
+                          onChange={(e) => handleInputChange('workExperience', index, 'bullets', e.target.value, subIndex)}
+                          className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleEnhanceBullet('workExperience', index, subIndex)}
+                          disabled={isEnhancing || !bullet.trim()}
+                          className={`rounded-lg text-xs font-semibold transition-all flex items-center gap-1 flex-shrink-0 ${
+                            isEnhancing
+                              ? 'p-0 bg-transparent cursor-wait'
+                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50'
+                          }`}
+                          title="Enhance with active verbs, metrics, and zero first-person pronouns"
+                        >
+                          {isEnhancing ? (
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              <ThinkingOrbPill state="searching" size={20} text="Enhancing..." className="px-3 py-1.5" />
+                            </div>
+                          ) : (
+                            <>
+                              <NavAiIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>AI Enhance</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSubField('workExperience', index, 'bullets', subIndex)}
+                          className="p-2 text-red-500 hover:text-red-700 text-xs font-medium"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      {bulletEnhanceError.key === bKey && bulletEnhanceError.message && (
+                        <p className="mt-1 text-xs text-red-500 font-medium">{bulletEnhanceError.message}</p>
+                      )}
                     </div>
                   );
                 })}
@@ -995,35 +1025,48 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                   const bKey = `projects-${index}-${subIndex}`;
                   const isEnhancing = enhancingBulletKey === bKey;
                   return (
-                    <div key={subIndex} className="flex flex-wrap sm:flex-nowrap items-center gap-2 mb-3 sm:mb-2">
-                      <input
-                        type="text"
-                        placeholder="Action-verb bullet (e.g., Developed AI-powered resume generator...)"
-                        value={bullet}
-                        onChange={(e) => handleInputChange('projects', index, 'bullets', e.target.value, subIndex)}
-                        className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleEnhanceBullet('projects', index, subIndex)}
-                        disabled={isEnhancing || !bullet.trim()}
-                        className="px-2.5 py-2.5 rounded-lg text-xs font-semibold bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50 transition-all flex items-center gap-1 flex-shrink-0"
-                        title="Enhance with active verbs, metrics, and zero first-person pronouns"
-                      >
-                        {isEnhancing ? (
-                          <span className="animate-spin text-xs">↻</span>
-                        ) : (
-                          <NavAiIcon className="w-3.5 h-3.5 flex-shrink-0" />
-                        )}
-                        <span>{isEnhancing ? 'Enhancing…' : 'AI Enhance'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeSubField('projects', index, 'bullets', subIndex)}
-                        className="p-2 text-red-500 hover:text-red-700 text-xs font-medium"
-                      >
-                        Remove
-                      </button>
+                    <div key={subIndex} className="mb-3 sm:mb-2">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Action-verb bullet (e.g., Developed AI-powered resume generator...)"
+                          value={bullet}
+                          onChange={(e) => handleInputChange('projects', index, 'bullets', e.target.value, subIndex)}
+                          className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2.5 sm:p-3 border border-gray-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue text-xs sm:text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleEnhanceBullet('projects', index, subIndex)}
+                          disabled={isEnhancing || !bullet.trim()}
+                          className={`rounded-lg text-xs font-semibold transition-all flex items-center gap-1 flex-shrink-0 ${
+                            isEnhancing
+                              ? 'p-0 bg-transparent cursor-wait'
+                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50'
+                          }`}
+                          title="Enhance with active verbs, metrics, and zero first-person pronouns"
+                        >
+                          {isEnhancing ? (
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              <ThinkingOrbPill state="searching" size={20} text="Enhancing..." className="px-3 py-1.5" />
+                            </div>
+                          ) : (
+                            <>
+                              <NavAiIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                              <span>AI Enhance</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSubField('projects', index, 'bullets', subIndex)}
+                          className="p-2 text-red-500 hover:text-red-700 text-xs font-medium"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      {bulletEnhanceError.key === bKey && bulletEnhanceError.message && (
+                        <p className="mt-1 text-xs text-red-500 font-medium">{bulletEnhanceError.message}</p>
+                      )}
                     </div>
                   );
                 })}

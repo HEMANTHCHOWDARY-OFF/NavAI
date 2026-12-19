@@ -21,7 +21,7 @@ export const SocialProof = () => {
       role: 'Lead Frontend Engineer',
     },
     {
-      statement: 'Generated an ATS-compliant resume in 15 minutes. It parsed cleanly in Workday without scrambling my dates. Combined with the tailored question bank, this is the highest ROI prep tool available.',
+      statement: 'Generated an ATS-compliant resume in 15 minutes. It parsed cleanly in Workday without scrambling my dates. Combined with the live mock interviews, this is the highest ROI prep tool available.',
       author: 'David Chen',
       role: 'Senior Solutions Architect',
     },

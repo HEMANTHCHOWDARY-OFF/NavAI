@@ -19,14 +19,7 @@ NavAI is an AI-native career preparation platform designed for software engineer
 - **Metrics**: Computes overall ATS score (0-100), domain skill match, missing keywords, formatting compatibility, and bullet-level refinement recommendations.
 - **Reporting**: Standalone exportable visual and PDF report format.
 
-### 3. Interview Question Generator (`/app` -> activeSection: `question-generator`)
-- Generates curated question sets categorized into:
-  - Behavioral questions
-  - System architecture & technical depth
-  - Coding & algorithmic questions
-  - Situational & conflict management
-
-### 4. Interactive Resume Builder (`/app` -> activeSection: `resume-builder`)
+### 3. Interactive Resume Builder (`/app` -> activeSection: `resume-builder`)
 - Section-by-section drafting (Experience, Education, Projects, Skills).
 - AI Action Verb and impact bullet enhancer.
 - Real-time live document preview and client-side PDF compilation.

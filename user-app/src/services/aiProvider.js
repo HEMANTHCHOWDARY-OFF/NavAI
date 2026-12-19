@@ -184,18 +184,7 @@ class AIProviderService {
   }
 
   /**
-   * 5. Interview Question Generation
-   */
-  async generateInterviewQuestions({ jobRole, difficulty = 'Medium', questionType = 'Technical', count = 5 }, options = {}) {
-    return this.generate({
-      ...options,
-      task: 'interview-question-generation',
-      prompt: `Generate ${count} ${difficulty} ${questionType} interview questions for a "${jobRole}" role in JSON array format.`,
-    });
-  }
-
-  /**
-   * 6. Interview Answer Evaluation
+   * 5. Interview Answer Evaluation
    */
   async evaluateInterviewAnswer({ question, candidateAnswer, targetRole = 'Software Engineer' }, options = {}) {
     return this.generate({

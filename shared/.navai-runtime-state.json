@@ -7,7 +7,7 @@
         "notice": "NavAI is briefly undergoing scheduled database optimization."
       },
       "description": "Global platform maintenance toggle",
-      "updated_at": "2026-12-03T16:18:42.075Z",
+      "updated_at": "2026-12-12T06:18:13.582Z",
       "updated_by": "00000000-0000-4000-a000-000000000001"
     },
     {
@@ -31,7 +31,6 @@
       "key": "STORAGE_QUOTAS",
       "value": {
         "maxResumes": 2,
-        "maxQuestionSets": 2,
         "maxFileSizeMb": 10
       },
       "description": "Private storage quotas per user",

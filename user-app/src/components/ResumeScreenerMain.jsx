@@ -5,6 +5,7 @@ import { useCredits } from '../contexts/CreditContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import AIDisclaimer from './AIDisclaimer';
 import ThinkingOrbPill from './ThinkingOrbPill';
+import ScreeningProgressStatus from './ScreeningProgressStatus';
 import { screenResumeWithGemini } from '../utils/geminiService';
 import { listUserResumes, BUCKET_NAME } from '../services/storage';
 import { supabase } from '../utils/supabaseClient';
@@ -21,7 +22,7 @@ import { saveScreeningReport } from '../services/screeningReportService';
 const ResumeScreenerMain = () => {
   const { isCollapsed } = useSidebar();
   const { user, api } = useAuth();
-  const { consume } = useCredits();
+  const { refreshCredits } = useCredits();
   const [uploadedFile, setUploadedFile] = useState(null);
   const [jobDescription, setJobDescription] = useState('');
   const [atsScore, setAtsScore] = useState(null);
@@ -35,6 +36,8 @@ const ResumeScreenerMain = () => {
   const [currentReportId, setCurrentReportId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorRequestId, setErrorRequestId] = useState(null);
+  const [retryCountdown, setRetryCountdown] = useState(0);
   const [savedResumes, setSavedResumes] = useState([]);
   const [processingState, setProcessingState] = useState('ready'); // ready, validating, extracting, matching, calculating, completed, invalid_input, analysis_failed
   const [processingMessage, setProcessingMessage] = useState('');
@@ -46,6 +49,14 @@ const ResumeScreenerMain = () => {
       listUserResumes().then(resumes => setSavedResumes(resumes || [])).catch(() => {});
     }
   }, [user]);
+
+  useEffect(() => {
+    if (retryCountdown <= 0) return;
+    const timer = setInterval(() => {
+      setRetryCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [retryCountdown]);
 
   const applyResult = (result, reportId = null) => {
     setAtsScore(result.atsScore);
@@ -214,31 +225,36 @@ const ResumeScreenerMain = () => {
     setProcessingMessage('Validating input parameters...');
 
     try {
-      // Server-authoritative credit deduction ONLY after ALL input validations (resume & JD) pass
-      const deduction = await consume('RESUME_SCREENING', {
-        source: 'manual_trigger',
-        fileName: uploadedFile.name,
-        hasJobDescription: true,
-      });
-
-      if (!deduction?.success) {
-        setLoading(false);
-        setProcessingState('ready');
-        return;
-      }
-
-      if (activeRequestIdRef.current !== requestId) return;
-
       setProcessingState('extracting');
       setProcessingMessage('Extracting resume content & structure...');
 
-      // Execute 3-layer deterministic screening pipeline
-      const result = await screenResumeWithGemini(uploadedFile, jobDescription.trim(), null, extractedResumeText);
+      // Execute 3-layer deterministic screening pipeline.
+      // Credits are authoritatively reserved/committed/refunded by the Worker AI Gateway (/api/ai/screening).
+      const result = await screenResumeWithGemini(
+        uploadedFile,
+        jobDescription.trim(),
+        null,
+        extractedResumeText,
+        (stage) => {
+          if (activeRequestIdRef.current !== requestId) return;
+          if (stage === 'processing') {
+            setProcessingState('extracting');
+            setProcessingMessage('Reading your resume...');
+          } else if (stage === 'analyzing') {
+            setProcessingState('analyzing');
+            setProcessingMessage('Analyzing your resume...');
+          } else if (stage === 'finalizing') {
+            setProcessingState('finalizing');
+            setProcessingMessage('Finalizing your report...');
+          }
+        }
+      );
+      Promise.resolve(refreshCredits?.()).catch(() => {});
 
       if (activeRequestIdRef.current !== requestId) return;
 
-      setProcessingState('calculating');
-      setProcessingMessage('Computing verified scores and rubric metrics...');
+      setProcessingState('finalizing');
+      setProcessingMessage('Finalizing your report...');
 
       // Persist completed screening report with unique ID for standalone viewing
       const reportId = `rep_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -278,8 +294,11 @@ const ResumeScreenerMain = () => {
       if (activeRequestIdRef.current !== requestId) return;
       console.warn('Screening pipeline error:', err);
       setError(err.message || 'Analysis failed. Please check document format and try again.');
+      setErrorRequestId(err.requestId || null);
+      setRetryCountdown(typeof err.retryAfterSec === 'number' && err.retryAfterSec > 0 ? Math.ceil(err.retryAfterSec) : 0);
       setProcessingState('analysis_failed');
       setProcessingMessage('');
+      Promise.resolve(refreshCredits?.()).catch(() => {});
     } finally {
       if (activeRequestIdRef.current === requestId) {
         setLoading(false);
@@ -538,15 +557,19 @@ const ResumeScreenerMain = () => {
               </svg>
               <div className="text-xs">
                 <p className="font-semibold">{error}</p>
+                {errorRequestId && (
+                  <p className="mt-1 text-[10px] text-rose-500 font-mono">Request ID: {errorRequestId}</p>
+                )}
               </div>
             </div>
             {processingState === 'analysis_failed' && (
               <button
                 type="button"
                 onClick={handleRunAnalysis}
-                className="px-3.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition-colors flex-shrink-0 shadow-sm"
+                disabled={retryCountdown > 0 || loading}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold transition-colors flex-shrink-0 shadow-sm"
               >
-                Retry Analysis ↻
+                {retryCountdown > 0 ? `Retry in ${retryCountdown}s` : 'Retry Analysis ↻'}
               </button>
             )}
           </div>
@@ -563,45 +586,49 @@ const ResumeScreenerMain = () => {
             ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] border-[#B7D5C2]' 
             : 'bg-[#FFFFFF] border-[#DDE3DD]'
         }`}>
-          <div className="flex items-center gap-3.5 w-full md:w-auto">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-colors ${
+          <div className="flex items-center gap-3.5 w-full md:w-auto flex-1 min-w-0">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-colors flex-shrink-0 ${
               hasResults
                 ? 'bg-[#2F6B4F] text-white shadow-sm'
+                : loading
+                ? 'bg-[#D8E8DC] text-[#2F6B4F] animate-pulse'
                 : isReadyToAnalyze 
                 ? 'bg-[#D8E8DC] text-[#2F6B4F]' 
                 : 'bg-[#F0F2EF] text-[#667168]'
             }`}>
-              {hasResults ? '✓' : isReadyToAnalyze ? '✓' : '03'}
+              {hasResults ? '✓' : loading ? (
+                <span className="w-4 h-4 rounded-full border-2 border-[#2F6B4F]/30 border-t-[#2F6B4F] animate-spin" aria-hidden="true" />
+              ) : isReadyToAnalyze ? '✓' : '03'}
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-[#17221B] flex items-center gap-2">
-                {loading
-                  ? (processingMessage || 'Screening in progress...')
-                  : hasResults
-                  ? 'Screening complete!'
-                  : isReadyToAnalyze
-                  ? 'Ready for screening audit'
-                  : 'Complete Steps 01 & 02 to analyze'}
-                {hasResults && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D8E8DC] text-[#2F6B4F] border border-[#2F6B4F]/20">
-                    REPORT READY
-                  </span>
-                )}
-              </h3>
-              <p className="text-xs text-[#667168]">
-                {loading
-                  ? 'Executing 3-layer deterministic screening: validation → structured extraction → mathematical scoring.'
-                  : hasResults
-                  ? 'Your verified audit is ready. Click "View Report" to open the detailed audit report in a new tab.'
-                  : !uploadedFile && !jobDescription.trim()
-                  ? 'Upload your resume in Step 01 and paste the job description in Step 02.'
-                  : !uploadedFile
-                  ? 'Step 01 required: Please upload or select a resume file.'
-                  : !jobDescription.trim()
-                  ? 'Step 02 required: Please paste the target job description to match against.'
-                  : '1 credit will be used · Neural ATS audit, keyword gap analysis, and requirement match will be computed.'}
-              </p>
-            </div>
+            {loading ? (
+              <ScreeningProgressStatus active={loading} processingState={processingState} />
+            ) : (
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-[#17221B] flex items-center gap-2">
+                  {hasResults
+                    ? 'Screening complete!'
+                    : isReadyToAnalyze
+                    ? 'Ready for screening audit'
+                    : 'Complete Steps 01 & 02 to analyze'}
+                  {hasResults && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D8E8DC] text-[#2F6B4F] border border-[#2F6B4F]/20">
+                      REPORT READY
+                    </span>
+                  )}
+                </h3>
+                <p className="text-xs text-[#667168]">
+                  {hasResults
+                    ? 'Your verified audit is ready. Click "View Report" to open the detailed audit report in a new tab.'
+                    : !uploadedFile && !jobDescription.trim()
+                    ? 'Upload your resume in Step 01 and paste the job description in Step 02.'
+                    : !uploadedFile
+                    ? 'Step 01 required: Please upload or select a resume file.'
+                    : !jobDescription.trim()
+                    ? 'Step 02 required: Please paste the target job description to match against.'
+                    : '1 credit will be used · Neural ATS audit, keyword gap analysis, and requirement match will be computed.'}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-stretch sm:justify-end">

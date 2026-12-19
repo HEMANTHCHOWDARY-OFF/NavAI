@@ -9,7 +9,6 @@ const DEFAULT_PAGE_FILTERS = {
   resumes: { page: 1, limit: 15, search: '' },
   screenings: { page: 1, limit: 15, search: '', statusFilter: 'all' },
   interviews: { page: 1, limit: 15, search: '', statusFilter: 'all' },
-  questions: { page: 1, limit: 15, search: '' },
   support: { statusFilter: 'all', typeFilter: 'all', searchQuery: '' },
   auditLogs: { page: 1, limit: 15, search: '', actionFilter: 'all', outcomeFilter: 'all' },
 };

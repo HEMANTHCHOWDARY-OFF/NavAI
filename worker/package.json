@@ -7,10 +7,13 @@
     "dev": "wrangler dev",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "ai:doctor": "node scripts/ai-doctor.mjs",
+    "ai:reset-local-state": "node scripts/reset-local-state.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/supabase-js": "^2.49.1",
+    "@upstash/redis": "^1.41.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",

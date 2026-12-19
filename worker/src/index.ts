@@ -13,7 +13,6 @@ function resolveRequiredPermission(path: string, method: string): AdminPermissio
   if (path.match(/^\/api\/admin\/resumes\/[^/]+\/signed-url$/)) return 'resumes.download';
   if (path.startsWith('/api/admin/screenings')) return 'screenings.read';
   if (path.startsWith('/api/admin/interviews')) return 'interviews.read';
-  if (path === '/api/admin/question-generations') return 'questions.read';
   if (path === '/api/admin/ai-monitoring') return 'ai.read';
   if (path === '/api/admin/payments') return 'billing.read';
   if (path === '/api/admin/analytics') return 'analytics.read';
@@ -36,7 +35,6 @@ import {
 import { handleGetResumes, handleGetResumeSignedUrl } from './routes/admin/resumes';
 import { handleGetScreenings, handleGetScreeningDetail } from './routes/admin/screenings';
 import { handleGetInterviews, handleGetInterviewDetail } from './routes/admin/interviews';
-import { handleGetQuestions } from './routes/admin/questions';
 import { handleGetAIMonitoring } from './routes/admin/aiMonitoring';
 import { handleGetPayments } from './routes/admin/payments';
 import { handleGetAnalytics } from './routes/admin/analytics';
@@ -51,6 +49,29 @@ import {
   handleValidateSession,
   handleLogoutSession,
 } from './routes/authSession';
+import {
+  handleInterviewStart,
+  handleInterviewLiveWs,
+  handleInterviewTurn,
+  handleInterviewJudge,
+  handleInterviewSpeaker,
+  handleInterviewEvaluate,
+  handleStt,
+} from './routes/ai-interview';
+import { AI_ROUTES } from '../../shared/aiRoutes.js';
+import {
+  handleScreening,
+  handleQuestions,
+  handleBuilder,
+  handleRoadmapGenerate,
+  handleRoadmapOutline,
+  handleRoadmapExpandBatch,
+  handleRoadmapEnhance,
+  handleClassify,
+  handleAiHealth,
+} from './routes/ai-routes';
+export { QuotaCoordinator } from './ai-gateway/coordinator';
+export { InterviewSessionDO } from './ai-gateway/interviewSessionDo';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -99,7 +120,9 @@ export default {
         return withCors(rl.response);
       }
 
-      const authResult = await authenticateRequest(request, env);
+      const authResult = await authenticateRequest(request, env, {
+        skipDeviceSessionCheck: path === '/api/auth/session/claim',
+      });
       if (authResult.errorResponse || !authResult.user || !authResult.accessToken) {
         return withCors(authResult.errorResponse!);
       }
@@ -142,6 +165,56 @@ export default {
       }
     }
 
+    // 2.6 AI Gateway Interview & STT Routes (manifest-driven from shared/aiRoutes.js)
+    if (path === AI_ROUTES.INTERVIEW_LIVE) {
+      return handleInterviewLiveWs(request, env);
+    }
+    if (path === AI_ROUTES.INTERVIEW_START && request.method === 'POST') {
+      return withCors(await handleInterviewStart(request, env));
+    }
+    if (path === AI_ROUTES.INTERVIEW_TURN && request.method === 'POST') {
+      return withCors(await handleInterviewTurn(request, env));
+    }
+    if (path === AI_ROUTES.INTERVIEW_JUDGE && request.method === 'POST') {
+      return withCors(await handleInterviewJudge(request, env));
+    }
+    if (path === AI_ROUTES.INTERVIEW_SPEAKER && request.method === 'POST') {
+      return withCors(await handleInterviewSpeaker(request, env));
+    }
+    if (path === AI_ROUTES.EVALUATE && request.method === 'POST') {
+      return withCors(await handleInterviewEvaluate(request, env));
+    }
+    if (path === AI_ROUTES.STT && request.method === 'POST') {
+      return withCors(await handleStt(request, env));
+    }
+    if (path === AI_ROUTES.SCREENING && request.method === 'POST') {
+      return withCors(await handleScreening(request, env));
+    }
+    if (path === AI_ROUTES.QUESTIONS && request.method === 'POST') {
+      return withCors(await handleQuestions(request, env));
+    }
+    if (path === AI_ROUTES.BUILDER && request.method === 'POST') {
+      return withCors(await handleBuilder(request, env));
+    }
+    if (path === AI_ROUTES.ROADMAP_GENERATE && request.method === 'POST') {
+      return withCors(await handleRoadmapGenerate(request, env));
+    }
+    if (path === AI_ROUTES.ROADMAP_OUTLINE && request.method === 'POST') {
+      return withCors(await handleRoadmapOutline(request, env));
+    }
+    if (path === AI_ROUTES.ROADMAP_EXPAND_BATCH && request.method === 'POST') {
+      return withCors(await handleRoadmapExpandBatch(request, env));
+    }
+    if (path === AI_ROUTES.ROADMAP_ENHANCE && request.method === 'POST') {
+      return withCors(await handleRoadmapEnhance(request, env));
+    }
+    if (path === AI_ROUTES.CLASSIFY && request.method === 'POST') {
+      return withCors(await handleClassify(request, env));
+    }
+    if (path === AI_ROUTES.HEALTH && request.method === 'GET') {
+      return withCors(await handleAiHealth(request, env));
+    }
+
     // 3. Administrative API Namespace (/api/admin/*)
     if (path.startsWith('/api/admin')) {
       // 3.1 Rate limit check
@@ -151,7 +224,9 @@ export default {
       }
 
       // 3.2 Authentication verification
-      const authResult = await authenticateRequest(request, env);
+      const authResult = await authenticateRequest(request, env, {
+        skipDeviceSessionCheck: path === '/api/auth/session/claim',
+      });
       if (authResult.errorResponse || !authResult.user) {
         return withCors(authResult.errorResponse!);
       }
@@ -219,11 +294,6 @@ export default {
         const interviewDetailMatch = path.match(/^\/api\/admin\/interviews\/([a-zA-Z0-9_-]+)$/);
         if (interviewDetailMatch && request.method === 'GET') {
           return withCors(await handleGetInterviewDetail(request, env, adminCtx, interviewDetailMatch[1]));
-        }
-
-        // --- Question Generator ---
-        if (path === '/api/admin/question-generations' && request.method === 'GET') {
-          return withCors(await handleGetQuestions(request, env, adminCtx));
         }
 
         // --- AI Monitoring ---

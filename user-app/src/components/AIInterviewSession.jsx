@@ -11,7 +11,6 @@ import {
   transitionSessionState,
   endSessionByCandidate,
   endSessionByInactivity,
-  endSessionByTimeLimit,
 } from '../utils/interviewOrchestrator.js';
 import {
   runInterviewTurn,
@@ -36,6 +35,8 @@ import {
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { careerMetricsService } from '../services/careerMetricsService.js';
 import { supabase } from '../utils/supabaseClient.js';
+import { AI_ROUTES, findMissingRoutes } from '../../../shared/aiRoutes.js';
+import { gatewayGet } from '../utils/aiClient.js';
 import {
   InterviewHeader,
   AIInterviewerPanel,
@@ -44,8 +45,9 @@ import {
   InterviewSplitter,
 } from './interview/index.js';
 
-// Worker route that proxies Groq chat completions (OpenAI-compatible, SSE streaming).
-const LLM_ENDPOINT = import.meta.env?.VITE_INTERVIEW_LLM_ENDPOINT || '/api/ai/groq/chat';
+// AI gateway routes sourced from the shared route manifest (shared/aiRoutes.js).
+const JUDGE_ENDPOINT = import.meta.env?.VITE_INTERVIEW_JUDGE_ENDPOINT || AI_ROUTES.INTERVIEW_JUDGE;
+const SPEAKER_ENDPOINT = import.meta.env?.VITE_INTERVIEW_SPEAKER_ENDPOINT || AI_ROUTES.INTERVIEW_SPEAKER;
 
 // Presence checks allowed before the interview is ended for inactivity.
 const MAX_PRESENCE_CHECKS = 2;
@@ -61,7 +63,7 @@ const AIInterviewSession = ({
   const sessionStartTimeRef = useRef(Date.now());
   const hasRecordedMetricsRef = useRef(false);
 
-  const selectedVoiceType = interviewData.voiceType || 'brian';
+  const selectedVoiceType = interviewData.voiceType || 'ryan';
   const interviewType = normalizeInterviewType(
     interviewData.interviewType ||
       interviewData.interview_mode ||
@@ -98,13 +100,14 @@ const AIInterviewSession = ({
       : {
           id: interviewData.interviewId || `session_${Date.now()}`,
           planned_questions: interviewData.planned_questions || [],
-          planned_question_count: interviewData.planned_question_count || 12,
+          planned_question_count: 8,
           current_primary_index: 0,
+          current_question_number: 1,
+          covered_topics: ['Introduction'],
+          resume_summary: interviewData.resumeSummary || '',
           current_followup_count: 0,
           current_reask_count: 0,
           current_probe_count: 0,
-          session_deadline:
-            interviewData.session_deadline || new Date(Date.now() + 30 * 60 * 1000).toISOString(),
           session_state: 'ACTIVE_INTERVIEW',
           transcript_history: [],
           evaluation_evidence: [],
@@ -176,8 +179,10 @@ const AIInterviewSession = ({
   const [statusMessage, setStatusMessage] = useState('');
   const [activeSpeakingMessageIndex, setActiveSpeakingMessageIndex] = useState(null);
   const [wordCountWarning, setWordCountWarning] = useState(null);
-  const [timeRemainingSeconds, setTimeRemainingSeconds] = useState(null);
-  const timeRemainingRef = useRef(null);
+  const [recordingSecondsRemaining, setRecordingSecondsRemaining] = useState(null);
+  const answerLimitTimerRef = useRef(null);
+  const ttsUsageRef = useRef({ requests: 0, chars: 0, audioDurationMs: 0 });
+  const lastTurnIdRef = useRef({ text: '', turnId: '' });
   const [presenceCheckActive, setPresenceCheckActive] = useState(false);
   const [presenceSecondsRemaining, setPresenceSecondsRemaining] = useState(PRESENCE_WINDOW_SECONDS);
 
@@ -194,11 +199,42 @@ const AIInterviewSession = ({
   const pendingActionRef = useRef('next_question');
   const pendingTopicRef = useRef('');
 
+  // Dev startup check: verify required interview AI gateway routes exist on the Worker.
+  const [missingGatewayRoutes, setMissingGatewayRoutes] = useState([]);
+  const [isDegradedMode, setIsDegradedMode] = useState(false);
+  const [turnErrorState, setTurnErrorState] = useState(null); // { message, retryText } | null
+  useEffect(() => {
+    if (!import.meta.env?.DEV) return;
+    let cancelled = false;
+    gatewayGet(`${AI_ROUTES.HEALTH}?manifest=1`)
+      .then((data) => {
+        if (cancelled) return;
+        const missing = findMissingRoutes(data?.routes, [
+          AI_ROUTES.INTERVIEW_JUDGE,
+          AI_ROUTES.INTERVIEW_SPEAKER,
+          AI_ROUTES.INTERVIEW_TURN,
+        ]);
+        if (missing.length > 0) {
+          console.error('[AIInterviewSession] AI gateway routes missing:', missing);
+          setMissingGatewayRoutes(missing);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('[AIInterviewSession] AI gateway health check failed:', err?.message || err);
+        setMissingGatewayRoutes([`${AI_ROUTES.HEALTH}?manifest=1 (unreachable: ${err?.status || 'network'})`]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // LLM client (judge + speaker) created once per session
   const llmRef = useRef(null);
   if (!llmRef.current) {
     llmRef.current = createWorkerLLM({
-      endpoint: LLM_ENDPOINT,
+      judgeEndpoint: JUDGE_ENDPOINT,
+      speakerEndpoint: SPEAKER_ENDPOINT,
       getHeaders: async () => {
         try {
           const { data } = await supabase.auth.getSession();
@@ -358,9 +394,11 @@ const AIInterviewSession = ({
   }, [interviewData.interviewId, interviewData.planned_questions, interviewData.planned_question_count, interviewData.resumeAnalysis]);
 
   const interviewerDisplayName =
-    selectedVoiceType === 'emma' || selectedVoiceType === 'female' ? 'Emma' : 'Brian';
+    selectedVoiceType === 'ava' || selectedVoiceType === 'emma' || selectedVoiceType === 'female'
+      ? 'Ava'
+      : 'Ryan';
   const interviewerAvatarUrl =
-    selectedVoiceType === 'emma' || selectedVoiceType === 'female'
+    selectedVoiceType === 'ava' || selectedVoiceType === 'emma' || selectedVoiceType === 'female'
       ? '/avatars/emma.jpg'
       : '/avatars/brian.jpg';
 
@@ -528,40 +566,57 @@ const AIInterviewSession = ({
   };
 
   // ---------------------------------------------------------------------------
-  // Authoritative countdown timer
+  // Persist fixed question count state across page refreshes
   // ---------------------------------------------------------------------------
   useEffect(() => {
-    const updateCountdown = () => {
-      const deadline = new Date(sessionRef.current.session_deadline).getTime();
-      const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
-      timeRemainingRef.current = remaining;
-      setTimeRemainingSeconds(remaining);
-
-      if (
-        remaining <= 0 &&
-        sessionState !== 'concluding' &&
-        !hasConcludedRef.current &&
-        !isConcludingRef.current
-      ) {
-        initiateSessionConclusion(
-          'TIME_LIMIT_REACHED',
-          "That brings us to the end of our scheduled time. Thank you so much for speaking with me today. We'll wrap up here, and your feedback report will be ready shortly."
-        );
+    const sid = sessionRef.current?.id;
+    if (!sid) return;
+    try {
+      const saved = sessionStorage.getItem(`navai_interview_progress_${sid}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.current_question_number === 'number') {
+          setSession((prev) => ({
+            ...prev,
+            current_question_number: Math.max(prev.current_question_number || 1, parsed.current_question_number),
+            current_primary_index: Math.max(prev.current_primary_index || 0, parsed.current_primary_index || 0),
+            covered_topics: Array.isArray(parsed.covered_topics) ? parsed.covered_topics : prev.covered_topics,
+          }));
+        }
       }
-    };
+    } catch {}
+  }, []);
 
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const sid = session?.id;
+    if (!sid) return;
+    try {
+      sessionStorage.setItem(
+        `navai_interview_progress_${sid}`,
+        JSON.stringify({
+          current_question_number: session.current_question_number || 1,
+          current_primary_index: session.current_primary_index || 0,
+          covered_topics: session.covered_topics || [],
+        })
+      );
+    } catch {}
+  }, [session?.id, session?.current_question_number, session?.current_primary_index, session?.covered_topics]);
+
+  // Keep mic strictly off while the interviewer is speaking
+  useEffect(() => {
+    if (sessionState === 'interviewer_speaking') {
+      if (audioStreamRef.current) {
+        audioStreamRef.current.getAudioTracks().forEach((track) => {
+          track.enabled = false;
+        });
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
+    }
   }, [sessionState]);
-
-  const formatTimer = (totalSecs) => {
-    if (totalSecs === null || isNaN(totalSecs)) return '30:00';
-    const mins = Math.floor(totalSecs / 60);
-    const secs = totalSecs % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -663,14 +718,15 @@ const AIInterviewSession = ({
     speechStartTimeRef.current = Date.now();
 
     let msgIndex = targetMessageIndex;
+    const initialDisplay = isAudioMuted ? text : '';
     if (msgIndex === null || msgIndex === undefined) {
       msgIndex = messagesRef.current.length;
-      updateMessages((prev) => [...prev, { role: 'ai', content: '', isStreaming: true, ...metadata }]);
+      updateMessages((prev) => [...prev, { role: 'ai', content: initialDisplay, isStreaming: !isAudioMuted, ...metadata }]);
     } else {
       updateMessages((prev) => {
         const copy = [...prev];
         if (copy[msgIndex]) {
-          copy[msgIndex] = { ...copy[msgIndex], content: '', isStreaming: true, ...metadata };
+          copy[msgIndex] = { ...copy[msgIndex], content: initialDisplay, isStreaming: !isAudioMuted, ...metadata };
         }
         return copy;
       });
@@ -678,8 +734,9 @@ const AIInterviewSession = ({
 
     if (!isConcludingRef.current) setSessionState('interviewer_speaking');
     setConversationState('streaming');
-    setTextState('streaming');
+    setTextState(isAudioMuted ? 'completed' : 'streaming');
     setActiveSpeakingMessageIndex(msgIndex);
+    setStatusMessage('');
 
     const sentences = [];
     try {
@@ -709,7 +766,12 @@ const AIInterviewSession = ({
       voiceType: selectedVoiceType,
       volume: 1.0,
       isMuted: isAudioMuted,
-      interSentenceGapMs: 100,
+      interSentenceGapMs: 0,
+      onUsage: (u) => {
+        ttsUsageRef.current.requests += u.requests || 0;
+        ttsUsageRef.current.chars += u.chars || 0;
+        ttsUsageRef.current.audioDurationMs += u.audioDurationMs || 0;
+      },
       onPlaybackStart: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         setAudioPlaybackState('playing');
@@ -718,6 +780,7 @@ const AIInterviewSession = ({
       },
       onSentenceProgress: ({ accumulatedVisibleText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
+        if (!accumulatedVisibleText || isAudioMuted) return;
         updateMessages((prev) => {
           const copy = [...prev];
           if (copy[msgIndex]) {
@@ -894,7 +957,16 @@ const AIInterviewSession = ({
   // ---------------------------------------------------------------------------
 
   /** Cancel recording without submitting (used when candidate mutes mic mid-speech) */
+  const clearAnswerLimitTimer = () => {
+    if (answerLimitTimerRef.current) {
+      clearInterval(answerLimitTimerRef.current);
+      answerLimitTimerRef.current = null;
+    }
+    setRecordingSecondsRemaining(null);
+  };
+
   const cancelRecording = () => {
+    clearAnswerLimitTimer();
     if (mediaRecorderRef.current) {
       try {
         mediaRecorderRef.current.onstop = null;
@@ -1072,6 +1144,25 @@ const AIInterviewSession = ({
 
       mediaRecorder.start();
       setSessionState('listening');
+
+      // Enforce 2-minute per-answer recording limit
+      clearAnswerLimitTimer();
+      const maxAnswerSeconds = INTERVIEW_RULES.MAX_ANSWER_SECONDS || 120;
+      const answerDeadline = Date.now() + maxAnswerSeconds * 1000;
+      setRecordingSecondsRemaining(maxAnswerSeconds);
+      answerLimitTimerRef.current = setInterval(() => {
+        const secsLeft = Math.max(0, Math.ceil((answerDeadline - Date.now()) / 1000));
+        setRecordingSecondsRemaining(secsLeft);
+        if (secsLeft <= 0) {
+          clearAnswerLimitTimer();
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            setStatusMessage('2-minute answer limit reached. Submitting your response...');
+            turnPerfRef.current = { t0: performance.now() };
+            setSessionState('processing_answer');
+            mediaRecorderRef.current.stop();
+          }
+        }
+      }, 250);
     } catch (err) {
       console.error('[AIInterviewSession] Microphone capture error:', err);
       setSessionState('waiting_for_candidate');
@@ -1085,6 +1176,7 @@ const AIInterviewSession = ({
   };
 
   const stopRecording = () => {
+    clearAnswerLimitTimer();
     if (mediaRecorderRef.current && sessionState === 'listening') {
       turnPerfRef.current = { t0: performance.now() };
       lastCandidateActivityRef.current = Date.now();
@@ -1389,7 +1481,12 @@ const AIInterviewSession = ({
       voiceType: selectedVoiceType,
       volume: 1.0,
       isMuted: isAudioMuted,
-      interSentenceGapMs: 100,
+      interSentenceGapMs: 0,
+      onUsage: (u) => {
+        ttsUsageRef.current.requests += u.requests || 0;
+        ttsUsageRef.current.chars += u.chars || 0;
+        ttsUsageRef.current.audioDurationMs += u.audioDurationMs || 0;
+      },
       onPlaybackStart: () => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         if (turnPerfRef.current && !turnPerfRef.current.t9) {
@@ -1397,36 +1494,39 @@ const AIInterviewSession = ({
           p.t9 = performance.now();
           const rel = (k) => (p[k] ? `${Math.round(p[k] - p.t0)} ms` : 'n/a');
           console.info('[Turn Latency]', {
-            t1_upload: rel('t1'),
-            t2_stt: rel('t2'),
-            t3_judgeReq: rel('t3'),
-            t4_judgeDone: rel('t4'),
-            t5_speakerReq: rel('t5'),
-            t6_firstToken: rel('t6'),
-            t7_firstSentence: rel('t7'),
-            t9_firstAudio: rel('t9'),
+            timeToFirstToken: rel('t6'),
+            timeToFirstSentence: rel('t7'),
+            timeToFirstAudio: rel('t9'),
+            sttDuration: p.t2 && p.t1 ? `${Math.round(p.t2 - p.t1)} ms` : 'n/a',
           });
         }
         setAudioPlaybackState('playing');
         setSessionState('interviewer_speaking');
         setActiveSpeakingMessageIndex(aiMessageIndex);
+        setStatusMessage('');
       },
       onSentenceProgress: ({ accumulatedVisibleText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
+        if (!accumulatedVisibleText || isAudioMuted) return;
 
+        // Reveal text strictly in step with audio playback (word timestamps or audio duration)
         if (!hasCreatedAiMessage) {
-          // First spoken sentence: thinking indicator off, progressive AI message on
           hasCreatedAiMessage = true;
           setConversationState('streaming');
           setTextState('streaming');
           setSessionState('interviewer_speaking');
+          setStatusMessage('');
           updateMessages((prev) => [...prev, buildAiMessage(accumulatedVisibleText, true)]);
         } else {
           updateMessages((prev) => {
             const copy = [...prev];
             const lastIdx = copy.length - 1;
             if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
-              copy[lastIdx] = { ...copy[lastIdx], content: accumulatedVisibleText, isStreaming: true };
+              copy[lastIdx] = {
+                ...copy[lastIdx],
+                content: accumulatedVisibleText,
+                isStreaming: true,
+              };
             }
             return copy;
           });
@@ -1443,11 +1543,21 @@ const AIInterviewSession = ({
       onPlaybackAllEnded: ({ fullText }) => {
         if (currentTurnReqId !== turnRequestIdRef.current) return;
         isAudioQueueDone = true;
+        if (turnPerfRef.current) {
+          const p = turnPerfRef.current;
+          const totalMs = Math.round(performance.now() - p.t0);
+          console.info('[Turn Completed]', {
+            totalTurnTime: `${totalMs} ms`,
+            timeToFirstToken: p.t6 ? `${Math.round(p.t6 - p.t0)} ms` : 'n/a',
+            timeToFirstAudio: p.t9 ? `${Math.round(p.t9 - p.t0)} ms` : 'n/a',
+            ttsUsage: { ...ttsUsageRef.current },
+          });
+        }
         setAudioPlaybackState('completed');
         setTextState('completed');
         setActiveSpeakingMessageIndex(null);
 
-        const contentToDisplay = fullText || activeDecisionRef.current?.spoken_response || accumulatedAiText;
+        const contentToDisplay = activeDecisionRef.current?.spoken_response || accumulatedAiText || fullText;
         if (!hasCreatedAiMessage && contentToDisplay) {
           hasCreatedAiMessage = true;
           updateMessages((prev) => [...prev, buildAiMessage(contentToDisplay, false)]);
@@ -1458,7 +1568,7 @@ const AIInterviewSession = ({
             if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
               copy[lastIdx] = {
                 ...copy[lastIdx],
-                content: fullText || copy[lastIdx].content,
+                content: contentToDisplay || copy[lastIdx].content,
                 isStreaming: false,
               };
             }
@@ -1470,21 +1580,63 @@ const AIInterviewSession = ({
       },
       onTtsError: ({ sequenceIndex, error }) => {
         console.warn(`[AIInterviewSession] Sentence TTS error on chunk #${sequenceIndex}:`, error);
+        // If TTS fails, fall back immediately to showing the streamed text
+        if (accumulatedAiText) {
+          if (!hasCreatedAiMessage) {
+            hasCreatedAiMessage = true;
+            updateMessages((prev) => [...prev, buildAiMessage(accumulatedAiText, true)]);
+          } else {
+            updateMessages((prev) => {
+              const copy = [...prev];
+              const lastIdx = copy.length - 1;
+              if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
+                copy[lastIdx] = { ...copy[lastIdx], content: accumulatedAiText, isStreaming: false };
+              }
+              return copy;
+            });
+          }
+        }
       },
     });
 
     activeAudioQueueRef.current = audioQueue;
     activeTextStreamerRef.current = audioQueue;
 
+    const turnHardTimeout = setTimeout(() => {
+      if (currentTurnReqId === turnRequestIdRef.current) {
+        try {
+          turnAbortController.abort();
+        } catch {}
+        setConversationState('idle');
+        setSessionState('waiting_for_candidate');
+        isSubmittingTurnRef.current = false;
+        setTurnErrorState({
+          message: 'Response timed out after 20s. Please retry sending your answer.',
+          retryText: boundedAnswer,
+        });
+      }
+    }, 20_000);
+
     try {
+      setTurnErrorState(null);
+      // Reuse the same turnId if the candidate is retrying the same answer (prevents double counting)
+      const turnId =
+        lastTurnIdRef.current.text === boundedAnswer && lastTurnIdRef.current.turnId
+          ? lastTurnIdRef.current.turnId
+          : `turn_${sessionRef.current?.id || 'local'}_${sessionRef.current?.current_question_number || 1}_${Date.now()}`;
+      lastTurnIdRef.current = { text: boundedAnswer, turnId };
+
+      if (!turnPerfRef.current) {
+        turnPerfRef.current = { t0: performance.now() };
+      }
+
       const turnResult = await runInterviewTurn({
-        session: sessionRef.current,
+        session: { ...sessionRef.current, _pendingTurnId: turnId },
         answer: boundedAnswer,
         history: historyBefore,
         llm: llmRef.current,
         persona: { name: interviewerDisplayName },
         resumeText: resumeContext,
-        timeRemainingSeconds: timeRemainingRef.current,
         signal: turnAbortController.signal,
         onPerfMark: (mark) => {
           if (turnPerfRef.current && !turnPerfRef.current[mark]) {
@@ -1501,9 +1653,30 @@ const AIInterviewSession = ({
         onToken: (token) => {
           if (currentTurnReqId !== turnRequestIdRef.current) return;
           accumulatedAiText += token;
+          // When voice is OFF (muted), stream text immediately alone.
+          // When voice is ON, hold text reveal for onSentenceProgress so text & audio stay in step!
+          if (!isAudioMuted) return;
+
+          if (!hasCreatedAiMessage) {
+            hasCreatedAiMessage = true;
+            setConversationState('streaming');
+            setTextState('streaming');
+            setStatusMessage('');
+            updateMessages((prev) => [...prev, buildAiMessage(accumulatedAiText, true)]);
+          } else {
+            updateMessages((prev) => {
+              const copy = [...prev];
+              const lastIdx = copy.length - 1;
+              if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
+                copy[lastIdx] = { ...copy[lastIdx], content: accumulatedAiText, isStreaming: true };
+              }
+              return copy;
+            });
+          }
         },
         onSentence: (sentenceItem) => {
           if (currentTurnReqId !== turnRequestIdRef.current) return;
+          if (isAudioMuted) return;
           setTtsState('generating');
           audioQueue.enqueueSentence(sentenceItem);
         },
@@ -1517,6 +1690,28 @@ const AIInterviewSession = ({
       const { session: nextSession, decision } = turnResult;
       finalTurnResult = turnResult;
       activeDecisionRef.current = decision;
+      if (decision?.degraded) {
+        setIsDegradedMode(true);
+      }
+
+      const finalSpokenText = decision?.spoken_response || accumulatedAiText;
+      if (isAudioMuted && finalSpokenText) {
+        setTextState('completed');
+        setStatusMessage('');
+        if (!hasCreatedAiMessage) {
+          hasCreatedAiMessage = true;
+          updateMessages((prev) => [...prev, buildAiMessage(finalSpokenText, false)]);
+        } else {
+          updateMessages((prev) => {
+            const copy = [...prev];
+            const lastIdx = copy.length - 1;
+            if (lastIdx >= 0 && copy[lastIdx]?.role === 'ai') {
+              copy[lastIdx] = { ...copy[lastIdx], content: finalSpokenText, isStreaming: false };
+            }
+            return copy;
+          });
+        }
+      }
       setTtsState('completed');
 
       setSession(nextSession);
@@ -1534,6 +1729,7 @@ const AIInterviewSession = ({
         console.log('[AIInterviewSession] Turn cancelled.');
         if (currentTurnReqId === turnRequestIdRef.current) {
           isSubmittingTurnRef.current = false;
+          setConversationState('idle');
         }
         return;
       }
@@ -1541,6 +1737,10 @@ const AIInterviewSession = ({
       console.error('[AIInterviewSession] Error in interview turn:', turnErr);
       isSubmittingTurnRef.current = false;
       lastCandidateActivityRef.current = Date.now();
+      setTurnErrorState({
+        message: 'Could not analyze that response. You can retry sending it.',
+        retryText: boundedAnswer,
+      });
       streamSpokenMessage({
         text: "Sorry, I lost my train of thought for a second. Could you say that again, or add a bit more detail?",
         metadata: { role: 'ai', responseType: 'clarify' },
@@ -1550,6 +1750,11 @@ const AIInterviewSession = ({
           lastCandidateActivityRef.current = Date.now();
         },
       });
+    } finally {
+      clearTimeout(turnHardTimeout);
+      if (currentTurnReqId === turnRequestIdRef.current) {
+        setConversationState((prev) => (prev === 'thinking' ? 'idle' : prev));
+      }
     }
   };
 
@@ -1587,9 +1792,6 @@ const AIInterviewSession = ({
       if (terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY') {
         closingText =
           "Since I haven't received a response after multiple check-ins, I'll end the interview here. Your feedback report will be ready shortly.";
-      } else if (terminalReason === 'TIME_LIMIT_REACHED') {
-        closingText =
-          "That brings us to the end of our scheduled time. Thank you for speaking with me today. Your feedback report will be ready shortly.";
       } else {
         closingText =
           'Thank you for your time today. We will wrap up here, and your detailed feedback report will be ready in a moment.';
@@ -1641,9 +1843,6 @@ const AIInterviewSession = ({
     } else if (terminalReason === 'ENDED_BY_CANDIDATE_INACTIVITY') {
       targetTerminalState = 'ENDED_BY_CANDIDATE_INACTIVITY';
       endSessionByInactivity({ session: sessionRef.current, reason: terminalReason });
-    } else if (terminalReason === 'TIME_LIMIT_REACHED') {
-      targetTerminalState = 'TIME_LIMIT_REACHED';
-      endSessionByTimeLimit({ session: sessionRef.current, reason: terminalReason });
     } else if (terminalReason === 'FAILED') {
       targetTerminalState = 'FAILED';
     }
@@ -1683,7 +1882,7 @@ const AIInterviewSession = ({
         evaluationEvidence: sessionRef.current.evaluation_evidence,
         conduct: sessionRef.current.conduct,
         plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
-        llm: llmRef.current,
+        useLlmNarrative: false,
       });
 
       if (sessionRef.current?.id && user?.id) {
@@ -1715,13 +1914,20 @@ const AIInterviewSession = ({
   // Derived display values + handlers
   // ---------------------------------------------------------------------------
   const primaryIndex = session.current_primary_index || 0;
-  const primaryTotal = session.planned_question_count || session.planned_questions?.length || 10;
+  const questionNumber = Math.max(1, Math.min(8, session.current_question_number || primaryIndex + 1));
+  const primaryTotal = 8;
 
   const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai');
   const currentQuestionText =
-    latestAiMessage?.content || session.planned_questions?.[primaryIndex]?.questionText || '';
+    session.currentQuestion?.text ||
+    latestAiMessage?.content ||
+    session.planned_questions?.[primaryIndex]?.questionText ||
+    '';
   const currentTopicOrSkill =
-    latestAiMessage?.topicOrSkill || session.planned_questions?.[primaryIndex]?.topicOrSkill || '';
+    session.currentQuestion?.topicOrSkill ||
+    latestAiMessage?.topicOrSkill ||
+    session.planned_questions?.[primaryIndex]?.topicOrSkill ||
+    '';
 
   const handleToggleCamera = () => setCameraEnabled((prev) => !prev);
 
@@ -1783,10 +1989,10 @@ const AIInterviewSession = ({
         interviewType={interviewType}
         interviewerName={interviewerDisplayName}
         interviewerTitle="AI Interviewer"
+        questionNumber={questionNumber}
         primaryIndex={primaryIndex}
         primaryTotal={primaryTotal}
-        timeRemainingSeconds={timeRemainingSeconds}
-        formatTimer={formatTimer}
+        recordingSecondsRemaining={sessionState === 'listening' ? recordingSecondsRemaining : null}
         onConcludeInterview={handleCandidateConcludeInterview}
         isConcluding={isConcludingNow}
         onNavigateToPricing={onNavigateToPricing}
@@ -1804,6 +2010,46 @@ const AIInterviewSession = ({
             className="px-3 py-1 rounded-full bg-[#176B55] dark:bg-[#FF7028] text-white font-semibold cursor-pointer"
           >
             I'm here
+          </button>
+        </div>
+      )}
+
+      {import.meta.env?.DEV && missingGatewayRoutes.length > 0 && (
+        <div
+          role="alert"
+          className="px-4 py-2 text-xs font-medium bg-red-50 text-red-800 border-b border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800/60 flex-shrink-0"
+        >
+          AI gateway route missing: {missingGatewayRoutes.join(', ')}
+        </div>
+      )}
+
+      {isDegradedMode && (
+        <div
+          role="status"
+          className="px-4 py-1.5 text-xs font-medium bg-amber-50 text-amber-800 border-b border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/50 flex-shrink-0"
+        >
+          AI analysis is limited right now. Your interview continues safely, and final feedback will reflect degraded turns honestly.
+        </div>
+      )}
+
+      {turnErrorState && (
+        <div
+          role="alert"
+          className="px-4 py-1.5 text-xs font-medium bg-red-50 text-red-800 border-b border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800/60 flex items-center justify-between gap-2 flex-shrink-0"
+        >
+          <span>{turnErrorState.message}</span>
+          <button
+            type="button"
+            onClick={() => {
+              const text = turnErrorState.retryText;
+              setTurnErrorState(null);
+              if (text && typeof handleSubmitAnswer === 'function') {
+                handleSubmitAnswer(text);
+              }
+            }}
+            className="px-2.5 py-1 rounded bg-red-700 text-white hover:bg-red-800 cursor-pointer"
+          >
+            Retry
           </button>
         </div>
       )}

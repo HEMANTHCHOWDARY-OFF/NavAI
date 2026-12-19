@@ -376,7 +376,7 @@ export const UserManagement = () => {
         <div className="space-y-3">
           <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] leading-relaxed">
             Are you sure you want to suspend access for <span className="font-semibold text-[#171615] dark:text-[#F5F3F0] font-mono">{suspendTarget?.email}</span>?
-            The user will be immediately blocked from running AI interviews, question generation, and screening workflows.
+            The user will be immediately blocked from running AI interviews and screening workflows.
           </p>
 
           <div>

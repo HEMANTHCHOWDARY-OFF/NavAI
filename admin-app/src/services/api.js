@@ -9,6 +9,15 @@ class AdminApiClient {
     this.workerAvailable = null;
   }
 
+  setWorkerStatus(available) {
+    if (this.workerAvailable !== available) {
+      this.workerAvailable = available;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('navai_admin_worker_status', { detail: { available } }));
+      }
+    }
+  }
+
   async getAuthToken() {
     try {
       const {
@@ -63,9 +72,13 @@ class AdminApiClient {
         headers,
       });
 
-      // Fallback on 5xx (proxy ECONNREFUSED or worker error) or local-dev token rejection
-      if (fallbackFn && (response.status >= 500 || (token === 'local_dev_admin_token' && (response.status === 401 || response.status === 403)))) {
-        this.workerAvailable = false;
+      // Fallback on 5xx (proxy ECONNREFUSED or worker error) or local-dev token rejection in dev mode only
+      if (
+        fallbackFn &&
+        (response.status >= 500 ||
+          (env.DEV && token === 'local_dev_admin_token' && (response.status === 401 || response.status === 403)))
+      ) {
+        this.setWorkerStatus(false);
         return await fallbackFn();
       }
 
@@ -87,11 +100,11 @@ class AdminApiClient {
         throw new Error(data.message || data.error || `HTTP error ${response.status}`);
       }
 
-      this.workerAvailable = true;
+      this.setWorkerStatus(true);
       return data;
     } catch (err) {
       if (fallbackFn && (err.name === 'TypeError' || /fetch|network|HTTP error 5/i.test(err.message))) {
-        this.workerAvailable = false;
+        this.setWorkerStatus(false);
         return await fallbackFn();
       }
       console.warn(`[Admin API Request Error] [${options.method || 'GET'} ${endpoint}]:`, err.message);
@@ -206,6 +219,34 @@ class AdminApiClient {
       `/api/admin/settings/${key}`,
       { method: 'PUT', body: JSON.stringify(payload) },
       () => directAdminFallback.updateSetting(key, payload)
+    );
+  }
+
+  // Resumes
+  async getResumes(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return this.request(`/api/admin/resumes?${q}`, {}, () => directAdminFallback.getResumes(params));
+  }
+
+  async getResumeSignedUrl(resumeId) {
+    return this.request(`/api/admin/resumes/${resumeId}/signed-url`, {}, () =>
+      directAdminFallback.getResumeSignedUrl(resumeId)
+    );
+  }
+
+  // Screenings
+  async getScreenings(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return this.request(`/api/admin/screenings?${q}`, {}, () =>
+      directAdminFallback.getScreenings(params)
+    );
+  }
+
+  // Interviews
+  async getInterviews(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return this.request(`/api/admin/interviews?${q}`, {}, () =>
+      directAdminFallback.getInterviews(params)
     );
   }
 

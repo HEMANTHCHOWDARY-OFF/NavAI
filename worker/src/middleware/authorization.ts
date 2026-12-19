@@ -114,7 +114,6 @@ function checkPermission(role: AdminRole, customPermissions: string[], required:
         'resumes.download',
         'screenings.read',
         'interviews.read',
-        'questions.read',
         'analytics.read',
         'analytics.export',
         'ai.read',
@@ -143,7 +142,6 @@ function checkPermission(role: AdminRole, customPermissions: string[], required:
         'ai.read',
         'screenings.read',
         'interviews.read',
-        'questions.read',
       ].includes(required);
 
     case 'billing_admin':

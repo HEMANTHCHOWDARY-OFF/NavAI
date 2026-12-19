@@ -1,8 +1,20 @@
 import { Env } from '../../config';
 import { AdminAuthContext } from '../../middleware/authorization';
 import { createAdminServiceClient } from '../../services/supabaseService';
+import { cacheGet, cacheSet, REDIS_KEYS } from '../../services/redisCache';
+
+const AUTH_ANALYTICS_CACHE_TTL_SECONDS = 60;
 
 export async function handleGetAuthAnalytics(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
+  const cacheKey = REDIS_KEYS.adminAuthAnalytics();
+  const cached = await cacheGet<Record<string, unknown>>(env, cacheKey);
+  if (cached) {
+    return new Response(JSON.stringify({ data: cached }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Cache': 'HIT' },
+    });
+  }
+
   const supabase = createAdminServiceClient(env);
 
   try {
@@ -35,27 +47,28 @@ export async function handleGetAuthAnalytics(request: Request, env: Env, auth: A
       .order('created_at', { ascending: false })
       .limit(20);
 
+    const payload = {
+      accounts: {
+        active: activeCount,
+        suspended: suspendedCount,
+        total: activeCount + suspendedCount,
+      },
+      security: {
+        failedAuthAttemptsPeriod: failedAuthEvents ?? 0,
+        recentSecurityEvents: recentAdminEvents || [],
+      },
+      telemetryStatus: {
+        provider: 'Supabase Auth',
+        multiFactorSupport: 'Available via Supabase MFA',
+        sessionProtection: 'Bearer JWT token with RLS verification',
+      },
+      timestamp: new Date().toISOString(),
+    };
+    await cacheSet(env, cacheKey, payload, AUTH_ANALYTICS_CACHE_TTL_SECONDS);
+
     return new Response(
-      JSON.stringify({
-        data: {
-          accounts: {
-            active: activeCount,
-            suspended: suspendedCount,
-            total: activeCount + suspendedCount,
-          },
-          security: {
-            failedAuthAttemptsPeriod: failedAuthEvents ?? 0,
-            recentSecurityEvents: recentAdminEvents || [],
-          },
-          telemetryStatus: {
-            provider: 'Supabase Auth',
-            multiFactorSupport: 'Available via Supabase MFA',
-            sessionProtection: 'Bearer JWT token with RLS verification',
-          },
-          timestamp: new Date().toISOString(),
-        },
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+      JSON.stringify({ data: payload }),
+      { status: 200, headers: { 'Content-Type': 'application/json', 'X-Cache': 'MISS' } }
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error retrieving auth analytics';

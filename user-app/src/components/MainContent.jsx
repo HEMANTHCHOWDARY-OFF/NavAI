@@ -10,6 +10,7 @@ import { useUIStateStore } from '../stores/uiStateStore.js';
 import { ORDERED_SUBSCRIPTION_PLANS, SUBSCRIPTION_PLANS, FREE_BASE_CREDITS, PAID_BASE_CREDITS } from '../config/creditConfig.js';
 import { NAVAI_FAQS } from '../config/faqConfig.js';
 import AIDisclaimer from './AIDisclaimer.jsx';
+import HomeImageSlider from './HomeImageSlider.jsx';
 import { BotAvatar } from 'bot-avatars';
 import {
   CAREER_STAGES,
@@ -177,11 +178,14 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
   const greetingTime = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening';
   const displayName = user?.name ? user.name.split(' ')[0] : (user?.email ? user.email.split('@')[0] : 'there');
 
+  const BOT_TYPES = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
+
   // Bot Avatar State & Interactive Dialog
   const [botState, setBotState] = useState('default'); // 'default' | 'working' | 'sleeping'
   const [botType, setBotType] = useState(() => {
     try {
-      return localStorage.getItem('navai_bot_type') || 'blob';
+      const saved = localStorage.getItem('navai_bot_type');
+      return BOT_TYPES.includes(saved) ? saved : 'blob';
     } catch {
       return 'blob';
     }
@@ -199,12 +203,11 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
     "Click me to see me jump and turn! ✨",
     "Screen your resume to benchmark your ATS match score! 📄",
     "Practice HR, Technical, or System Design drills! 🎙️",
-    "Generate tailored interview question banks! 💡"
+    "Follow your step-by-step career roadmap! 🗺️"
   ];
 
-  const BOT_TYPES = ['blob', 'ghost', 'droid', 'clover', 'star', 'cat'];
-
-  const cycleBotType = () => {
+  const cycleBotType = (e) => {
+    if (e) e.stopPropagation();
     setBotType((prev) => {
       const idx = BOT_TYPES.indexOf(prev);
       return BOT_TYPES[(idx === -1 ? 0 : idx + 1) % BOT_TYPES.length];
@@ -482,14 +485,14 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
       ),
     },
     {
-      id: 'generate-questions',
-      title: 'Question Bank',
-      description: 'Generate interview questions tailored to a specific job role or pulled directly from your resume. Save and review anytime.',
-      actionText: 'Generate questions',
-      actionId: 'generate-questions',
+      id: 'roadmap',
+      title: 'Career Roadmap',
+      description: 'Follow a visual step-by-step learning path with modules, sub-topics, mastery tracking, and an AI tutor.',
+      actionText: 'Open roadmap',
+      actionId: 'roadmap',
       icon: (
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
         </svg>
       ),
     },
@@ -550,15 +553,6 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     ? 'Full allowance available'
                     : `${Math.max(0, creditLimit - credits)} used · ${credits} left`}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setIsAdminInspectorOpen(true)}
-                  className="text-[#2F6B4F] hover:text-[#25563e] hover:underline font-semibold font-mono text-[10px] inline-flex items-center space-x-0.5 cursor-pointer"
-                  title="View itemized credit deductions and transaction ledger"
-                >
-                  <span>Ledger</span>
-                  <span>&rarr;</span>
-                </button>
               </div>
             </div>
 
@@ -999,7 +993,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   Complete your NavAI Career Setup
                 </h4>
                 <p className="text-xs text-[#667168] dark:text-[#9A958E] mt-0.5 max-w-xl">
-                  Configure your career stage, target role, and goals so NavAI can personalize your AI interviews, resume benchmarks, and question banks.
+                  Configure your career stage, target role, and goals so NavAI can personalize your AI interviews and resume benchmarks.
                 </p>
               </div>
               <div className="flex items-center space-x-2.5 flex-shrink-0">
@@ -1127,7 +1121,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* 1. Generated Resumes */}
                 <div
                   onClick={() => handleAction('resume-builder')}
@@ -1183,24 +1177,6 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     {(careerMetrics?.atsScores && careerMetrics.atsScores.length > 0)
                       ? 'Workday & Greenhouse'
                       : 'Ready to Screen'}
-                  </span>
-                </div>
-
-                {/* 4. Question Sets */}
-                <div
-                  onClick={() => handleAction('generate-questions')}
-                  className="p-4 rounded-2xl bg-[#F7F8F3] border border-[#DDE3DD] hover:border-[#2F6B4F]/50 hover:bg-white transition-all cursor-pointer group shadow-2xs"
-                  title="Click to generate role question banks"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-[#667168] block">Question Sets</span>
-                    <span className="text-[10px] font-mono text-[#2F6B4F] opacity-0 group-hover:opacity-100 transition-opacity">Generate &rarr;</span>
-                  </div>
-                  <span className="text-2xl font-bold text-[#17221B] font-mono mt-1 block">
-                    {careerMetrics?.questionBanks || 0} Banks
-                  </span>
-                  <span className="text-[10px] text-[#667168]">
-                    {careerMetrics?.customPrompts || 0} Custom Prompts
                   </span>
                 </div>
               </div>
@@ -1940,7 +1916,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
         </div>
       )}
 
-      <div className="px-4 py-3 md:p-10 max-w-5xl mx-auto space-y-8">
+      <div className="px-4 py-3 md:px-10 md:pb-10 md:pt-2 max-w-[1100px] mx-auto space-y-6">
 
         {/* MOBILE HOME UI (< md) — Clean, editorial workspace layout */}
         <div className="md:hidden space-y-5">
@@ -1988,6 +1964,9 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             </button>
           </div>
 
+          {/* Right-to-left sliding feature banner */}
+          <HomeImageSlider onSlideAction={handleAction} compact />
+
           {/* Primary Next Step Card */}
           <div className="rounded-2xl bg-[#2F6B4F] dark:bg-[#171514] border border-[#2F6B4F] dark:border-white/10 p-4 text-[#F7F8F3] flex items-center justify-between gap-3 shadow-sm">
             <div className="min-w-0">
@@ -2010,7 +1989,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             </button>
           </div>
 
-          {/* Workspace Tools Grid (2x2) */}
+          {/* Workspace Tools Grid */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <h2 className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85]">
@@ -2038,9 +2017,9 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   icon: primaryModules[2].icon,
                 },
                 {
-                  id: 'generate-questions',
-                  title: 'Question Bank',
-                  subtitle: 'Role-tailored prep prompts',
+                  id: 'roadmap',
+                  title: 'Career Roadmap',
+                  subtitle: 'Step-by-step mastery path',
                   icon: primaryModules[3].icon,
                 },
               ].map((tool) => (
@@ -2115,7 +2094,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   <span className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold">{displayName}</span>
                 </h1>
                 <p className="mt-2.5 text-sm sm:text-base text-[#667168] dark:text-[#A39E93] leading-relaxed">
-                  Your personalized career prep copilot is ready. Practice real-time vocal interview drills, benchmark ATS resumes, or generate role-specific question banks.
+                  Your personalized career prep copilot is ready. Practice real-time vocal interview drills, benchmark ATS resumes, or follow your visual career roadmap.
                 </p>
               </div>
 
@@ -2154,7 +2133,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={handleBotPoke}
-                className="cursor-pointer max-w-[260px] px-3.5 py-2 rounded-2xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_16px_rgba(23,34,27,0.05)] text-xs text-[#17221B] dark:text-[#F5F3F0] font-medium leading-snug text-center relative select-none hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors"
+                className="cursor-pointer max-w-[260px] px-3.5 py-2 rounded-2xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_16px_rgba(23,34,27,0.05)] text-xs text-[#17221B] dark:text-[#F5F3F0] font-medium leading-snug text-center relative z-20 select-none hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors"
                 title="Click for next tip"
               >
                 <span>{botMessages[botMessageIdx]}</span>
@@ -2185,7 +2164,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               </div>
 
               {/* Playful Bot Controls: Moods & Avatar Shapes */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
+              <div className="relative z-20 flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
                 {/* Mood switchers */}
                 <button
                   type="button"
@@ -2240,6 +2219,9 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             </div>
           </div>
         </motion.div>
+
+        {/* Right-to-left sliding feature banner (same size as greeting box) */}
+        <HomeImageSlider onSlideAction={handleAction} />
 
         {/* Tool cards grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

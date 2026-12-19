@@ -46,8 +46,7 @@ const AIInterviewMain = () => {
   const [selectedOptions, setSelectedOptions] = useState({
     interviewType: 'Technical', // 'Technical' | 'Behavioral' | 'Combined'
     difficulty: 'Medium',       // 'Low' | 'Medium' | 'Hard'
-    voiceType: 'brian',         // 'brian' (US Male) | 'emma' (US Female)
-    durationMinutes: 30,        // 15 | 30
+    voiceType: 'ryan',          // 'ryan' (UK Male) | 'ava' (US Female)
     voiceSupport: true,
   });
 
@@ -283,7 +282,7 @@ const AIInterviewMain = () => {
       const setupData = {
         selectedOptions: {
           ...selectedOptions,
-          durationMinutes: selectedOptions.durationMinutes || 30,
+          totalQuestions: 8,
         },
         resumeFileName: resumeFile?.name || '',
         resumeSnippet: resumeSnippet || '',
@@ -389,7 +388,7 @@ const AIInterviewMain = () => {
                 <div className="p-4 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10">
                   <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] block mb-1">Authentic US Tech Voices</span>
                   <p className="text-xs text-[#667168] dark:text-[#8E9B91]">
-                    Select Brian (Male) or Emma (Female) with natural Silicon Valley tech lead cadence and conversational flow.
+                    Select Ryan (UK Male) or Ava (US Female) with crisp, natural pacing and conversational flow.
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10">
@@ -444,20 +443,20 @@ const AIInterviewMain = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
                     {
-                      key: 'brian',
-                      name: 'Brian',
-                      language: 'English (US)',
+                      key: 'ryan',
+                      name: 'Ryan',
+                      language: 'English (UK)',
                       avatar: '/avatars/brian.jpg',
                       gender: 'Male',
                       genderSymbol: '♂',
                       age: '26 – 34',
-                      accent: 'American Accent',
-                      flag: '🇺🇸',
-                      desc: 'A warm, confident, and conversational American tech interviewer with natural pacing, clear articulation, tech slang, and a relatable conversational style.',
+                      accent: 'British Accent',
+                      flag: '🇬🇧',
+                      desc: 'A warm, articulate British English interviewer with calm pacing, clear pronunciation, and polished conversational flow.',
                     },
                     {
-                      key: 'emma',
-                      name: 'Emma',
+                      key: 'ava',
+                      name: 'Ava',
                       language: 'English (US)',
                       avatar: '/avatars/emma.jpg',
                       gender: 'Female',
@@ -465,15 +464,15 @@ const AIInterviewMain = () => {
                       age: '25 – 33',
                       accent: 'American Accent',
                       flag: '🇺🇸',
-                      desc: 'A vibrant, articulate, and welcoming American tech interviewer with engaging phrasing, clear tone, modern tech slang, and supportive conversational cadence.',
+                      desc: 'An engaging, articulate American English interviewer with warm phrasing, clear tone, and natural conversational cadence.',
                     },
                   ].map((voice) => {
                     const isSelected =
                       selectedOptions.voiceType === voice.key ||
-                      (voice.key === 'brian' &&
-                        (selectedOptions.voiceType === 'male' || selectedOptions.voiceType === 'brian' || selectedOptions.voiceType === 'arjun' || selectedOptions.voiceType === 'india')) ||
-                      (voice.key === 'emma' &&
-                        (selectedOptions.voiceType === 'female' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'olivia' || selectedOptions.voiceType === 'uk'));
+                      (voice.key === 'ryan' &&
+                        (selectedOptions.voiceType === 'male' || selectedOptions.voiceType === 'ryan' || selectedOptions.voiceType === 'brian' || selectedOptions.voiceType === 'arjun' || selectedOptions.voiceType === 'india')) ||
+                      (voice.key === 'ava' &&
+                        (selectedOptions.voiceType === 'female' || selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'olivia' || selectedOptions.voiceType === 'uk'));
 
                     const isThisPreviewing = previewState.voiceType === voice.key;
                     const isThisLoading = isThisPreviewing && previewState.status === 'loading';
@@ -529,7 +528,7 @@ const AIInterviewMain = () => {
                                   <span>{voice.age}</span>
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F4F6F4] dark:bg-[#1E1B19] text-[#4A5950] dark:text-[#B2ADA7] border border-[#E0E5E0] dark:border-white/10">
-                                  <span>🇺🇸</span>
+                                  <span>{voice.flag}</span>
                                   <span>{voice.accent}</span>
                                 </span>
                               </div>
@@ -619,7 +618,7 @@ const AIInterviewMain = () => {
                     <div>
                       <span className="text-xs font-bold text-[#155A37] dark:text-[#FF9B32] block">Pro Tip</span>
                       <p className="text-xs text-[#2A6546] dark:text-[#D5CDC6] leading-relaxed mt-0.5">
-                        Brian uses an approachable Silicon Valley tech lead cadence with natural engineering slang. Emma offers vibrant, articulate phrasing with supportive and modern tech conversational flow.
+                        Ryan delivers a calm, articulate British English interview style. Ava offers warm, crisp American English phrasing with natural conversational flow.
                       </p>
                     </div>
                   </div>
@@ -683,10 +682,11 @@ const AIInterviewMain = () => {
                       <div className="relative">
                         <select
                           value={
+                            selectedOptions.voiceType === 'ava' ||
                             selectedOptions.voiceType === 'emma' ||
                             selectedOptions.voiceType === 'female'
-                              ? 'emma'
-                              : 'brian'
+                              ? 'ava'
+                              : 'ryan'
                           }
                           onChange={(e) => {
                             const val = e.target.value;
@@ -694,8 +694,8 @@ const AIInterviewMain = () => {
                           }}
                           className="w-full appearance-none bg-white dark:bg-[#171514] border border-[#E0E5E0] dark:border-white/10 hover:border-[#208351]/50 dark:hover:border-[#FF7028]/50 rounded-xl px-3.5 py-2.5 text-xs text-[#14221A] dark:text-[#F5F3F0] font-medium pr-8 focus:outline-none focus:ring-2 focus:ring-[#208351]/20 dark:focus:ring-[#FF7028]/20 transition-all cursor-pointer shadow-2xs"
                         >
-                          <option value="brian" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇺🇸 English (US) • Brian (Male)</option>
-                          <option value="emma" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇺🇸 English (US) • Emma (Female)</option>
+                          <option value="ryan" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇬🇧 English (UK) • Ryan (Male)</option>
+                          <option value="ava" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇺🇸 English (US) • Ava (Female)</option>
                         </select>
                         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5C6E62] dark:text-[#B2ADA7]">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -723,40 +723,6 @@ const AIInterviewMain = () => {
                               type="button"
                               onClick={() => handleOptionChange('interviewType', item.id)}
                               className={`py-2 px-2 rounded-xl text-xs font-semibold transition-all text-center ${
-                                isSelected
-                                  ? 'bg-[#E3F2E9] dark:bg-[#2A180E] text-[#1E6B45] dark:text-[#FFD078] border border-[#9AD4B3] dark:border-[#FF7028]/50 shadow-2xs dark:shadow-[0_0_12px_rgba(255,112,40,0.18)]'
-                                  : 'bg-white dark:bg-[#171514] text-[#526357] dark:text-[#B2ADA7] border border-[#E0E5E0] dark:border-white/10 hover:bg-gray-50 dark:hover:bg-[#1E1B19]'
-                              }`}
-                            >
-                              {item.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Setting 3: Target Duration */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-xs font-medium text-[#374151] dark:text-[#B2ADA7]">
-                          Session Duration
-                        </label>
-                        <span className="text-[10px] font-mono text-[#526357] dark:text-[#B2ADA7]">
-                          Strictly Clamped
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          { label: '15 Minutes', value: 15 },
-                          { label: '30 Minutes', value: 30 },
-                        ].map((item) => {
-                          const isSelected = (selectedOptions.durationMinutes || 30) === item.value;
-                          return (
-                            <button
-                              key={item.value}
-                              type="button"
-                              onClick={() => handleOptionChange('durationMinutes', item.value)}
-                              className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all text-center ${
                                 isSelected
                                   ? 'bg-[#E3F2E9] dark:bg-[#2A180E] text-[#1E6B45] dark:text-[#FFD078] border border-[#9AD4B3] dark:border-[#FF7028]/50 shadow-2xs dark:shadow-[0_0_12px_rgba(255,112,40,0.18)]'
                                   : 'bg-white dark:bg-[#171514] text-[#526357] dark:text-[#B2ADA7] border border-[#E0E5E0] dark:border-white/10 hover:bg-gray-50 dark:hover:bg-[#1E1B19]'
@@ -939,7 +905,7 @@ const AIInterviewMain = () => {
                   Your Interview is Live in the New Tab
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C6E62] dark:text-[#8E9B91] max-w-lg mx-auto leading-relaxed">
-                  Your real-time voice interview with <strong className="text-[#14221A] dark:text-[#F5F3F0]">{(PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian)?.name || 'Brian'}</strong> and your final diagnostic performance report are hosted in your dedicated workspace tab without sidebar distractions.
+                  Your real-time voice interview with <strong className="text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan'}</strong> and your final diagnostic performance report are hosted in your dedicated workspace tab without sidebar distractions.
                 </p>
               </div>
 
@@ -947,7 +913,7 @@ const AIInterviewMain = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#E0E5E0] dark:border-white/10 text-xs">
                 <div>
                   <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interviewer</span>
-                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{(PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.brian)?.name || 'Brian'}</span>
+                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan'}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interview Track</span>

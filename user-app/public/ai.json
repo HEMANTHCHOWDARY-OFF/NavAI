@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "NavAI",
   "version": "1.0.0",
-  "description": "AI-powered career acceleration, real-time voice mock interviews, ATS resume screening, question generation, and resume building platform.",
+  "description": "AI-powered career acceleration, real-time voice mock interviews, ATS resume screening, and resume building platform.",
   "applicationCategory": "EducationalApplication, BusinessApplication",
   "operatingSystem": "All modern web browsers",
   "publicAccess": {
@@ -23,12 +23,6 @@
       "id": "resume-screener",
       "name": "ATS Resume Screener",
       "description": "Evaluates resumes against job descriptions, identifying ATS risks, missing skills, and scoring match percentages.",
-      "route": "/app"
-    },
-    {
-      "id": "question-generator",
-      "name": "AI Interview Question Generator",
-      "description": "Generates tailored behavioral, technical, and scenario questions for any role and seniority.",
       "route": "/app"
     },
     {

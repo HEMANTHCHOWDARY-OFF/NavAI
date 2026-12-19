@@ -11,6 +11,7 @@ export interface AuthenticatedUser {
 
 export interface AuthOptions {
   requireActiveSession?: boolean;
+  skipDeviceSessionCheck?: boolean;
 }
 
 export interface AuthResult {
@@ -88,7 +89,7 @@ export async function authenticateRequest(
     const sessionId = request.headers.get('X-NavAI-Session-Id')?.trim();
     const deviceId = request.headers.get('X-NavAI-Device-Id')?.trim();
 
-    if (options.requireActiveSession || (sessionId && deviceId)) {
+    if (!options.skipDeviceSessionCheck && (options.requireActiveSession || (sessionId && deviceId))) {
       if (!sessionId || !deviceId) {
         return {
           user: null,

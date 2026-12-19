@@ -8,6 +8,7 @@
   "exports": {
     ".": "./index.ts",
     "./types": "./types/index.ts",
-    "./validation/schemas": "./validation/schemas.ts"
+    "./validation/schemas": "./validation/schemas.ts",
+    "./aiRoutes": "./aiRoutes.js"
   }
 }

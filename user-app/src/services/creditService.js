@@ -248,8 +248,6 @@ class CreditService {
     const resolvedFeature =
       normalizedFeature === 'INTERVIEW' || normalizedFeature === 'START_INTERVIEW'
         ? 'AI_INTERVIEW'
-        : normalizedFeature === 'QUESTIONS' || normalizedFeature === 'INTERVIEW_QUESTION_GENERATOR'
-        ? 'QUESTION_GENERATOR'
         : normalizedFeature === 'SCREEN_RESUME' || normalizedFeature === 'SCREENER'
         ? 'RESUME_SCREENING'
         : normalizedFeature === 'RESUME_ENHANCE' || normalizedFeature === 'BUILDER'

@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
   ChevronUp,
-  Copy,
+  Printer,
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
@@ -16,7 +15,6 @@ const AIInterviewEvaluation = ({
   onReturnToOverview,
 }) => {
   const [showFullTranscript, setShowFullTranscript] = useState(true);
-  const [copied, setCopied] = useState(false);
 
   if (!evaluationData) {
     return (
@@ -64,34 +62,8 @@ const AIInterviewEvaluation = ({
       ? 'Developing'
       : 'Needs Significant Practice');
 
-  const handleCopyFeedback = () => {
-    const textToCopy = `NavAI Interview Assessment
-Round: ${round} | Difficulty: ${difficulty}
-Verdict: ${displayVerdict}${overallScore != null ? ` (${overallScore}/100)` : ''}
-Duration: ~${Math.round(durationMinutes)} min | Answered: ${displayAnswered}${plannedQuestionsCount ? `/${plannedQuestionsCount}` : ''}${trend ? ` | Trend: ${trend}` : ''}
-
-Summary:
-${scoreExplanation}
-${conductNote ? `\nConduct Note:\n${conductNote}\n` : ''}
-Criteria Breakdown:
-${criteriaBreakdown.map((c) => `- ${c.name}${c.weight ? ` (${c.weight}%)` : ''}: ${c.score}% — ${c.feedback || ''}`).join('\n')}
-
-What Went Well:
-${whatWentWell.map((w) => `- ${w}`).join('\n')}
-
-Missing Concepts:
-${missingOrIncompleteConcepts.map((m) => `- ${m}`).join('\n')}
-
-Areas to Improve:
-${areasForImprovement.map((a) => `- ${a}`).join('\n')}
-
-Recommendations:
-${actionableRecommendations.map((r) => `- ${r}`).join('\n')}
-${nextInterviewFocus ? `\nNext Interview Focus:\n${nextInterviewFocus}\n` : ''}${suggestedPracticeTopics.length ? `\nPractice Topics: ${suggestedPracticeTopics.join(', ')}` : ''}
-`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handlePrintReport = () => {
+    window.print();
   };
 
   const getVerdictTone = (score) => {
@@ -135,14 +107,14 @@ ${nextInterviewFocus ? `\nNext Interview Focus:\n${nextInterviewFocus}\n` : ''}$
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="flex items-center gap-2.5 flex-shrink-0 print:hidden">
               <button
                 type="button"
-                onClick={handleCopyFeedback}
+                onClick={handlePrintReport}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F] dark:hover:border-[#FF7028] transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied' : 'Copy Report'}</span>
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Report</span>
               </button>
               <button
                 type="button"

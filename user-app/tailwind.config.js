@@ -54,6 +54,9 @@ export default {
         'cinematic-border': 'rgba(255, 255, 255, 0.10)',
       },
       fontFamily: {
+        'sans': ['Inter', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        'mono': ['Inter', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        'serif': ['Inter', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
         'inter': ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
       },
     },

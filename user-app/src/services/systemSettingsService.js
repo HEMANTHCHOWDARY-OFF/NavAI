@@ -31,16 +31,18 @@ function parseSettingsList(rows) {
 }
 
 export async function fetchPublicSystemSettings() {
-  // 1. Check shared local runtime state first (in local dev, Vite serves this across ports)
-  try {
-    const res = await fetch('/__navai_local_state', { cache: 'no-store' });
-    if (res.ok) {
-      const runtime = await res.json();
-      if (Array.isArray(runtime?.settings) && runtime.settings.length > 0) {
-        return parseSettingsList(runtime.settings);
+  // 1. Check shared local runtime state only in local dev (Vite serves this across ports)
+  if (import.meta.env.DEV) {
+    try {
+      const res = await fetch('/__navai_local_state', { cache: 'no-store' });
+      if (res.ok) {
+        const runtime = await res.json();
+        if (Array.isArray(runtime?.settings) && runtime.settings.length > 0) {
+          return parseSettingsList(runtime.settings);
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
 
   // 2. Fallback to Supabase system_settings table (production / migrated DB)
   try {
@@ -61,14 +63,16 @@ export function subscribeToSystemSettings(onUpdate) {
   let active = true;
 
   const refresh = async () => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     const next = await fetchPublicSystemSettings();
     if (active) onUpdate(next);
   };
 
   refresh();
 
-  // Poll every 2.5s so admin toggles reflect almost immediately in user-app
-  const intervalId = setInterval(refresh, 2500);
+  // Supabase Realtime handles instant updates; poll infrequently as a fallback only
+  const pollIntervalMs = import.meta.env.DEV ? 15000 : 60000;
+  const intervalId = setInterval(refresh, pollIntervalMs);
 
   let channel = null;
   try {
