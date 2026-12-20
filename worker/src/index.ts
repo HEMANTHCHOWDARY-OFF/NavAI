@@ -383,11 +383,17 @@ export default {
       }
 
       // SPA fallback for client-side routes (skip obvious missing static assets)
+      // Fetch '/' or '/admin/' (not '/index.html') so Cloudflare Assets serves 200 OK without 307/308 redirecting to '/'
       const isFileRequest = /\.[a-zA-Z0-9]+$/.test(path);
       if (!isFileRequest) {
-        const fallbackPath = path === '/admin' || path.startsWith('/admin/') ? '/admin/index.html' : '/index.html';
+        const fallbackPath = path === '/admin' || path.startsWith('/admin/') ? '/admin/' : '/';
         const fallbackUrl = new URL(fallbackPath, url.origin);
-        return env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
+        return env.ASSETS.fetch(
+          new Request(fallbackUrl.toString(), {
+            method: request.method,
+            headers: request.headers,
+          })
+        );
       }
       return assetRes;
     }

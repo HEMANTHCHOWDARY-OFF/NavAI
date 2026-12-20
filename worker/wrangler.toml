@@ -2,6 +2,7 @@ name = "navai"
 main = "src/index.ts"
 compatibility_date = "2024-03-01"
 compatibility_flags = ["nodejs_compat"]
+keep_vars = true
 
 # Public environment variables (NON-SENSITIVE)
 # Update ALLOWED_ORIGINS with your deployed Cloudflare Pages URLs (e.g. https://<project>.pages.dev)
