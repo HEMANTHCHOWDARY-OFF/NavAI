@@ -95,10 +95,10 @@ export const LandingPage = () => {
         {/* 01 Introduction: From blank page to signed offer */}
         <IntroSection />
 
-        {/* 02 The 3-Step Hiring Flywheel: 01 CRAFT, 02 DIAGNOSE, 03 REHEARSE */}
+        {/* 02 The 4-Stage Workflow: Craft, Diagnose, Map, Rehearse */}
         <PhilosophySection />
 
-        {/* 03 High-Fidelity NavAI Suite Simulation (Builder, Screener, Voice Mock, Questions) */}
+        {/* 03 Interactive NavAI Suite (Builder, Screener, Career Roadmaps, Voice Interview) */}
         <FeatureExperience />
 
         {/* 04 Dual-Core AI Architecture (Groq Voice AI + Gemini Resume Intelligence) */}

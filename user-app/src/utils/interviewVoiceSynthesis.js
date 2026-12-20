@@ -1,14 +1,12 @@
 /**
  * NavAI Voice Synthesis Engine
- * Provides authentic regional interviewer voice calibration:
- * 1. English (India) — en-IN-PrabhatNeural (Microsoft Neural Indian Male Voice, calibrated +4Hz / +4%),
- *    natural, warm, confident, and conversational delivery, young-to-middle adult tone, clear pronunciation.
- * 2. English (UK)    — en-GB-SoniaNeural (Microsoft Neural UK Female Voice),
- *    refined British cadence & professional phrasing.
+ * Provides authentic interviewer voice calibration:
+ * 1. English (UK) Male   — en-GB-RyanNeural (Ryan)
+ * 2. English (US) Female — en-US-AvaNeural (Ava)
  *
  * Dual-Engine Architecture:
  * - Primary: High-fidelity Neural TTS via local server endpoint (/api/tts)
- * - Fallback: Calibrated browser Web Speech API with strict gender guards
+ * - Fallback: Calibrated browser Web Speech API with strict gender & locale guards
  */
 
 export const INTERVIEW_VOICE_PROFILES = {
@@ -151,6 +149,7 @@ const MALE_VOICE_NAMES = [
   'tom',
   'lee',
   'male',
+  'google uk english male',
 ];
 
 const FEMALE_VOICE_NAMES = [
@@ -190,6 +189,8 @@ const FEMALE_VOICE_NAMES = [
   'priya',
   'swara',
   'lekha',
+  'google uk english female',
+  'google us english',
 ];
 
 // Active audio element & URL for neural audio playback
@@ -376,25 +377,34 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
   let localVoice = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     const voices = window.speechSynthesis.getVoices() || [];
-    if (normalizedKey === 'male') {
-      localVoice =
-        voices.find((v) => {
-          const combined = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-          const hasMaleName = profile.preferredMaleKeywords.some((k) => matchesVoiceToken(combined, k));
-          const matchesUsLang = matchesLang(v, profile.langPrefixes);
-          return ((matchesUsLang && isMaleMatch(v)) || hasMaleName) && !isFemaleMatch(v);
-        }) ||
-        voices.find((v) => matchesLang(v, ['en']) && isMaleMatch(v) && !isFemaleMatch(v)) ||
-        null;
-    } else {
-      localVoice =
-        voices.find((v) => {
-          const combined = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
-          const hasFemaleName = profile.preferredFemaleKeywords.some((k) => matchesVoiceToken(combined, k));
-          return ((matchesLang(v, profile.langPrefixes) && isFemaleMatch(v)) || hasFemaleName) && !isMaleMatch(v);
-        }) ||
-        voices.find((v) => matchesLang(v, ['en']) && isFemaleMatch(v) && !isMaleMatch(v)) ||
-        null;
+    const exactLocale = (profile.locale || '').toLowerCase();
+    const targetName = normalizedKey === 'male' ? 'ryan' : 'ava';
+    const preferredKeywords =
+      normalizedKey === 'male' ? profile.preferredMaleKeywords : profile.preferredFemaleKeywords;
+
+    const scoreVoice = (v) => {
+      const combined = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+      const lang = (v.lang || '').toLowerCase().replace(/_/g, '-');
+      const isRightGender = normalizedKey === 'male' ? isMaleMatch(v) : isFemaleMatch(v);
+      const isWrongGender = normalizedKey === 'male' ? isFemaleMatch(v) : isMaleMatch(v);
+      if (isWrongGender || !isRightGender) return -1;
+      if (!lang.startsWith('en')) return -1;
+
+      let score = 1;
+      if (matchesVoiceToken(combined, targetName)) score += 100;
+      else if (preferredKeywords.some((k) => matchesVoiceToken(combined, k))) score += 40;
+      if (lang === exactLocale || lang.startsWith(exactLocale)) score += 50;
+      if (combined.includes('natural') || combined.includes('online')) score += 10;
+      return score;
+    };
+
+    let bestScore = -1;
+    for (const v of voices) {
+      const s = scoreVoice(v);
+      if (s > bestScore) {
+        bestScore = s;
+        localVoice = v;
+      }
     }
   }
 
@@ -613,23 +623,25 @@ export const speakInterviewUtterance = (text, options = {}) => {
     });
   };
 
-  // 1. PRIMARY: High-Definition Neural TTS via local server (/api/tts)
+  // 1. PRIMARY: High-Definition Neural TTS via local server (/api/tts) with 1 automatic retry
   if (typeof window !== 'undefined' && typeof fetch === 'function') {
-    const abortController = new AbortController();
-    const timeoutTimer = setTimeout(() => abortController.abort(), 9000);
+    const fetchAndPlayTts = async (attempt = 1) => {
+      const abortController = new AbortController();
+      const timeoutTimer = setTimeout(() => abortController.abort(), 12000);
 
-    fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: cleanedText,
-        voice: neuralVoice,
-        rate: profile.neuralRate || '+0%',
-        pitch: profile.neuralPitch || '+0Hz',
-      }),
-      signal: abortController.signal,
-    })
-      .then(async (res) => {
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: cleanedText,
+            voice: neuralVoice,
+            rate: profile.neuralRate || '+0%',
+            pitch: profile.neuralPitch || '+0Hz',
+          }),
+          signal: abortController.signal,
+        });
+
         clearTimeout(timeoutTimer);
         if (currentSession !== activeSpeechSessionId) return;
 
@@ -639,6 +651,9 @@ export const speakInterviewUtterance = (text, options = {}) => {
 
         const blob = await res.blob();
         if (currentSession !== activeSpeechSessionId) return;
+        if (!blob || blob.size === 0) {
+          throw new Error('TTS API returned empty audio payload');
+        }
 
         const blobUrl = URL.createObjectURL(blob);
         const audio = new Audio(blobUrl);
@@ -689,14 +704,24 @@ export const speakInterviewUtterance = (text, options = {}) => {
           console.warn('[NavAI Voice] Audio playback blocked or failed, falling back to Web Speech:', playErr);
           runFallback();
         }
-      })
-      .catch((fetchErr) => {
+      } catch (fetchErr) {
         clearTimeout(timeoutTimer);
         if (currentSession !== activeSpeechSessionId) return;
+        if (attempt < 2) {
+          console.warn(`[NavAI Voice] Neural TTS attempt ${attempt} failed (${fetchErr.message}), retrying (${neuralVoice})...`);
+          setTimeout(() => {
+            if (currentSession === activeSpeechSessionId) {
+              fetchAndPlayTts(attempt + 1);
+            }
+          }, 150);
+          return;
+        }
         console.warn('[NavAI Voice] Neural TTS API fetch error, switching to Web Speech fallback:', fetchErr.message);
         runFallback();
-      });
+      }
+    };
 
+    fetchAndPlayTts(1);
     return controller;
   }
 

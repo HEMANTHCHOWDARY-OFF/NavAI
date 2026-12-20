@@ -83,6 +83,7 @@ const AIInterviewSession = ({
     interviewData.sessionRecord
       ? {
           ...interviewData.sessionRecord,
+          voice_type: interviewData.sessionRecord.voice_type || selectedVoiceType,
           interview_mode: interviewType,
           session_state: 'ACTIVE_INTERVIEW',
           last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
@@ -814,6 +815,20 @@ const AIInterviewSession = ({
       },
       onTtsError: ({ sequenceIndex, error }) => {
         console.warn(`[AIInterviewSession] streamSpokenMessage TTS error on chunk #${sequenceIndex}:`, error);
+      },
+      onAutoplayBlocked: () => {
+        if (isAudioMuted || typeof window === 'undefined') return;
+        setStatusMessage(`Click anywhere or tap Replay to hear ${interviewerDisplayName}'s voice.`);
+        const unlockAndReplay = () => {
+          window.removeEventListener('pointerdown', unlockAndReplay, true);
+          window.removeEventListener('keydown', unlockAndReplay, true);
+          setStatusMessage('');
+          if (!isAudioMuted && !isConcludingRef.current && sessionRef.current?.session_state === 'ACTIVE_INTERVIEW') {
+            speakResponse(text, null, msgIndex);
+          }
+        };
+        window.addEventListener('pointerdown', unlockAndReplay, { once: true, capture: true });
+        window.addEventListener('keydown', unlockAndReplay, { once: true, capture: true });
       },
     });
 

@@ -31,6 +31,8 @@ import {
   loadDraftCache,
   clearDraftCache,
   isUsingLocalFallback,
+  getLocalFallbackReason,
+  tryReconnectCloudSync,
   flattenTemplateModules,
 } from '../services/roadmapService.js';
 import { DEVOPS_SAMPLE_ROADMAP } from '../data/devopsSampleRoadmap.js';
@@ -95,6 +97,8 @@ const Roadmap = () => {
   const [editMode, setEditMode] = useState(false);
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'saving' | 'failed' | 'conflict'
   const [saveError, setSaveError] = useState('');
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [syncNotice, setSyncNotice] = useState('');
   const pendingRetryRef = useRef(null);
   const canvasSaveTimerRef = useRef(null);
   const latestCanvasRef = useRef(null);
@@ -474,6 +478,38 @@ const Roadmap = () => {
       pendingRetryRef.current();
     }
   };
+
+  const handleReconnectCloudSync = useCallback(async () => {
+    if (!userId || isReconnecting) return;
+    setIsReconnecting(true);
+    setSyncNotice('');
+    try {
+      const res = await tryReconnectCloudSync(userId);
+      if (res.synced) {
+        await loadRoadmapsList();
+        if (activeRoadmap?.id) {
+          await openRoadmap(activeRoadmap.id);
+        }
+      } else if (res.reason === 'permission') {
+        setSyncNotice('Firestore rules denied access. Changes remain saved on this device.');
+      } else {
+        setSyncNotice('Still unable to reach cloud sync. Changes remain saved on this device.');
+      }
+    } finally {
+      setIsReconnecting(false);
+    }
+  }, [userId, isReconnecting, activeRoadmap?.id, loadRoadmapsList, openRoadmap]);
+
+  useEffect(() => {
+    if (!userId || typeof window === 'undefined') return undefined;
+    const onOnline = () => {
+      if (isUsingLocalFallback()) {
+        handleReconnectCloudSync();
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [userId, handleReconnectCloudSync]);
 
   const handleReloadLatest = async () => {
     if (!activeRoadmap) return;
@@ -1106,8 +1142,22 @@ const Roadmap = () => {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           {userId && isUsingLocalFallback() && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
-              <strong>Working offline:</strong> Cloud sync is temporarily unavailable. Your changes are saved securely on this device and will sync automatically once the connection is restored.
+            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <strong>Saved on this device:</strong>{' '}
+                {getLocalFallbackReason() === 'permission'
+                  ? 'Cloud sync is blocked by Firestore permissions, so your changes are stored locally in this browser.'
+                  : 'Cloud sync is temporarily unavailable. Your changes are saved locally in this browser.'}
+                {syncNotice ? <span className="block mt-1 font-medium">{syncNotice}</span> : null}
+              </div>
+              <button
+                type="button"
+                onClick={handleReconnectCloudSync}
+                disabled={isReconnecting}
+                className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-amber-800/10 hover:bg-amber-800/20 dark:bg-amber-200/15 dark:hover:bg-amber-200/25 font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isReconnecting ? 'Syncing...' : 'Retry sync'}
+              </button>
             </div>
           )}
 

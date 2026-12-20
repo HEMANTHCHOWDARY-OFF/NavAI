@@ -41,9 +41,73 @@ const LEGACY_STORAGE_KEY = (userId) => `navai_roadmap_state_${userId || 'guest'}
 
 // Flag flipped to true automatically if Firestore is unreachable or permission-denied
 let usingLocalFallback = false;
+let localFallbackReason = null; // 'permission' | 'offline' | null
 
 export function isUsingLocalFallback() {
   return usingLocalFallback;
+}
+
+export function getLocalFallbackReason() {
+  return localFallbackReason;
+}
+
+function markLocalFallback(error) {
+  usingLocalFallback = true;
+  const code = String(error?.code || '').toLowerCase();
+  const msg = String(error?.message || error || '').toLowerCase();
+  if (
+    code === 'permission-denied' ||
+    msg.includes('permission') ||
+    msg.includes('missing or insufficient')
+  ) {
+    localFallbackReason = 'permission';
+  } else {
+    localFallbackReason = 'offline';
+  }
+}
+
+/**
+ * Attempt to reconnect to Firestore and sync any locally-stored roadmaps to the cloud.
+ * Returns { synced: boolean, reason?: string }.
+ */
+export async function tryReconnectCloudSync(userId) {
+  if (!userId) return { synced: false, reason: 'no-user' };
+  try {
+    const rmQuery = query(
+      collection(db, COLLECTIONS.roadmaps),
+      where('user_id', '==', userId)
+    );
+    const rmSnap = await getDocs(rmQuery);
+    const remoteIds = new Set(rmSnap.docs.map((d) => d.id));
+
+    // Push any local-only roadmaps and their items up to Firestore
+    const localStore = readLocalStore(userId);
+    const localOnlyRoadmaps = localStore.roadmaps.filter((r) => !remoteIds.has(r.id));
+    if (localOnlyRoadmaps.length > 0) {
+      const localIds = new Set(localOnlyRoadmaps.map((r) => r.id));
+      const localItems = localStore.items.filter((i) => localIds.has(i.roadmap_id));
+      const ops = [
+        ...localOnlyRoadmaps.map((r) => ({
+          type: 'set',
+          ref: doc(db, COLLECTIONS.roadmaps, r.id),
+          data: r,
+        })),
+        ...localItems.map((it) => ({
+          type: 'set',
+          ref: doc(db, COLLECTIONS.items, it.id),
+          data: it,
+        })),
+      ];
+      await commitBatchedWrites(ops);
+    }
+
+    usingLocalFallback = false;
+    localFallbackReason = null;
+    return { synced: true };
+  } catch (error) {
+    markLocalFallback(error);
+    return { synced: false, reason: localFallbackReason || 'offline', error };
+  }
 }
 
 export function isMissingSchemaError(error) {

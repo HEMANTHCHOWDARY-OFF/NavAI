@@ -1,204 +1,114 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
+import { FileText, Target, GitBranch, Mic } from 'lucide-react';
 
 export const PhilosophySection = () => {
-  const [activeStep, setActiveStep] = useState(0);
-
   const steps = [
     {
       number: '01',
-      title: 'CRAFT',
-      tagline: 'Transform raw career history into ATS-optimized bullet points.',
+      title: 'Craft',
+      subtitle: 'ATS Resume Builder',
       description:
-        'Our AI-powered engine restructures your work experience using quantified XYZ formulas: Accomplished [X], measured by [Y], by doing [Z]. Output clean, deterministic PDF layouts guaranteed to parse perfectly across Workday, Greenhouse, and Taleo.',
-      previewType: 'resume',
-      accent: '#2F6B4F',
+        'Turn raw project notes into quantified XYZ impact bullets and clean, single-column PDFs that parse reliably across Workday, Greenhouse, and Lever.',
+      icon: FileText,
     },
     {
       number: '02',
-      title: 'DIAGNOSE',
-      tagline: 'Benchmark your profile against target job descriptions.',
+      title: 'Diagnose',
+      subtitle: 'JD Resume Screener',
       description:
-        'Paste any target job description and run instant neural screening. Discover keyword gaps, required technical competencies you forgot to list, and get a clear 0-100% hireability compatibility index before recruiters ever review your application.',
-      previewType: 'screener',
-      accent: '#17221B',
+        'Benchmark your resume against any target job description to surface missing keywords, seniority alignment, and concrete edits before you apply.',
+      icon: Target,
     },
     {
       number: '03',
-      title: 'REHEARSE',
-      tagline: 'Master spoken technical & behavioral interviews with Voice AI.',
+      title: 'Map',
+      subtitle: 'Interactive Roadmaps',
       description:
-        'Practice speaking aloud with an adaptive AI interviewer powered by ultra-low-latency voice intelligence. Receive turn-by-turn critiques on speech pacing, filler words, technical depth, and STAR framework storytelling.',
-      previewType: 'interview',
-      accent: '#2F6B4F',
+        'Follow curated role templates or generate a custom skill tree with core concepts, hands-on practice tracks, and topic-by-topic progress.',
+      icon: GitBranch,
+    },
+    {
+      number: '04',
+      title: 'Rehearse',
+      subtitle: 'Voice AI Interviewer',
+      description:
+        'Speak aloud with a low-latency AI interviewer and receive turn-by-turn feedback on pacing, filler words, technical depth, and STAR structure.',
+      icon: Mic,
     },
   ];
 
   return (
-    <section id="how-it-works" className="relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
+    <section
+      id="how-it-works"
+      className="relative w-full py-20 sm:py-28 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD] dark:border-white/10"
+    >
       <span id="pipeline" className="sr-only" />
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-20">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
           <div>
-            <span className="text-xs font-mono tracking-widest text-[#2F6B4F] uppercase font-semibold block mb-3">
-              01 // THE COMPLETE CAREER FLYWHEEL
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+              How it works
             </span>
-            <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#17221B] font-['Inter',sans-serif]">
-              Designed around every stage <br />
-              <span className="text-[#2F6B4F]">of the hiring funnel.</span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] leading-[1.05]">
+              Four stages, built to work{' '}
+              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal">
+                together.
+              </span>
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#667168] max-w-md">
-            Job hunting isn't about blind submissions. It's a continuous feedback loop between resume precision, screening diagnostics, and spoken confidence.
+          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A39E93] max-w-md leading-relaxed">
+            Every step feeds the next—from sharpening your resume and closing skill gaps to walking into the interview room ready to speak clearly.
           </p>
         </div>
 
-        {/* 3 Large Numbered Editorial Rows */}
-        <div className="flex flex-col divide-y divide-[#DDE3DD]">
-          {steps.map((step, idx) => (
-            <div
-              key={step.number}
-              onMouseEnter={() => setActiveStep(idx)}
-              className="py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center group cursor-pointer"
-              data-cursor="INSPECT"
-            >
-              {/* Number & Headline */}
-              <div className="lg:col-span-6 flex flex-col items-start pr-0 lg:pr-8">
-                <div className="flex items-baseline gap-4 mb-4">
-                  <span className="text-5xl sm:text-6xl font-mono font-light text-[#2F6B4F]/40 group-hover:text-[#2F6B4F] transition-colors">
-                    {step.number}
+        {/* 4-Column Clean Editorial Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {steps.map((step, idx) => {
+            const Icon = step.icon;
+            return (
+              <motion.div
+                key={step.number}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.5, delay: idx * 0.08 }}
+                className="group relative p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/50 dark:hover:border-[#FF7028]/50 transition-all duration-300 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs font-mono text-[#667168] dark:text-[#8E8B85] group-hover:text-[#2F6B4F] dark:group-hover:text-[#FF7028] transition-colors">
+                      {step.number}
+                    </span>
+                  </div>
+
+                  <span className="text-[11px] font-mono text-[#2F6B4F] dark:text-[#FF9B32] block mb-1">
+                    {step.subtitle}
                   </span>
-                  <h3 className="text-3xl sm:text-4xl font-bold text-[#17221B] font-['Inter',sans-serif] tracking-tight">
+                  <h3 className="text-xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight font-['Inter',sans-serif] mb-3">
                     {step.title}
                   </h3>
+                  <p className="text-xs sm:text-[13px] text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                    {step.description}
+                  </p>
                 </div>
 
-                <h4 className="text-xl sm:text-2xl text-[#17221B] font-medium tracking-tight mb-4">
-                  {step.tagline}
-                </h4>
-
-                <p className="text-[#667168] text-base sm:text-lg leading-relaxed max-w-xl">
-                  {step.description}
-                </p>
-
-                <div className="mt-6 flex items-center gap-2 text-xs font-mono text-[#2F6B4F] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F]" />
-                  <span>STAGE {step.number} HIRING INTELLIGENCE</span>
+                <div className="mt-6 pt-4 border-t border-[#DDE3DD]/70 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                  <span>Stage {step.number}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#DDE3DD] dark:bg-white/20 group-hover:bg-[#E7B65A] transition-colors" />
                 </div>
-              </div>
-
-              {/* Interactive Visual Element per Stage */}
-              <div className="lg:col-span-6">
-                <div className="w-full min-h-[260px] p-6 rounded-3xl bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_4px_24px_rgba(0,0,0,0.03)] group-hover:border-[#2F6B4F]/40 transition-all duration-300">
-                  {idx === 0 && (
-                    <div className="h-full flex flex-col justify-between">
-                      <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-3 mb-4">
-                        <span className="text-xs font-mono text-[#667168]">AI RESUME BULLET ENHANCER</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#D8E8DC] text-[#2F6B4F] font-semibold">
-                          ATS Score: 98/100
-                        </span>
-                      </div>
-                      <div className="space-y-3 my-2">
-                        <div className="p-3 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD]">
-                          <span className="text-[10px] font-mono text-[#667168] uppercase block mb-1">Standard / Raw Input</span>
-                          <p className="text-xs text-[#667168] line-through">"Worked on frontend performance and fixed React bugs for the user dashboard."</p>
-                        </div>
-                        <div className="p-3 rounded-xl bg-[#D8E8DC]/40 border border-[#2F6B4F]/30">
-                          <span className="text-[10px] font-mono text-[#2F6B4F] uppercase font-bold block mb-1">NavAI Quantified Enhancement</span>
-                          <p className="text-xs font-medium text-[#17221B]">
-                            "Architected React 18 & Vite migration, cutting bundle payload by <span className="text-[#2F6B4F] font-bold">42%</span> and improving Core Web Vitals to <span className="text-[#2F6B4F] font-bold">99.4</span> across 120K MAU."
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#667168] pt-2 border-t border-[#DDE3DD]/70">
-                        <span>Keywords: React, Vite, Core Web Vitals</span>
-                        <span className="text-[#2F6B4F] font-semibold">Ready for Workday PDF</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {idx === 1 && (
-                    <div className="h-full flex flex-col justify-between">
-                      <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-3 mb-4">
-                        <span className="text-xs font-mono text-[#667168]">JOB DESCRIPTION SCREENING DIAGNOSTIC</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#2F6B4F] text-white">
-                          Target Match: 92%
-                        </span>
-                      </div>
-                      <div className="space-y-3 my-2">
-                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-[#2F6B4F]" />
-                            <span className="font-semibold text-[#17221B]">Core Skills Verified:</span>
-                            <span className="text-[#667168]">TypeScript, Next.js, Cloudflare, PostgreSQL</span>
-                          </div>
-                          <span className="font-mono text-[10px] text-[#2F6B4F]">100%</span>
-                        </div>
-                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-[#E7B65A]" />
-                            <span className="font-semibold text-[#17221B]">Missing Keywords Detected:</span>
-                            <span className="text-[#667168]">CI/CD pipelines, System Design, Terraform</span>
-                          </div>
-                          <span className="font-mono text-[10px] text-[#E7B65A]">Action Needed</span>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-[#D8E8DC]/30 border border-[#2F6B4F]/20 text-xs">
-                          <span className="font-semibold text-[#2F6B4F] block mb-0.5">Automated Recommendation:</span>
-                          <span className="text-[#17221B]">Add your Docker deployment metrics to the second experience block to raise match to 97%.</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#667168] pt-2 border-t border-[#DDE3DD]/70">
-                        <span>Scanner: NavAI Neural Heuristics</span>
-                        <span className="text-[#2F6B4F] font-semibold">High Callback Probability</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {idx === 2 && (
-                    <div className="h-full flex flex-col justify-between">
-                      <div className="flex items-center justify-between border-b border-[#DDE3DD] pb-3 mb-4">
-                        <span className="text-xs font-mono text-[#667168]">LIVE VOICE-TO-VOICE INTERVIEW DRILL</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#E7B65A] text-[#17221B] font-semibold">
-                          NavAI Voice Active
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-xl bg-[#F7F8F3] border border-[#DDE3DD] my-2">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="w-2 h-2 rounded-full bg-[#2F6B4F]" />
-                          <span className="text-xs font-bold text-[#17221B]">AI Interviewer (Audio Out):</span>
-                        </div>
-                        <p className="text-xs text-[#17221B] italic">
-                          "Tell me about a time you navigated an unexpected production outage under high customer pressure. What was your triage methodology?"
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="p-2 rounded-lg bg-[#FFFFFF] border border-[#DDE3DD] text-center">
-                          <span className="text-[9px] font-mono text-[#667168] block">PACING</span>
-                          <span className="text-xs font-bold text-[#2F6B4F]">136 WPM</span>
-                        </div>
-                        <div className="p-2 rounded-lg bg-[#FFFFFF] border border-[#DDE3DD] text-center">
-                          <span className="text-[9px] font-mono text-[#667168] block">FILLER WORDS</span>
-                          <span className="text-xs font-bold text-[#2F6B4F]">0 Detected</span>
-                        </div>
-                        <div className="p-2 rounded-lg bg-[#FFFFFF] border border-[#DDE3DD] text-center">
-                          <span className="text-[9px] font-mono text-[#667168] block">STAR FORMAT</span>
-                          <span className="text-xs font-bold text-[#2F6B4F]">High Depth</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#667168] pt-2 border-t border-[#DDE3DD]/70">
-                        <span>Latency: 280ms full-duplex</span>
-                        <span className="text-[#2F6B4F] font-semibold">Instant Audio Feedback</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 };
+
 export default PhilosophySection;

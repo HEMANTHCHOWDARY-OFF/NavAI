@@ -33,65 +33,67 @@ const ResumeLengthRecommendation = ({
   return (
     <section
       aria-label="Resume Length Recommendation"
-      className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-[0_2px_12px_rgba(23,34,27,0.02)]"
+      className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-[0_2px_12px_rgba(23,34,27,0.02)]"
     >
       {/* Top Row: Personalized Recommendation + Preferred Length Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
         <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm sm:text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
-              Resume Length Recommendation
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
+            <h2 className="text-[13px] sm:text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+              Resume Length
             </h2>
             {guideline ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#2F6B4F]/30 text-[#17221B] dark:text-[#D8E8DC] border border-[#2F6B4F]/20 dark:border-[#4ADE80]/20">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#2F6B4F]/30 text-[#17221B] dark:text-[#D8E8DC] border border-[#2F6B4F]/20 dark:border-[#4ADE80]/20">
                 {guideline.category}: {recommendedLabel}
               </span>
             ) : (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F7F8F3] dark:bg-white/5 text-[#667168] dark:text-[#A0A8A2] border border-[#DDE3DD] dark:border-white/10">
-                Select preferred length
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#F7F8F3] dark:bg-white/5 text-[#667168] dark:text-[#A0A8A2] border border-[#DDE3DD] dark:border-white/10">
+                Select length
               </span>
             )}
             {rawPages > 0 && (
-              <span className="text-xs text-[#667168] dark:text-[#A0A8A2]">
+              <span className="hidden sm:inline text-xs text-[#667168] dark:text-[#A0A8A2]">
                 Current draft: ~{estimatedPages} {estimatedPages === 1 ? 'page' : 'pages'}
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A0A8A2] leading-relaxed">
+          <p className="hidden sm:block text-xs sm:text-sm text-[#667168] dark:text-[#A0A8A2] leading-relaxed">
             {experienceAvailable
               ? reason
               : 'Experience details are not yet available. Choose your preferred resume length or add your experience below.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <label
-            htmlFor="preferred-resume-length"
-            className="text-xs font-medium text-[#667168] dark:text-[#A0A8A2]"
-          >
-            Preferred length
-          </label>
-          <select
-            id="preferred-resume-length"
-            value={preferredLength}
-            onChange={(e) => onPreferredLengthChange(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/15 bg-[#F7F8F3] dark:bg-[#1A1A1A] text-xs sm:text-sm font-medium text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40"
-          >
-            {PREFERRED_LENGTH_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.value === 'auto'
-                  ? `Auto (${recommendedLabel})`
-                  : opt.label}
-              </option>
-            ))}
-          </select>
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+            <label
+              htmlFor="preferred-resume-length"
+              className="text-[11px] sm:text-xs font-medium text-[#667168] dark:text-[#A0A8A2] whitespace-nowrap"
+            >
+              Length
+            </label>
+            <select
+              id="preferred-resume-length"
+              value={preferredLength}
+              onChange={(e) => onPreferredLengthChange(e.target.value)}
+              className="w-full sm:w-auto px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/15 bg-[#F7F8F3] dark:bg-[#1A1A1A] text-xs sm:text-sm font-medium text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40"
+            >
+              {PREFERRED_LENGTH_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.value === 'auto'
+                    ? `Auto (${recommendedLabel})`
+                    : opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <button
             type="button"
             onClick={() => setShowDetails((prev) => !prev)}
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#2F6B4F] hover:bg-[#25563e] text-white transition-colors cursor-pointer"
+            className="px-2.5 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#2F6B4F] hover:bg-[#25563e] text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            {showDetails ? 'Hide guide' : 'Show guide'}
+            {showDetails ? 'Hide guide' : 'Guide'}
           </button>
         </div>
       </div>

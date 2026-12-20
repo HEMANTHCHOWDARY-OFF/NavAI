@@ -7,7 +7,6 @@ import AIDisclaimer from './AIDisclaimer';
 import ThinkingOrbPill from './ThinkingOrbPill';
 import ScreeningProgressStatus from './ScreeningProgressStatus';
 import { screenResumeWithGemini } from '../utils/geminiService';
-import { listUserResumes, BUCKET_NAME } from '../services/storage';
 import { supabase } from '../utils/supabaseClient';
 import { careerMetricsService } from '../services/careerMetricsService';
 import { validateJobDescription, INVALID_JOB_DESCRIPTION_MESSAGE } from '../utils/jobDescriptionValidator';
@@ -38,17 +37,10 @@ const ResumeScreenerMain = () => {
   const [error, setError] = useState(null);
   const [errorRequestId, setErrorRequestId] = useState(null);
   const [retryCountdown, setRetryCountdown] = useState(0);
-  const [savedResumes, setSavedResumes] = useState([]);
   const [processingState, setProcessingState] = useState('ready'); // ready, validating, extracting, matching, calculating, completed, invalid_input, analysis_failed
   const [processingMessage, setProcessingMessage] = useState('');
   const activeRequestIdRef = useRef(0);
   const resultsRef = useRef(null);
-
-  useEffect(() => {
-    if (user?.id) {
-      listUserResumes().then(resumes => setSavedResumes(resumes || [])).catch(() => {});
-    }
-  }, [user]);
 
   useEffect(() => {
     if (retryCountdown <= 0) return;
@@ -79,45 +71,6 @@ const ResumeScreenerMain = () => {
     setTimeout(() => {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 150);
-  };
-
-  const handleSelectStoredResume = async (resume) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const { data: blob, error: dlErr } = await supabase.storage
-        .from(BUCKET_NAME)
-        .download(resume.storage_path);
-
-      if (dlErr || !blob) throw new Error(dlErr?.message || 'Could not fetch saved resume.');
-
-      const file = new File([blob], resume.file_name, { type: resume.file_type });
-      
-      const fileCheck = validateResumeFile(file);
-      if (!fileCheck.isValid) {
-        setError(fileCheck.message || fileCheck.error);
-        setUploadedFile(null);
-        setProcessingState('invalid_input');
-        return;
-      }
-
-      const extractedText = await extractTextFromFile(file);
-      const textCheck = validateResumeText(extractedText);
-      if (!textCheck.isValid) {
-        setError(textCheck.message || textCheck.error);
-        setUploadedFile(null);
-        setProcessingState('invalid_input');
-        return;
-      }
-
-      setUploadedFile(file);
-      setProcessingState('ready');
-    } catch (err) {
-      console.error('Error loading saved resume:', err);
-      setError(`Failed to select stored resume: ${err.message}`);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleFileUpload = async (event) => {
@@ -447,44 +400,6 @@ const ResumeScreenerMain = () => {
                     </span>
                     <span className="text-[11px] text-[#667168] mt-1 font-mono">Selectable text required (PDF, DOCX)</span>
                   </label>
-                </div>
-              )}
-
-              {/* Saved Resume Reuse Selector (Zero Duplicate Storage) */}
-              {savedResumes && savedResumes.length > 0 && (
-                <div className="mt-4 pt-3 border-t border-[#DDE3DD]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-mono text-[#667168] uppercase tracking-wider font-semibold">
-                      Reuse Saved Resume (Storage)
-                    </span>
-                    <span className="text-[10px] font-mono text-[#2F6B4F] bg-[#D8E8DC] px-2 py-0.5 rounded-full">
-                      {savedResumes.length}/2 Stored
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {savedResumes.map((r) => {
-                      const isSelected = uploadedFile?.name === r.file_name;
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => handleSelectStoredResume(r)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-1.5 transition-colors ${
-                            isSelected
-                              ? 'bg-[#D8E8DC] border-[#2F6B4F] text-[#2F6B4F] font-semibold shadow-sm'
-                              : 'bg-white hover:bg-[#D8E8DC]/50 text-[#17221B] border-[#DDE3DD]'
-                          }`}
-                        >
-                          <svg className="w-3.5 h-3.5 text-[#2F6B4F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.5L19 7.5V19a2 2 0 01-2 2z" />
-                          </svg>
-                          <span className="truncate max-w-[120px]">{r.file_name}</span>
-                          {isSelected && <span className="text-[10px] text-[#2F6B4F]">✓</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
                 </div>
               )}
             </div>

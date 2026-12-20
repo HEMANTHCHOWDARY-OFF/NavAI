@@ -1967,28 +1967,6 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           {/* Right-to-left sliding feature banner */}
           <HomeImageSlider onSlideAction={handleAction} compact />
 
-          {/* Primary Next Step Card */}
-          <div className="rounded-2xl bg-[#2F6B4F] dark:bg-[#171514] border border-[#2F6B4F] dark:border-white/10 p-4 text-[#F7F8F3] flex items-center justify-between gap-3 shadow-sm">
-            <div className="min-w-0">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#D8E8DC] dark:text-[#FF9B32] block mb-0.5">
-                Next Session
-              </span>
-              <h2 className="text-sm font-semibold tracking-tight text-[#F7F8F3]">
-                Practice a mock interview
-              </h2>
-              <p className="text-xs text-[#F7F8F3]/80 dark:text-[#A39E93] mt-0.5 leading-snug">
-                Choose technical, behavioral, or HR rounds.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleAction('ai-interview')}
-              className="flex-shrink-0 px-3.5 py-2 rounded-xl bg-[#F7F8F3] hover:bg-[#EBF2ED] text-[#2F6B4F] dark:bg-[#FF7028] dark:hover:bg-[#FF8547] dark:text-[#FFFFFF] text-xs font-semibold transition-colors shadow-2xs"
-            >
-              Start →
-            </button>
-          </div>
-
           {/* Workspace Tools Grid */}
           <div>
             <div className="flex items-center justify-between mb-2.5">

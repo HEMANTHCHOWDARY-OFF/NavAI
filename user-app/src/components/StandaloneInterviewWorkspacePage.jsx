@@ -209,6 +209,7 @@ const StandaloneInterviewWorkspacePage = () => {
         difficulty: selectedOptions.difficulty,
         current_difficulty_level: selectedOptions.difficulty,
         session_state: 'ACTIVE_INTERVIEW',
+        voice_type: selectedOptions.voiceType || 'ryan',
         last_candidate_activity_at: initialActivityTime,
         created_at: initialActivityTime,
         presence_check_count: 0,

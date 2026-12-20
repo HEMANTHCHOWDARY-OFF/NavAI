@@ -18,7 +18,13 @@ import MaintenanceScreen from './components/MaintenanceScreen.jsx'
 import AccountAlreadyActive from './components/AccountAlreadyActive.jsx'
 import PageLoadingSkeleton from './components/PageLoadingSkeleton.jsx'
 import { subscribeToSystemSettings, fetchPublicSystemSettings } from './services/systemSettingsService.js'
+import * as pdfjsLib from 'pdfjs-dist'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { registerPdfJs } from './utils/resumeValidator.js'
 import './index.css'
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+registerPdfJs(pdfjsLib)
 
 // Protected Route Component (Requires auth and completed onboarding)
 const ProtectedRoute = ({ children }) => {

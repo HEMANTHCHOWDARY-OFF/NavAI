@@ -2039,8 +2039,14 @@ export const processInterviewTurn = async ({
   });
 
   // Active persona
-  const normalizedVoice = (session.voice_type === 'female' || session.voice_type === 'emma' || session.voice_type === 'uk') ? 'female' : 'male';
-  const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
+  const normalizedVoice =
+    session.voice_type === 'female' ||
+    session.voice_type === 'ava' ||
+    session.voice_type === 'emma' ||
+    session.voice_type === 'olivia'
+      ? 'female'
+      : 'male';
+  const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.ryan;
   const currentDiffLevel = session.current_difficulty_level || session.difficulty || 'Medium';
 
   const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${currentDiffLevel} difficulty).
@@ -2697,10 +2703,13 @@ export const processInterviewTurnStream = async ({
   });
 
   const normalizedVoice =
-    session.voice_type === 'female' || session.voice_type === 'emma' || session.voice_type === 'uk'
+    session.voice_type === 'female' ||
+    session.voice_type === 'ava' ||
+    session.voice_type === 'emma' ||
+    session.voice_type === 'olivia'
       ? 'female'
       : 'male';
-  const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.brian;
+  const persona = PERSONA_SPECIFICATIONS[normalizedVoice] || PERSONA_SPECIFICATIONS.ryan;
   const currentDiffLevel = session.current_difficulty_level || session.difficulty || 'Medium';
 
   const systemPrompt = `You are ${persona.interviewerName}, an experienced Lead Interviewer conducting a live ${session.interview_mode} interview (${currentDiffLevel} difficulty).
@@ -3312,7 +3321,7 @@ export const initializeInterviewSession = async ({
   interviewMode = 'Technical',
   difficulty = 'Medium',
   targetDurationMinutes = 30,
-  voiceType = 'brian',
+  voiceType = 'ryan',
   resumeText = '',
   resumeAnalysis = null,
   jobDescription = '',

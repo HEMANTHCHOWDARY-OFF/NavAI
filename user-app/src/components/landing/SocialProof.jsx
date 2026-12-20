@@ -11,68 +11,91 @@ export const SocialProof = () => {
 
   const candidateStories = [
     {
-      statement: 'The Voice AI interview drill felt shockingly authentic. The interviewer probed my answers on distributed caching and forced me into concise STAR structure. Cleared my final loop seamlessly.',
+      outcome: 'Cleared final Staff loop',
+      statement:
+        'The Voice AI interview drill felt genuinely sharp. It probed my answers on distributed caching and pushed me into tighter STAR structure.',
       author: 'Raghav Sharma',
       role: 'Staff Infrastructure Engineer',
     },
     {
-      statement: 'I ran my resume through the Screener against 6 Staff roles. It immediately flagged 4 critical cloud keywords and metrics I had omitted. My interview callback rate jumped from 6% to 35%.',
+      outcome: '6% → 35% callback rate',
+      statement:
+        'Running my resume through the Screener against 6 Staff roles immediately flagged 4 critical cloud keywords and metrics I had left out.',
       author: 'Ananya Reddy',
       role: 'Lead Frontend Engineer',
     },
     {
-      statement: 'Generated an ATS-compliant resume in 15 minutes. It parsed cleanly in Workday without scrambling my dates. Combined with the live mock interviews, this is the highest ROI prep tool available.',
+      outcome: 'ATS-ready in 15 minutes',
+      statement:
+        'My resume parsed cleanly in Workday without scrambling dates. Paired with the backend roadmap and voice drills, the prep loop finally clicked.',
       author: 'David Chen',
       role: 'Senior Solutions Architect',
     },
   ];
 
   return (
-    <section id="outcomes" className="relative w-full py-24 sm:py-32 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD]">
+    <section
+      id="outcomes"
+      className="relative w-full py-20 sm:py-28 px-6 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD] dark:border-white/10"
+    >
       <div className="max-w-7xl mx-auto">
-        {/* Minimal Editorial Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-mono tracking-widest text-[#2F6B4F] uppercase font-semibold block mb-3">
-            05 // CANDIDATE OUTCOMES
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#17221B] font-['Inter',sans-serif]">
-            Proven in top-tier <br />
-            technical and leadership loops.
-          </h2>
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+          <div>
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+              Outcomes
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] leading-[1.05]">
+              Proven in top-tier{' '}
+              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal">
+                interview loops.
+              </span>
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A39E93] max-w-md leading-relaxed">
+            Built for engineers, product builders, and technical leaders preparing for high-bar hiring loops.
+          </p>
         </div>
 
-        {/* Minimal Monochrome Brand Roster */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 sm:gap-8 pb-16 border-b border-[#DDE3DD]">
-          {hiringTargets.map((target, i) => (
+        {/* Clean Monochrome Target Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#DDE3DD] dark:border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-[#DDE3DD] dark:divide-white/10 mb-12">
+          {hiringTargets.map((target) => (
             <div
-              key={i}
-              className="flex flex-col items-center justify-center p-6 rounded-2xl bg-[#FFFFFF] border border-[#DDE3DD] hover:border-[#2F6B4F]/40 transition-colors"
+              key={target.name}
+              className="py-5 px-4 flex flex-col items-center justify-center text-center"
             >
-              <span className="font-mono font-bold tracking-widest text-[#17221B] text-sm sm:text-base">
+              <span className="font-mono font-bold tracking-widest text-[#17221B] dark:text-[#F5F3F0] text-xs sm:text-sm">
                 {target.name}
               </span>
-              <span className="text-[10px] text-[#667168] mt-1 font-mono uppercase tracking-wider">
+              <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
                 {target.role}
               </span>
             </div>
           ))}
         </div>
 
-        {/* 3 Editorial Candidate Statements */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-16">
-          {candidateStories.map((story, idx) => (
+        {/* Candidate Outcome Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {candidateStories.map((story) => (
             <div
-              key={idx}
-              className="p-8 rounded-3xl bg-[#FFFFFF] border border-[#DDE3DD] flex flex-col justify-between hover:border-[#2F6B4F]/40 transition-all duration-300"
+              key={story.author}
+              className="p-7 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between hover:border-[#2F6B4F]/45 dark:hover:border-[#FF7028]/45 transition-colors duration-200 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none"
             >
-              <p className="text-base text-[#17221B] leading-relaxed font-normal mb-8">
-                "{story.statement}"
-              </p>
-              <div className="border-t border-[#DDE3DD] pt-4">
-                <span className="text-xs font-semibold text-[#17221B] block">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 dark:bg-[#1A1715] text-[#2F6B4F] dark:text-[#FFD078] mb-5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
+                  {story.outcome}
+                </span>
+                <p className="text-sm sm:text-[15px] text-[#17221B] dark:text-[#E8E6E3] leading-relaxed font-normal mb-7">
+                  &ldquo;{story.statement}&rdquo;
+                </p>
+              </div>
+              <div className="border-t border-[#DDE3DD] dark:border-white/10 pt-4">
+                <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block">
                   {story.author}
                 </span>
-                <span className="text-[11px] text-[#667168] font-mono">
+                <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
                   {story.role}
                 </span>
               </div>
@@ -83,4 +106,5 @@ export const SocialProof = () => {
     </section>
   );
 };
+
 export default SocialProof;

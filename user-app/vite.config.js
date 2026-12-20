@@ -352,6 +352,78 @@ export default defineConfig(({ mode }) => {
                 return;
               }
 
+              // Use warm persistent daemon for fast non-streaming TTS too
+              const daemon = startTtsDaemon();
+              if (daemon && daemon.stdin && !daemon.stdin.destroyed) {
+                const reqId = `tts_${++daemonReqSeq}`;
+                const audioChunks = [];
+                const wordTimings = [];
+                let durationMs = 0;
+
+                const cleanup = () => {
+                  pendingDaemonReqs.delete(reqId);
+                };
+
+                req.on('close', cleanup);
+
+                pendingDaemonReqs.set(reqId, (evt) => {
+                  if (res.writableEnded || res.headersSent) {
+                    cleanup();
+                    return;
+                  }
+                  if (evt.type === 'audio' && evt.data) {
+                    audioChunks.push(Buffer.from(evt.data, 'base64'));
+                  } else if (evt.type === 'word') {
+                    wordTimings.push({
+                      text: evt.text,
+                      offsetMs: evt.offsetMs,
+                      durationMs: evt.durationMs,
+                    });
+                  } else if (evt.type === 'done') {
+                    durationMs = evt.durationMs || 0;
+                    cleanup();
+                    if (audioChunks.length > 0) {
+                      const audioBuf = Buffer.concat(audioChunks);
+                      if (ttsCache.size >= TTS_CACHE_MAX) {
+                        const oldestKey = ttsCache.keys().next().value;
+                        ttsCache.delete(oldestKey);
+                      }
+                      ttsCache.set(cacheKey, { audioBuf, wordTimings, durationMs });
+                      res.statusCode = 200;
+                      res.setHeader('Content-Type', 'audio/mpeg');
+                      res.setHeader('Content-Length', String(audioBuf.length));
+                      res.setHeader('Cache-Control', 'public, max-age=3600');
+                      res.setHeader('X-TTS-Cache', 'MISS');
+                      res.end(audioBuf);
+                    } else {
+                      res.statusCode = 502;
+                      res.setHeader('Content-Type', 'application/json');
+                      res.end(JSON.stringify({ error: 'TTS_SYNTHESIS_FAILED', message: 'Empty audio output' }));
+                    }
+                  } else if (evt.type === 'error') {
+                    cleanup();
+                    res.statusCode = 502;
+                    res.setHeader('Content-Type', 'application/json');
+                    res.end(JSON.stringify({ error: 'TTS_SYNTHESIS_FAILED', message: evt.message || 'TTS error' }));
+                  }
+                });
+
+                try {
+                  daemon.stdin.write(
+                    JSON.stringify({
+                      id: reqId,
+                      text: trimmedText,
+                      voice: targetVoice,
+                      rate: targetRate,
+                      pitch: targetPitch,
+                    }) + '\n'
+                  );
+                  return;
+                } catch {
+                  cleanup();
+                }
+              }
+
               const child = spawn('python', [
                 '-m',
                 'edge_tts',

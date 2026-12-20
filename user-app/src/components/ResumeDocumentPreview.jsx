@@ -68,9 +68,18 @@ const ResumeDocumentPreview = ({
     handleResize();
     const timer = setTimeout(handleResize, 150);
     window.addEventListener('resize', handleResize);
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => handleResize())
+        : null;
+    if (ro && containerRef.current) ro.observe(containerRef.current);
+    if (ro && paperRef.current) ro.observe(paperRef.current);
+
     return () => {
       clearTimeout(timer);
       window.removeEventListener('resize', handleResize);
+      if (ro) ro.disconnect();
     };
   }, [formData, previewMode, isFullScreen]);
 
@@ -665,7 +674,7 @@ const ResumeDocumentPreview = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {previewMode === 'paper' && (
+                {(previewMode === 'paper' || viewportWidth < 640) && (
                   <div className="flex items-center bg-[#F3F5F0] dark:bg-white/10 rounded-lg p-0.5 border border-[#DDE3DD] dark:border-white/10">
                     <button
                       type="button"
@@ -715,7 +724,7 @@ const ResumeDocumentPreview = ({
             </div>
 
             {/* Full-screen content */}
-            {previewMode === 'pdf' ? (
+            {previewMode === 'pdf' && viewportWidth >= 640 ? (
               <div className="flex-1 w-full overflow-hidden p-2">
                 <PDFViewer width="100%" height="100%" className="w-full h-full rounded-lg">
                   <ResumePDF data={formData} user={user} />
@@ -759,25 +768,29 @@ const ResumeDocumentPreview = ({
       : null;
 
   return (
-    <div className="mt-8 mb-8 bg-[#FFFFFF] rounded-3xl p-6 sm:p-8 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.03)]">
+    <div className="mt-4 sm:mt-8 mb-6 sm:mb-8 bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)]">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-[#DDE3DD] gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 sm:pb-6 mb-4 sm:mb-6 border-b border-[#DDE3DD] dark:border-white/10 gap-3 sm:gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] tracking-tight">Resume Live Preview</h2>
-          <p className="text-xs text-[#667168]">
+          <h2 className="text-lg sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+            Resume Live Preview
+          </h2>
+          <p className="text-xs text-[#667168] dark:text-[#A0A8A2]">
             Single-column, zero-table ATS layout aligned to ATS guidelines.
             {onSwapSections ? ' Hover any section below to move it up or down.' : ''}
           </p>
         </div>
         {/* Toggle & mobile full-screen */}
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-          <div className="flex items-center bg-[#F7F8F3] p-1 rounded-xl border border-[#DDE3DD]">
+        <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto flex-nowrap">
+          <div className="flex items-center bg-[#F7F8F3] dark:bg-white/5 p-1 rounded-xl border border-[#DDE3DD] dark:border-white/10 shrink-0">
             <button
               type="button"
               onClick={() => setPreviewMode('paper')}
               data-cursor="SWITCH"
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                previewMode === 'paper' ? 'bg-[#2F6B4F] text-white shadow-sm' : 'text-[#667168] hover:text-[#17221B]'
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                previewMode === 'paper'
+                  ? 'bg-[#2F6B4F] text-white shadow-sm'
+                  : 'text-[#667168] dark:text-[#A0A8A2] hover:text-[#17221B] dark:hover:text-white'
               }`}
             >
               Document View
@@ -786,8 +799,10 @@ const ResumeDocumentPreview = ({
               type="button"
               onClick={() => setPreviewMode('pdf')}
               data-cursor="SWITCH"
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                previewMode === 'pdf' ? 'bg-[#2F6B4F] text-white shadow-sm' : 'text-[#667168] hover:text-[#17221B]'
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                previewMode === 'pdf'
+                  ? 'bg-[#2F6B4F] text-white shadow-sm'
+                  : 'text-[#667168] dark:text-[#A0A8A2] hover:text-[#17221B] dark:hover:text-white'
               }`}
             >
               PDF Canvas
@@ -796,11 +811,12 @@ const ResumeDocumentPreview = ({
           <button
             type="button"
             onClick={() => {
+              setPreviewMode('paper');
               setFullScreenZoom(null);
               setIsFullScreen(true);
             }}
             aria-label="Open resume in full screen"
-            className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#2F6B4F] text-white shadow-sm hover:bg-[#25563e] active:scale-[0.98] transition-all cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-[#2F6B4F] text-white shadow-sm hover:bg-[#25563e] active:scale-[0.98] transition-all cursor-pointer shrink-0"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span>Full Screen</span>
@@ -810,16 +826,47 @@ const ResumeDocumentPreview = ({
 
       {/* Content */}
       {previewMode === 'pdf' ? (
-        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] shadow-inner bg-[#F7F8F3] p-1 sm:p-2">
-          <div className="sm:hidden p-2 text-xs text-[#667168] bg-white rounded-lg mb-2 text-center border border-[#DDE3DD]">
-            Document View is recommended on mobile. You can also download the full PDF below.
+        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] dark:border-white/10 shadow-inner bg-[#F7F8F3] dark:bg-[#161616] p-2">
+          {/* Mobile: native PDF iframe renders poorly in small viewports, so show a clean prompt + action */}
+          <div className="sm:hidden p-5 rounded-xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
+            <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0]">
+              PDF Canvas is optimized for desktop screens.
+            </p>
+            <p className="text-[11px] text-[#667168] dark:text-[#A0A8A2]">
+              Use Document View for a crisp mobile preview, or download the full PDF below.
+            </p>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPreviewMode('paper')}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#2F6B4F] text-white hover:bg-[#25563e] transition-colors cursor-pointer"
+              >
+                Open Document View
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewMode('paper');
+                  setFullScreenZoom(null);
+                  setIsFullScreen(true);
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8F3] dark:bg-white/10 text-[#17221B] dark:text-white border border-[#DDE3DD] dark:border-white/10 transition-colors cursor-pointer"
+              >
+                Full Screen
+              </button>
+            </div>
           </div>
-          <PDFViewer width="100%" height={scale < 1 ? 480 : 700} className="w-full rounded-xl">
-            <ResumePDF data={formData} user={user} />
-          </PDFViewer>
+          <div className="hidden sm:block">
+            <PDFViewer width="100%" height={700} className="w-full rounded-xl">
+              <ResumePDF data={formData} user={user} />
+            </PDFViewer>
+          </div>
         </div>
       ) : (
-        <div ref={containerRef} className="bg-[#F0F1EC] p-2 sm:p-6 md:p-8 rounded-2xl border border-[#DDE3DD] flex justify-center overflow-x-hidden">
+        <div
+          ref={containerRef}
+          className="bg-[#F0F1EC] dark:bg-[#181818] p-1.5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl border border-[#DDE3DD] dark:border-white/10 flex justify-center overflow-x-hidden"
+        >
           <div
             style={
               scale < 1

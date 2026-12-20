@@ -24,8 +24,8 @@ export const Footer = ({ onNavigateSection }) => {
   const productLinks = [
     { label: 'Overview', id: 'intro' },
     { label: 'Features', id: 'features' },
+    { label: 'Career Roadmaps', id: 'features' },
     { label: 'AI Interview', id: 'voice-interview' },
-    { label: 'Resume Screener', id: 'features' },
     { label: 'Pricing', id: 'pricing' },
   ];
 

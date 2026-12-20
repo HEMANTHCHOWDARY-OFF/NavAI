@@ -21,7 +21,7 @@ import {
 
 export const createStreamingAudioQueue = ({
   responseId,
-  voiceType = 'brian',
+  voiceType = 'ryan',
   maxConcurrency = 3,
   volume = 1.0,
   isMuted = false,
@@ -33,6 +33,7 @@ export const createStreamingAudioQueue = ({
   onPlaybackChunkEnded = () => {},
   onPlaybackAllEnded = () => {},
   onTtsError = () => {},
+  onAutoplayBlocked = () => {},
   onBuffering = () => {},
   onChunkReady = () => {},
   onUsage = () => {},
@@ -612,6 +613,16 @@ export const createStreamingAudioQueue = ({
         if (progressInterval) {
           clearInterval(progressInterval);
           progressInterval = null;
+        }
+        if (playErr?.name === 'NotAllowedError') {
+          try {
+            onAutoplayBlocked({
+              sequenceIndex: currentItem.sequenceIndex,
+              text: currentItem.text,
+              responseId,
+              error: playErr,
+            });
+          } catch {}
         }
         // Fall back gracefully to synchronized text simulation
         playSimulatedSentence(currentItem);

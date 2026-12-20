@@ -82,7 +82,7 @@ const AIInterviewMain = () => {
 
   const handlePreviewVoice = (type, e) => {
     if (e) e.stopPropagation();
-    const targetType = type || selectedOptions.voiceType || 'india';
+    const targetType = type || selectedOptions.voiceType || 'ryan';
 
     // If currently previewing this voice, stop it
     if (previewState.voiceType === targetType && previewState.status !== 'idle') {

@@ -3,85 +3,81 @@ import { motion, useInView } from 'framer-motion';
 
 export const IntroSection = () => {
   const containerRef = useRef(null);
-  const isInView = useInView(containerRef, { once: true, margin: '-100px' });
+  const isInView = useInView(containerRef, { once: true, margin: '-80px' });
+
+  const metrics = [
+    {
+      value: '3.6×',
+      label: 'More interview callbacks',
+      detail: 'Quantified XYZ bullet framing',
+      accent: 'text-[#2F6B4F] dark:text-[#FF7028]',
+    },
+    {
+      value: '<300ms',
+      label: 'Voice turn latency',
+      detail: 'Natural spoken mock interviews',
+      accent: 'text-[#17221B] dark:text-[#F5F3F0]',
+    },
+    {
+      value: '98.4%',
+      label: 'ATS parse accuracy',
+      detail: 'Workday, Greenhouse & Lever',
+      accent: 'text-[#2F6B4F] dark:text-[#FF9B32]',
+    },
+  ];
 
   return (
     <section
       id="intro"
       ref={containerRef}
-      className="relative w-full py-28 sm:py-36 px-6 sm:px-10 lg:px-16 border-t border-[#DDE3DD] bg-transparent overflow-hidden"
+      className="relative w-full py-20 sm:py-28 px-6 sm:px-10 lg:px-16 border-t border-[#DDE3DD] dark:border-white/10 bg-transparent overflow-hidden"
     >
       <div className="max-w-7xl mx-auto">
-        {/* Editorial Section Indicator */}
-        <div className="flex items-center gap-3 mb-12">
-          <span className="text-xs font-mono tracking-widest text-[#2F6B4F] uppercase font-semibold">
-            00 // THE CAREER ACCELERATOR
-          </span>
-          <div className="h-px bg-[#DDE3DD] flex-grow max-w-[120px]" />
-        </div>
-
-        {/* Oversized Editorial Heading */}
-        <div className="mb-14">
-          <motion.h2
-            initial={{ opacity: 0, y: 40 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="text-[clamp(2.75rem,6.8vw,6.5rem)] font-bold text-[#17221B] font-['Inter',sans-serif] tracking-[-0.045em] leading-[0.96] max-w-5xl"
-          >
-            From blank page <br />
-            <span className="text-[#667168] font-normal">
-              to signed offer.
-            </span>
-          </motion.h2>
-        </div>
-
-        {/* Supporting Paragraph & Metrics Strip */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end pt-6 border-t border-[#DDE3DD]/70">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          {/* Left: Editorial Statement */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6"
           >
-            <p className="text-xl sm:text-2xl text-[#17221B] leading-relaxed font-normal tracking-[-0.02em]">
-              Landing top engineering, product, and leadership roles shouldn't require guesswork. NavAI unites ATS-compliant resume architecture, deep job description screening, and real-time voice-to-voice interview simulations into one high-converting preparation pipeline.
-            </p>
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
+              Overview
+            </span>
+            <h2 className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-bold text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] tracking-[-0.045em] leading-[0.98]">
+              From blank page <br />
+              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal tracking-[-0.035em]">
+                to signed offer.
+              </span>
+            </h2>
           </motion.div>
 
+          {/* Right: Concise Narrative + Hairline Metrics */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4"
+            transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-6 flex flex-col gap-8"
           >
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">
-                Interview Callbacks
-              </span>
-              <span className="text-2xl sm:text-3xl font-bold text-[#2F6B4F] tracking-tight">
-                3.6x
-              </span>
-              <p className="text-[11px] text-[#667168] mt-1">With quantified XYZ bullet points</p>
-            </div>
+            <p className="text-base sm:text-lg text-[#667168] dark:text-[#A39E93] leading-relaxed font-normal">
+              Landing engineering, product, and leadership roles shouldn&apos;t rely on guesswork. NavAI brings ATS resume building, job description screening, structured learning roadmaps, and real-time voice interviews into one calm workspace.
+            </p>
 
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">
-                Voice AI Latency
-              </span>
-              <span className="text-2xl sm:text-3xl font-bold text-[#17221B] tracking-tight">
-                &lt;300ms
-              </span>
-              <p className="text-[11px] text-[#667168] mt-1">Ultra-responsive mock conversational turns</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#DDE3DD] shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <span className="text-[11px] font-mono text-[#667168] uppercase block mb-1">
-                ATS Pass Rate
-              </span>
-              <span className="text-2xl sm:text-3xl font-bold text-[#E7B65A] tracking-tight">
-                98.4%
-              </span>
-              <p className="text-[11px] text-[#667168] mt-1">Workday, Greenhouse & Lever compliant</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#DDE3DD] dark:border-white/10">
+              {metrics.map((m) => (
+                <div key={m.label}>
+                  <span className={`text-2xl sm:text-3xl font-bold tracking-tight font-['Inter',sans-serif] block ${m.accent}`}>
+                    {m.value}
+                  </span>
+                  <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block mt-1">
+                    {m.label}
+                  </span>
+                  <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                    {m.detail}
+                  </span>
+                </div>
+              ))}
             </div>
           </motion.div>
         </div>
@@ -89,4 +85,5 @@ export const IntroSection = () => {
     </section>
   );
 };
+
 export default IntroSection;
