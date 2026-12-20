@@ -16,6 +16,7 @@ import {
   INTERVIEW_VOICE_PROFILES,
   cleanSpeechText,
   getActiveInterviewVoiceInfo,
+  getSharedAudioElement,
   normalizeInterviewVoiceKey,
 } from './interviewVoiceSynthesis.js';
 
@@ -245,12 +246,10 @@ export const createStreamingAudioQueue = ({
         }
 
         const blobUrl = URL.createObjectURL(blob);
-        const audio = new Audio(blobUrl);
-        audio.preload = 'auto';
 
         item.audioBlob = blob;
         item.audioUrl = blobUrl;
-        item.audioElement = audio;
+        item.audioElement = null;
         item.wordTimings = wordTimings;
         item.reportedDurationMs = reportedDurationMs;
         item.status = 'ready';
@@ -541,11 +540,17 @@ export const createStreamingAudioQueue = ({
     }
 
     // 1. Primary Neural Audio Playback
-    if (currentItem.status === 'ready' && currentItem.audioElement) {
+    if (currentItem.status === 'ready' && currentItem.audioUrl) {
       isPlaying = true;
-      const audio = currentItem.audioElement;
-      currentAudio = audio;
+      const audio = getSharedAudioElement() || new Audio();
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.muted = false;
       audio.volume = isMuted ? 0 : volume;
+      audio.src = currentItem.audioUrl;
+      currentAudio = audio;
+      currentItem.audioElement = audio;
 
       audio.onplay = () => {
         if (isCancelled) {
@@ -813,9 +818,12 @@ export const createStreamingAudioQueue = ({
     // Stop current audio element
     if (currentAudio) {
       try {
+        currentAudio.onplay = null;
+        currentAudio.onended = null;
+        currentAudio.onerror = null;
         currentAudio.pause();
         currentAudio.currentTime = 0;
-        currentAudio.src = '';
+        currentAudio.removeAttribute('src');
       } catch {}
       currentAudio = null;
     }

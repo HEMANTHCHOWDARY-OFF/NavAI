@@ -35,11 +35,23 @@ export const CandidateVideoPanel = ({
     }
   };
 
-  // Synchronize stream with video DOM element reliably on state changes
+  // Synchronize stream with video DOM element reliably on state changes & tab visibility
   useEffect(() => {
     if (cameraEnabled && permissionState === 'granted' && streamRef.current) {
       attachStreamToVideo(streamRef.current);
     }
+  }, [cameraEnabled, permissionState]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && cameraEnabled && permissionState === 'granted' && streamRef.current) {
+        attachStreamToVideo(streamRef.current);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [cameraEnabled, permissionState]);
 
   // Initialize and manage candidate webcam video stream

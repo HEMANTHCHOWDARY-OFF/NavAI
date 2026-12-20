@@ -31,6 +31,7 @@ import {
   getActiveInterviewVoiceInfo,
   preloadInterviewVoices,
   cleanSpeechText,
+  unlockInterviewAudio,
 } from '../utils/interviewVoiceSynthesis.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { careerMetricsService } from '../services/careerMetricsService.js';
@@ -1072,9 +1073,9 @@ const AIInterviewSession = ({
           });
         } catch (constraintErr) {
           if (
-            constraintErr?.name === 'OverconstrainedError' ||
-            constraintErr?.name === 'ConstraintNotSatisfiedError' ||
-            constraintErr?.name === 'NotSupportedError'
+            constraintErr?.name !== 'NotAllowedError' &&
+            constraintErr?.name !== 'PermissionDeniedError' &&
+            constraintErr?.name !== 'NotFoundError'
           ) {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           } else {
@@ -1612,6 +1613,22 @@ const AIInterviewSession = ({
           }
         }
       },
+      onAutoplayBlocked: () => {
+        if (isAudioMuted || typeof window === 'undefined') return;
+        setStatusMessage(`Tap anywhere or click Replay to hear ${interviewerDisplayName}'s voice.`);
+        const unlockAndReplay = () => {
+          unlockInterviewAudio();
+          window.removeEventListener('pointerdown', unlockAndReplay, true);
+          window.removeEventListener('keydown', unlockAndReplay, true);
+          setStatusMessage('');
+          const latest = [...messagesRef.current].reverse().find((m) => m.role === 'ai');
+          if (latest?.content && !isAudioMuted && !isConcludingRef.current) {
+            speakResponse(latest.content, null, messagesRef.current.lastIndexOf(latest));
+          }
+        };
+        window.addEventListener('pointerdown', unlockAndReplay, { once: true, capture: true });
+        window.addEventListener('keydown', unlockAndReplay, { once: true, capture: true });
+      },
     });
 
     activeAudioQueueRef.current = audioQueue;
@@ -1967,6 +1984,7 @@ const AIInterviewSession = ({
   };
 
   const handleReplayCurrentQuestion = () => {
+    unlockInterviewAudio();
     if (latestAiMessage?.content) {
       const idx = messages.lastIndexOf(latestAiMessage);
       speakResponse(latestAiMessage.content, null, idx);
@@ -1974,6 +1992,7 @@ const AIInterviewSession = ({
   };
 
   const handleToggleAudioMute = () => {
+    unlockInterviewAudio();
     if (!isAudioMuted) {
       if (activeAudioQueueRef.current) activeAudioQueueRef.current.setMuted(true);
       stopAllAudio();

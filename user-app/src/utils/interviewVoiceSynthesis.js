@@ -196,6 +196,73 @@ const FEMALE_VOICE_NAMES = [
 // Active audio element & URL for neural audio playback
 let activeAudioElement = null;
 let activeAudioUrl = null;
+let sharedAudioElement = null;
+let isAudioUnlocked = false;
+
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+/**
+ * Returns a single persistent HTMLAudioElement so mobile browsers (iOS Safari /
+ * Android Chrome) keep autoplay permission across async TTS fetch callbacks.
+ */
+export const getSharedAudioElement = () => {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!sharedAudioElement) {
+    sharedAudioElement = new Audio();
+    sharedAudioElement.preload = 'auto';
+    sharedAudioElement.playsInline = true;
+    window._navaiSharedAudio = sharedAudioElement;
+  }
+  return sharedAudioElement;
+};
+
+/**
+ * Unlocks audio playback on mobile browsers during a user gesture.
+ */
+export const unlockInterviewAudio = () => {
+  if (typeof window === 'undefined') return;
+  if ('speechSynthesis' in window) {
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    } catch {}
+  }
+  const audio = getSharedAudioElement();
+  if (!audio || isAudioUnlocked) return;
+  // Do not interrupt currently playing speech
+  if (!audio.paused && audio.currentTime > 0) {
+    isAudioUnlocked = true;
+    return;
+  }
+  try {
+    const prevMuted = audio.muted;
+    audio.muted = true;
+    audio.src = SILENT_WAV_DATA_URI;
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        isAudioUnlocked = true;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = prevMuted;
+      }).catch(() => {
+        audio.muted = prevMuted;
+      });
+    }
+  } catch {}
+};
+
+if (typeof window !== 'undefined' && !window._navaiAudioUnlockBound) {
+  window._navaiAudioUnlockBound = true;
+  const onFirstGesture = () => {
+    unlockInterviewAudio();
+  };
+  window.addEventListener('pointerdown', onFirstGesture, { passive: true, capture: true });
+  window.addEventListener('touchstart', onFirstGesture, { passive: true, capture: true });
+  window.addEventListener('keydown', onFirstGesture, { passive: true, capture: true });
+}
 
 // Active utterance registry to prevent V8 garbage-collection during active speech
 const activeUtterances = new Set();
@@ -570,9 +637,12 @@ export const speakInterviewUtterance = (text, options = {}) => {
 
   if (activeAudioElement) {
     try {
+      activeAudioElement.onplay = null;
+      activeAudioElement.onended = null;
+      activeAudioElement.onerror = null;
       activeAudioElement.pause();
       activeAudioElement.currentTime = 0;
-      activeAudioElement.src = '';
+      activeAudioElement.removeAttribute('src');
     } catch {}
     activeAudioElement = null;
   }
@@ -656,8 +726,13 @@ export const speakInterviewUtterance = (text, options = {}) => {
         }
 
         const blobUrl = URL.createObjectURL(blob);
-        const audio = new Audio(blobUrl);
+        const audio = getSharedAudioElement() || new Audio();
+        audio.onplay = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.muted = false;
         audio.volume = volume;
+        audio.src = blobUrl;
         activeAudioElement = audio;
         activeAudioUrl = blobUrl;
 
@@ -740,9 +815,12 @@ export const stopInterviewSpeech = () => {
 
   if (activeAudioElement) {
     try {
+      activeAudioElement.onplay = null;
+      activeAudioElement.onended = null;
+      activeAudioElement.onerror = null;
       activeAudioElement.pause();
       activeAudioElement.currentTime = 0;
-      activeAudioElement.src = '';
+      activeAudioElement.removeAttribute('src');
     } catch {}
     activeAudioElement = null;
   }
