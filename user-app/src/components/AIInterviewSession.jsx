@@ -1184,7 +1184,14 @@ const AIInterviewSession = ({
       setSessionState('waiting_for_candidate');
       lastCandidateActivityRef.current = Date.now();
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        setStatusMessage('Microphone permission was denied. Allow mic access in your browser settings and tap the mic button to try again, or type your response below.');
+        const isInAppWebView =
+          typeof navigator !== 'undefined' &&
+          /FBAN|FBAV|Instagram|Line|WhatsApp|Snapchat|Twitter|LinkedInApp|; wv\)/i.test(navigator.userAgent || '');
+        setStatusMessage(
+          isInAppWebView
+            ? 'In-app browsers block mic access. Tap ⋮ (menu) → Open in Chrome/Browser, or type your answer.'
+            : 'Mic blocked. Tap the lock/settings icon in your address bar → Allow Microphone, or type your answer.'
+        );
       } else {
         setStatusMessage('Microphone is unavailable right now. You can type your response below.');
       }
@@ -2199,7 +2206,7 @@ const AIInterviewSession = ({
       {/* Mobile status banner (visible on Video Feeds tab when mic/STT feedback occurs) */}
       {mobileTab === 'video' && statusMessage && (
         <div className="lg:hidden px-3 py-2 bg-amber-50 dark:bg-[#231912] border-t border-amber-200 dark:border-[#FF9B32]/30 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
-          <span className="line-clamp-2 flex-1">{statusMessage}</span>
+          <span className="flex-1 leading-snug">{statusMessage}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {/type|denied|unavailable|interrupted/i.test(statusMessage) && (
               <button

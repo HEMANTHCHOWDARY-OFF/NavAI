@@ -1003,3 +1003,70 @@ export async function handleStt(request: Request, env: Env): Promise<Response> {
 
   return jsonResponse(sttRes as unknown as Record<string, unknown>);
 }
+
+/**
+ * POST /api/tts
+ * Neural text-to-speech via Cloudflare Workers AI (@cf/deepgram/aura-1).
+ * Returns audio/mpeg so streamingAudioQueue and interviewVoiceSynthesis play directly
+ * in production without needing the local Python Edge-TTS Vite dev middleware.
+ */
+export async function handleTts(request: Request, env: Env): Promise<Response> {
+  if (!env.AI) {
+    return jsonResponse({ error: 'TTS_UNAVAILABLE', message: 'Workers AI binding is not configured.' }, 503);
+  }
+
+  let body: { text?: string; voice?: string } = {};
+  try {
+    body = (await request.json()) as { text?: string; voice?: string };
+  } catch {
+    return jsonResponse({ error: 'BAD_REQUEST', message: 'Invalid JSON body.' }, 400);
+  }
+
+  const text = (body.text || '').trim().slice(0, 1500);
+  if (!text) {
+    return jsonResponse({ error: 'BAD_REQUEST', message: 'text is required.' }, 400);
+  }
+
+  const voiceStr = (body.voice || '').toLowerCase();
+  const isFemale = voiceStr.includes('ava') || voiceStr.includes('female') || voiceStr.includes('en-us');
+  const speaker = isFemale ? 'asteria' : 'orion';
+
+  try {
+    const aiResult = await (env.AI as unknown as {
+      run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+    }).run('@cf/deepgram/aura-1', {
+      text,
+      speaker,
+      encoding: 'mp3',
+    });
+
+    if (aiResult instanceof Response) {
+      return new Response(aiResult.body, {
+        status: aiResult.status,
+        headers: {
+          'Content-Type': aiResult.headers.get('Content-Type') || 'audio/mpeg',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    if (
+      aiResult instanceof ReadableStream ||
+      aiResult instanceof Uint8Array ||
+      aiResult instanceof ArrayBuffer
+    ) {
+      return new Response(aiResult as BodyInit, {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    return jsonResponse({ error: 'TTS_ERROR', message: 'Unexpected TTS output format.' }, 502);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'TTS generation failed';
+    return jsonResponse({ error: 'TTS_ERROR', message }, 502);
+  }
+}

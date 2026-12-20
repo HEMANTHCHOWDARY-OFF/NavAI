@@ -286,10 +286,9 @@ export const createStreamingAudioQueue = ({
       lastErr?.message
     );
 
-    // Only fall back to Web Speech if a strictly gender-matched local voice exists;
-    // otherwise simulate text reveal silently so the voice gender never switches mid-interview.
-    const matchedVoiceInfo = getActiveInterviewVoiceInfo(normalizedVoiceKey);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && matchedVoiceInfo.voice) {
+    // Fall back to Web Speech API whenever supported by the browser (including mobile/Android
+    // where getVoices() may return generic locale voices or populate asynchronously).
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       item.status = 'ready_webspeech';
       pumpGenerationQueue();
       checkAndPlayNext();
@@ -684,21 +683,15 @@ export const createStreamingAudioQueue = ({
       return;
     }
 
-    // Strict gender lock: ALWAYS pick a local voice matching the user's selected gender.
-    // Never allow the browser to fall back to its arbitrary default voice.
     const voiceInfo = getActiveInterviewVoiceInfo(normalizedVoiceKey);
-    if (!voiceInfo.voice) {
-      console.warn(
-        `[StreamingAudioQueue] No gender-matched Web Speech voice available for "${normalizedVoiceKey}". Using silent text reveal to preserve voice consistency.`
-      );
-      playSimulatedSentence(item);
-      return;
-    }
-
     const utterance = new SpeechSynthesisUtterance(item.cleanedText);
     currentSpeechUtterance = utterance;
-    utterance.voice = voiceInfo.voice;
-    utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale || 'en-US';
+    if (voiceInfo.voice) {
+      utterance.voice = voiceInfo.voice;
+      utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale || 'en-US';
+    } else {
+      utterance.lang = voiceInfo.locale || profile.locale || 'en-US';
+    }
     utterance.pitch = typeof profile.pitch === 'number' ? profile.pitch : 1.0;
     utterance.rate = typeof profile.rate === 'number' ? profile.rate : 1.05;
     utterance.volume = isMuted ? 0 : volume;

@@ -57,6 +57,7 @@ import {
   handleInterviewSpeaker,
   handleInterviewEvaluate,
   handleStt,
+  handleTts,
 } from './routes/ai-interview';
 import { AI_ROUTES } from '../../shared/aiRoutes.js';
 import {
@@ -186,6 +187,9 @@ export default {
     }
     if (path === AI_ROUTES.STT && request.method === 'POST') {
       return withCors(await handleStt(request, env));
+    }
+    if (path === '/api/tts' && request.method === 'POST') {
+      return withCors(await handleTts(request, env));
     }
     if (path === AI_ROUTES.SCREENING && request.method === 'POST') {
       return withCors(await handleScreening(request, env));

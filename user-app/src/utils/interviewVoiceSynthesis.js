@@ -473,6 +473,24 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
         localVoice = v;
       }
     }
+
+    // Mobile/Android fallback: system TTS voices (e.g. "English United Kingdom") often omit
+    // gender keywords. Pick a neutral English voice that is not the opposite gender.
+    if (!localVoice) {
+      let neutralBest = -1;
+      for (const v of voices) {
+        const lang = (v.lang || '').toLowerCase().replace(/_/g, '-');
+        const isWrongGender = normalizedKey === 'male' ? isFemaleMatch(v) : isMaleMatch(v);
+        if (isWrongGender || !lang.startsWith('en')) continue;
+        let score = 1;
+        if (lang === exactLocale || lang.startsWith(exactLocale)) score += 50;
+        if (v.default) score += 10;
+        if (score > neutralBest) {
+          neutralBest = score;
+          localVoice = v;
+        }
+      }
+    }
   }
 
   return {
@@ -513,15 +531,6 @@ const speakWithWebSpeech = (cleanedText, { voiceType, currentSession, onStart, o
   const profile = INTERVIEW_VOICE_PROFILES[normalizedKey] || INTERVIEW_VOICE_PROFILES.male;
   const voiceInfo = getActiveInterviewVoiceInfo(normalizedKey);
 
-  // Strict gender lock: never let the browser fall back to an arbitrary default voice
-  // that may be the opposite gender from the user's selected interviewer.
-  if (!voiceInfo.voice) {
-    console.warn(`[NavAI Voice] No gender-matched local Web Speech voice found for "${normalizedKey}". Skipping fallback speech to prevent voice gender switch.`);
-    if (onError) onError(new Error(`No matching local voice for ${normalizedKey}`));
-    if (onEnd) onEnd();
-    return;
-  }
-
   const chunks = splitTextIntoChunks(cleanedText);
 
   let currentChunkIndex = 0;
@@ -545,8 +554,12 @@ const speakWithWebSpeech = (cleanedText, { voiceType, currentSession, onStart, o
     const utterance = new SpeechSynthesisUtterance(chunkText);
     activeUtterances.add(utterance);
 
-    utterance.voice = voiceInfo.voice;
-    utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale;
+    if (voiceInfo.voice) {
+      utterance.voice = voiceInfo.voice;
+      utterance.lang = voiceInfo.voice.lang || voiceInfo.locale || profile.locale;
+    } else {
+      utterance.lang = voiceInfo.locale || profile.locale;
+    }
 
     utterance.pitch = typeof pitch === 'number' ? pitch : profile.pitch;
     utterance.rate = typeof rate === 'number' ? rate : profile.rate;
