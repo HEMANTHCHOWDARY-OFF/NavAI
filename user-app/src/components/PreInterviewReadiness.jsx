@@ -5,6 +5,7 @@ import {
   getActiveInterviewVoiceInfo,
   INTERVIEW_VOICE_PROFILES,
   preloadInterviewVoices,
+  unlockInterviewAudio,
 } from '../utils/interviewVoiceSynthesis';
 
 const CORE_PREPARATION_TIPS = [
@@ -60,6 +61,7 @@ const PreInterviewReadiness = ({
   const { interviewType, difficulty, voiceType, voiceSupport } = configuration;
 
   const [voiceDetails, setVoiceDetails] = useState({ displayName: '', isFallback: false });
+  const [isRequestingPermissions, setIsRequestingPermissions] = useState(false);
   const voiceProfile = INTERVIEW_VOICE_PROFILES[voiceType] || INTERVIEW_VOICE_PROFILES.ryan;
 
   useEffect(() => {
@@ -85,8 +87,9 @@ const PreInterviewReadiness = ({
     };
   }, [voiceType]);
 
-  const handleConfirmStart = () => {
-    // Unlock browser SpeechSynthesis engine synchronously within user click gesture
+  const handleConfirmStart = async () => {
+    // Unlock browser audio & SpeechSynthesis synchronously within user click gesture
+    unlockInterviewAudio();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         if (window.speechSynthesis.paused) {
@@ -98,6 +101,36 @@ const PreInterviewReadiness = ({
       } catch {}
     }
     stopInterviewSpeech();
+
+    // Prompt for Camera & Microphone permissions upfront on the user's Start Interview click
+    // so the browser asks immediately instead of failing silently in a background useEffect.
+    if (typeof window !== 'undefined' && window.isSecureContext && navigator?.mediaDevices?.getUserMedia) {
+      setIsRequestingPermissions(true);
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user' },
+            audio: true,
+          });
+        } catch (bothErr) {
+          // If no camera device exists or video constraints fail, still prompt for microphone
+          if (bothErr?.name !== 'NotAllowedError' && bothErr?.name !== 'PermissionDeniedError') {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } else {
+            throw bothErr;
+          }
+        }
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+        }
+      } catch (permErr) {
+        console.warn('[PreInterviewReadiness] Media permission prompt note:', permErr?.name || permErr?.message);
+      } finally {
+        setIsRequestingPermissions(false);
+      }
+    }
+
     if (onStartInterview) {
       onStartInterview();
     }
@@ -250,14 +283,19 @@ const PreInterviewReadiness = ({
           <button
             type="button"
             onClick={handleConfirmStart}
-            disabled={isLoading}
+            disabled={isLoading || isRequestingPermissions}
             className={`w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-xs sm:text-sm tracking-tight flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              isLoading
+              isLoading || isRequestingPermissions
                 ? 'bg-[#DDE3DD] dark:bg-[#1E1B19] text-[#667168] dark:text-[#8E9B91] cursor-wait'
                 : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white hover:bg-[#25563e] dark:hover:opacity-95 shadow-sm dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)] hover:scale-[1.01]'
             }`}
           >
-            {isLoading ? (
+            {isRequestingPermissions ? (
+              <>
+                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Requesting Camera &amp; Mic Access...</span>
+              </>
+            ) : isLoading ? (
               <>
                 <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 <span>Opening Interview Workspace...</span>
