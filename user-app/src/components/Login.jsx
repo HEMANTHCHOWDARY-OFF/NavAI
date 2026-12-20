@@ -12,7 +12,6 @@ const Login = () => {
 
   const {
     login,
-    loginAsDemo,
     loginWithSupabase,
     loginWithGoogle,
     resetPassword,
@@ -31,11 +30,6 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-
-  const handleDemoLogin = () => {
-    loginAsDemo();
-    navigate('/', { state: { justLoggedIn: true, isDemo: true } });
-  };
 
   const handleChange = (e) => {
     setFormData({
@@ -285,38 +279,6 @@ const Login = () => {
                   className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white py-3 px-4 rounded-xl font-medium tracking-tight transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] flex items-center justify-center space-x-2 mt-2"
                 >
                   {isLoading ? <span>Signing in...</span> : <span>Sign In →</span>}
-                </button>
-
-                {/* Instant Demo View Access - No Auth Required */}
-                <div className="relative my-3 pt-1">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-[#DDE3DD] dark:border-white/10"></div>
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="bg-[#F7F8F3] lg:bg-[#FFFFFF] dark:bg-[#050505] lg:dark:bg-[#0E0E0E] px-2 text-[#667168] dark:text-[#8E8B85]">
-                      or test directly
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleDemoLogin}
-                  disabled={isLoading}
-                  className="w-full flex items-center justify-between py-3 px-4 rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 border-2 border-dashed border-[#2F6B4F]/40 dark:border-[#FF7028]/40 hover:border-[#2F6B4F] dark:hover:border-[#FF7028] bg-[#FFFFFF] lg:bg-[#F7F8F3] hover:bg-[#D8E8DC]/40 dark:bg-white/5 dark:hover:bg-white/10 text-[#2F6B4F] dark:text-[#FF9B32] shadow-sm group cursor-pointer"
-                  title="Explore NavAI workspace instantly without logging in"
-                >
-                  <div className="flex items-center space-x-2.5">
-                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028] transition-transform group-hover:scale-110 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                    <span className="font-semibold text-[#17221B] dark:text-white">Demo View</span>
-                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] hidden sm:inline">(No Auth Required)</span>
-                  </div>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-[#2F6B4F]/10 dark:bg-[#FF7028]/20 text-[#2F6B4F] dark:text-[#FF9B32] font-semibold">
-                    Instant Access &rarr;
-                  </span>
                 </button>
 
                 {/* Create Account Navigation */}

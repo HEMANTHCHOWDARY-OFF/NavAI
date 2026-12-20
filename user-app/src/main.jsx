@@ -10,6 +10,7 @@ import { SidebarProvider } from './contexts/SidebarContext.jsx'
 import AppLayout from './components/AppLayout.jsx'
 import Login from './components/Login.jsx'
 import Register from './components/Register.jsx'
+import ResetPassword from './components/ResetPassword.jsx'
 import Onboarding from './components/Onboarding.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -63,18 +64,25 @@ const OnboardingRoute = ({ children }) => {
 
 // Public Route Component (redirects to / when already authenticated)
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, authEvent } = useAuth();
   if (isLoading) {
     return <PageLoadingSkeleton variant="auth" />;
+  }
+  if (authEvent === 'PASSWORD_RECOVERY') {
+    return <Navigate to="/reset-password" replace />;
   }
   return isAuthenticated ? <Navigate to="/" replace /> : children;
 };
 
 // Home Route Component: renders LandingPage for guests, AppLayout for authenticated users with completed onboarding
 const HomeRoute = () => {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, authEvent } = useAuth();
   if (isLoading) {
     return <PageLoadingSkeleton variant="workspace" />;
+  }
+
+  if (authEvent === 'PASSWORD_RECOVERY') {
+    return <Navigate to="/reset-password" replace />;
   }
 
   if (!isAuthenticated) {
@@ -170,6 +178,7 @@ const App = () => {
         <Route path="/demo" element={<DemoRoute />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/onboarding" element={
           <OnboardingRoute>
             <Onboarding />

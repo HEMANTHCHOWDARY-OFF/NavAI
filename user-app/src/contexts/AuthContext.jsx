@@ -368,7 +368,16 @@ export const AuthProvider = ({ children }) => {
   // Supabase Password Reset Email
   const resetPassword = async (email) => {
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/login',
+      redirectTo: window.location.origin + '/reset-password',
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  // Supabase Update Password (used after recovery link or when signed in)
+  const updatePassword = async (newPassword) => {
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword,
     });
     if (error) throw error;
     return data;
@@ -590,6 +599,7 @@ export const AuthProvider = ({ children }) => {
     loginWithSupabase,
     loginWithGoogle,
     resetPassword,
+    updatePassword,
     resendConfirmationEmail,
     updateProfile,
     saveOnboardingDetails,
