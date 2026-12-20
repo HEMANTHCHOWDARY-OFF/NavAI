@@ -634,12 +634,19 @@ const AIInterviewSession = ({
 
   useEffect(() => {
     preloadInterviewVoices();
+    const handleFirstGesture = () => {
+      unlockInterviewAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { once: true, capture: true });
+    window.addEventListener('keydown', handleFirstGesture, { once: true, capture: true });
     const updateVoice = () => setVoiceInfo(getActiveInterviewVoiceInfo(selectedVoiceType));
     updateVoice();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = updateVoice;
     }
     return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture, true);
+      window.removeEventListener('keydown', handleFirstGesture, true);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.onvoiceschanged = null;
       }

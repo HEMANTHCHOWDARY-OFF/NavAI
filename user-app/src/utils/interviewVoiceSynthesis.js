@@ -244,8 +244,10 @@ export const unlockInterviewAudio = () => {
     if (p && typeof p.then === 'function') {
       p.then(() => {
         isAudioUnlocked = true;
-        audio.pause();
-        audio.currentTime = 0;
+        if (audio.src === SILENT_WAV_DATA_URI) {
+          audio.pause();
+          audio.currentTime = 0;
+        }
         audio.muted = prevMuted;
       }).catch(() => {
         audio.muted = prevMuted;
