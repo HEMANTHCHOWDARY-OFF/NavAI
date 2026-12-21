@@ -16,6 +16,7 @@ import {
   runInterviewTurn,
   createWorkerLLM,
   normalizeInterviewType,
+  extractNameFromResume,
   TERMINAL,
 } from '../utils/interviewConductEngine.js';
 import { createStreamingAudioQueue } from '../utils/streamingAudioQueue.js';
@@ -89,6 +90,21 @@ const AIInterviewSession = ({
   // Session state (orchestrator-compatible + conduct tracking)
   // ---------------------------------------------------------------------------
   const nowIso = new Date().toISOString();
+  const initialPendingQuestion =
+    initialMessages.find((m) => m.role === 'ai')?.content ||
+    interviewData.openingMessage ||
+    'Tell me about yourself and your recent technical work.';
+  const initialCandidateName =
+    interviewData.candidateName ||
+    resumeAnalysis?.candidateName ||
+    extractNameFromResume(resumeContext) ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    '';
+  const initialResumeSummary =
+    interviewData.resumeSummary ||
+    resumeAnalysis?.summary ||
+    (resumeContext ? resumeContext.trim().slice(0, 1200) : '');
   const [session, setSession] = useState(
     interviewData.sessionRecord
       ? {
@@ -96,6 +112,19 @@ const AIInterviewSession = ({
           voice_type: interviewData.sessionRecord.voice_type || selectedVoiceType,
           interview_mode: interviewType,
           session_state: 'ACTIVE_INTERVIEW',
+          current_phase: interviewData.sessionRecord.current_phase || 'INTRODUCTION',
+          pending_question: interviewData.sessionRecord.pending_question || initialPendingQuestion,
+          intro_answered: Boolean(interviewData.sessionRecord.intro_answered),
+          identity_mismatch_asked: Boolean(interviewData.sessionRecord.identity_mismatch_asked),
+          identity_mismatch_resolved: Boolean(interviewData.sessionRecord.identity_mismatch_resolved),
+          candidate_name: interviewData.sessionRecord.candidate_name || initialCandidateName,
+          resume_summary: interviewData.sessionRecord.resume_summary || initialResumeSummary,
+          target_role:
+            interviewData.sessionRecord.target_role ||
+            interviewData.targetRole ||
+            interviewData.role ||
+            resumeAnalysis?.targetRole ||
+            'Software Engineer',
           last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
           created_at: interviewData.sessionRecord.created_at || nowIso,
           presence_check_count: interviewData.sessionRecord.presence_check_count || 0,
@@ -104,6 +133,7 @@ const AIInterviewSession = ({
           current_difficulty_level: interviewData.sessionRecord.current_difficulty_level || difficulty,
           consecutive_strong_answers: interviewData.sessionRecord.consecutive_strong_answers || 0,
           consecutive_weak_answers: interviewData.sessionRecord.consecutive_weak_answers || 0,
+          consecutive_dont_knows: interviewData.sessionRecord.consecutive_dont_knows || 0,
           evaluation_evidence: interviewData.sessionRecord.evaluation_evidence || [],
           conduct: interviewData.sessionRecord.conduct || undefined,
           resume_analysis: resumeAnalysis,
@@ -115,18 +145,13 @@ const AIInterviewSession = ({
           current_primary_index: 0,
           current_question_number: 1,
           current_phase: 'INTRODUCTION',
-          pending_question:
-            initialMessages.find((m) => m.role === 'ai')?.content ||
-            interviewData.openingMessage ||
-            'Tell me about yourself and your recent technical work.',
+          pending_question: initialPendingQuestion,
           intro_answered: false,
-          candidate_name:
-            interviewData.candidateName ||
-            user?.user_metadata?.full_name ||
-            user?.user_metadata?.name ||
-            '',
+          identity_mismatch_asked: false,
+          identity_mismatch_resolved: false,
+          candidate_name: initialCandidateName,
+          resume_summary: initialResumeSummary,
           covered_topics: ['Introduction'],
-          resume_summary: interviewData.resumeSummary || '',
           current_followup_count: 0,
           current_reask_count: 0,
           current_probe_count: 0,
@@ -137,11 +162,12 @@ const AIInterviewSession = ({
           voice_type: selectedVoiceType,
           interview_mode: interviewType,
           target_role:
-            interviewData.targetRole || interviewData.role || resumeAnalysis?.targetRole || '',
+            interviewData.targetRole || interviewData.role || resumeAnalysis?.targetRole || 'Software Engineer',
           difficulty,
           current_difficulty_level: difficulty,
           consecutive_strong_answers: 0,
           consecutive_weak_answers: 0,
+          consecutive_dont_knows: 0,
           last_candidate_activity_at: nowIso,
           created_at: nowIso,
           presence_check_count: 0,
@@ -223,7 +249,6 @@ const AIInterviewSession = ({
 
   // Dev startup check: verify required interview AI gateway routes exist on the Worker.
   const [missingGatewayRoutes, setMissingGatewayRoutes] = useState([]);
-  const [isDegradedMode, setIsDegradedMode] = useState(false);
   const [turnErrorState, setTurnErrorState] = useState(null); // { message, retryText } | null
   useEffect(() => {
     if (!import.meta.env?.DEV) return;
@@ -399,6 +424,15 @@ const AIInterviewSession = ({
       (incomingAnalysis && !sessionRef.current?.resume_analysis)
     ) {
       setSession((prev) => {
+        const extractedProjects = Array.isArray(incomingAnalysis?.projects)
+          ? incomingAnalysis.projects
+              .map((p) => (typeof p === 'string' ? p : p?.name || p?.title || ''))
+              .filter(Boolean)
+              .join(', ')
+          : prev.projects || '';
+        const extractedSkills = Array.isArray(incomingAnalysis?.skills)
+          ? incomingAnalysis.skills.filter(Boolean).join(', ')
+          : prev.skills || '';
         const next = {
           ...prev,
           id: interviewData.interviewId || prev.id,
@@ -408,16 +442,25 @@ const AIInterviewSession = ({
               : prev.planned_questions,
           planned_question_count: interviewData.planned_question_count || prev.planned_question_count,
           resume_analysis: incomingAnalysis || prev.resume_analysis,
+          resume_summary: incomingAnalysis?.summary || prev.resume_summary || '',
+          candidate_name:
+            incomingAnalysis?.candidateName ||
+            extractNameFromResume(resumeContext) ||
+            prev.candidate_name ||
+            '',
+          target_role: incomingAnalysis?.targetRole || prev.target_role || 'Software Engineer',
+          projects: extractedProjects,
+          skills: extractedSkills,
         };
         sessionRef.current = next;
         return next;
       });
     }
-  }, [interviewData.interviewId, interviewData.planned_questions, interviewData.planned_question_count, interviewData.resumeAnalysis]);
+  }, [interviewData.interviewId, interviewData.planned_questions, interviewData.planned_question_count, interviewData.resumeAnalysis, resumeContext]);
 
   const interviewerDisplayName =
-    selectedVoiceType === 'ava' || selectedVoiceType === 'emma' || selectedVoiceType === 'female'
-      ? 'Ava'
+    selectedVoiceType === 'emma' || selectedVoiceType === 'ava' || selectedVoiceType === 'female'
+      ? 'Emma'
       : 'Ryan';
   const interviewerAvatarUrl =
     selectedVoiceType === 'ava' || selectedVoiceType === 'emma' || selectedVoiceType === 'female'
@@ -1069,22 +1112,8 @@ const AIInterviewSession = ({
       lastCandidateActivityRef.current = Date.now();
       if (presenceCheckActive) handleDismissPresenceCheck();
 
-      // Create/resume AudioContext and acquire mic stream BEFORE any async sleep
-      // so mobile browsers (iOS Safari / Android Chrome) preserve the user gesture.
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      let audioCtx = null;
-      if (AudioCtx) {
-        try {
-          audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-          }
-          audioContextRef.current = audioCtx;
-        } catch {
-          audioCtx = null;
-        }
-      }
-
+      // Acquire mic stream FIRST inside the user tap gesture (before AudioContext)
+      // so mobile browsers (Android Chrome / iOS Safari) always preserve transient activation.
       let stream = audioStreamRef.current;
       const hasLiveTrack = stream?.getAudioTracks?.().some((t) => t.readyState === 'live');
       if (!hasLiveTrack) {
@@ -1102,7 +1131,8 @@ const AIInterviewSession = ({
           if (
             constraintErr?.name !== 'NotAllowedError' &&
             constraintErr?.name !== 'PermissionDeniedError' &&
-            constraintErr?.name !== 'NotFoundError'
+            constraintErr?.name !== 'NotFoundError' &&
+            constraintErr?.name !== 'SecurityError'
           ) {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           } else {
@@ -1114,6 +1144,20 @@ const AIInterviewSession = ({
       stream.getAudioTracks().forEach((t) => {
         t.enabled = true;
       });
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      if (AudioCtx) {
+        try {
+          audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          audioContextRef.current = audioCtx;
+        } catch {
+          audioCtx = null;
+        }
+      }
 
       const msSinceTts = Date.now() - lastTtsEndedAtRef.current;
       if (lastTtsEndedAtRef.current > 0 && msSinceTts < 300) {
@@ -1210,15 +1254,32 @@ const AIInterviewSession = ({
       console.error('[AIInterviewSession] Microphone capture error:', err);
       setSessionState('waiting_for_candidate');
       lastCandidateActivityRef.current = Date.now();
-      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+      if (
+        err?.name === 'NotAllowedError' ||
+        err?.name === 'PermissionDeniedError' ||
+        err?.name === 'SecurityError'
+      ) {
+        let actualMicState = null;
+        if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+          try {
+            const st = await navigator.permissions.query({ name: 'microphone' });
+            actualMicState = st?.state || null;
+          } catch {}
+        }
         const isInAppWebView =
           typeof navigator !== 'undefined' &&
           /FBAN|FBAV|Instagram|Line|WhatsApp|Snapchat|Twitter|LinkedInApp|; wv\)/i.test(navigator.userAgent || '');
-        setStatusMessage(
-          isInAppWebView
-            ? 'In-app browsers block mic access. Tap ⋮ (menu) → Open in Chrome/Browser, or type your answer.'
-            : 'Mic blocked. Tap the lock/settings icon in your address bar → Allow Microphone, or type your answer.'
-        );
+        if (actualMicState === 'prompt') {
+          setStatusMessage('Mic permission was not allowed yet. Tap Speak Answer and choose Allow.');
+        } else if (isInAppWebView) {
+          setStatusMessage('In-app browsers block mic access. Tap Open in Chrome, or type your answer.');
+        } else {
+          setStatusMessage('Mic blocked by browser settings. Tap the lock/tune icon in your address bar → Allow Microphone, or open in Chrome.');
+        }
+      } else if (err?.name === 'NotReadableError' || err?.name === 'TrackStartError') {
+        setStatusMessage('Microphone is busy in another app. Close it and tap Speak Answer again.');
+      } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
+        setStatusMessage('No microphone detected on this device. You can type your response below.');
       } else {
         setStatusMessage('Microphone is unavailable right now. You can type your response below.');
       }
@@ -1757,9 +1818,6 @@ const AIInterviewSession = ({
       const { session: nextSession, decision } = turnResult;
       finalTurnResult = turnResult;
       activeDecisionRef.current = decision;
-      if (decision?.degraded) {
-        setIsDegradedMode(true);
-      }
 
       const finalSpokenText = decision?.spoken_response || accumulatedAiText;
       if (isAudioMuted && finalSpokenText) {
@@ -1786,7 +1844,22 @@ const AIInterviewSession = ({
 
       // The audio queue may have finished before the engine returned (very short replies)
       audioQueue.markStreamComplete();
-      if (isAudioQueueDone) checkTurnFullCompletion();
+      if (isAudioQueueDone) {
+        checkTurnFullCompletion();
+      } else if (
+        turnResult?.isInterviewComplete ||
+        decision?.action === 'CLOSE' ||
+        decision?.isTerminal
+      ) {
+        // Hard safety net: never leave the interview open after a terminal/closing decision
+        // even if mobile audio playback is blocked or onend never fires.
+        setTimeout(() => {
+          if (!hasConcludedRef.current && !isConcludingRef.current) {
+            isAudioQueueDone = true;
+            checkTurnFullCompletion();
+          }
+        }, 8000);
+      }
     } catch (turnErr) {
       try {
         audioQueue.cancel();
@@ -1948,8 +2021,12 @@ const AIInterviewSession = ({
         terminalReason,
         evaluationEvidence: sessionRef.current.evaluation_evidence,
         conduct: sessionRef.current.conduct,
-        plannedQuestionsCount: sessionRef.current.planned_question_count || 12,
-        useLlmNarrative: false,
+        plannedQuestionsCount: Math.max(
+          (sessionRef.current.evaluation_evidence || []).length,
+          1
+        ),
+        llm: llmRef.current,
+        useLlmNarrative: true,
       });
 
       if (sessionRef.current?.id && user?.id) {
@@ -2091,15 +2168,6 @@ const AIInterviewSession = ({
         </div>
       )}
 
-      {isDegradedMode && (
-        <div
-          role="status"
-          className="px-4 py-1.5 text-xs font-medium bg-amber-50 text-amber-800 border-b border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/50 flex-shrink-0"
-        >
-          AI analysis is limited right now. Your interview continues safely, and final feedback will reflect degraded turns honestly.
-        </div>
-      )}
-
       {turnErrorState && (
         <div
           role="alert"
@@ -2163,7 +2231,7 @@ const AIInterviewSession = ({
           <div className="h-1/2 min-h-0">
             <AIInterviewerPanel
               interviewerName={interviewerDisplayName}
-              interviewerTitle="AI Interviewer"
+              interviewerTitle="Technical Interviewer"
               avatarUrl={interviewerAvatarUrl}
               sessionState={sessionState}
               currentQuestionText={currentQuestionText}
@@ -2235,7 +2303,17 @@ const AIInterviewSession = ({
         <div className="lg:hidden px-3 py-2 bg-amber-50 dark:bg-[#231912] border-t border-amber-200 dark:border-[#FF9B32]/30 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
           <span className="flex-1 leading-snug">{statusMessage}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/type|denied|unavailable|interrupted/i.test(statusMessage) && (
+            {/open in chrome|blocked|in-app/i.test(statusMessage) &&
+              typeof navigator !== 'undefined' &&
+              /Android/i.test(navigator.userAgent || '') && (
+                <a
+                  href={`intent://${window.location.host}${window.location.pathname}${window.location.search}${window.location.hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end`}
+                  className="px-2.5 py-1 rounded-lg bg-amber-900/15 dark:bg-white/15 text-amber-950 dark:text-white font-semibold text-[11px] cursor-pointer whitespace-nowrap"
+                >
+                  Chrome
+                </a>
+              )}
+            {/type|denied|unavailable|interrupted|blocked/i.test(statusMessage) && (
               <button
                 type="button"
                 onClick={() => {

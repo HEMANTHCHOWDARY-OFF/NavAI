@@ -55,7 +55,7 @@ export const getQuestionCategoryForTurn = ({
 
 export const getDefaultOpeningForType = ({
   interviewType = 'Technical',
-  personaName = 'Ava',
+  personaName = 'Ryan',
   candidateName = '',
   fallbackQuestion = null,
 } = {}) => {
@@ -77,6 +77,232 @@ export const getDefaultOpeningForType = ({
     topicOrSkill: 'Introduction',
   };
 };
+
+const NON_NAME_TOKENS = new Set([
+  'a', 'an', 'the', 'ready', 'good', 'fine', 'sorry', 'currently', 'working', 'pursuing',
+  'from', 'here', 'not', 'interested', 'done', 'confused', 'sure', 'student', 'developer',
+  'engineer', 'fresher', 'experienced', 'based', 'frontend', 'backend', 'fullstack', 'full',
+  'java', 'python', 'react', 'node', 'software', 'senior', 'junior', 'computer', 'final',
+  'third', 'second', 'first', 'graduate', 'graduated', 'living', 'looking', 'applying',
+  'happy', 'glad', 'excited', 'nervous', 'honestly', 'actually', 'basically', 'telling',
+  'asking', 'saying', 'doing', 'trying', 'able', 'unable', 'very', 'quite', 'also', 'just',
+  'front', 'back', 'sir', 'mam', 'maam', 'speaking', 'calling', 'introducing', 'myself',
+  'available', 'prepared', 'okay', 'ok', 'yes', 'no', 'well', 'great', 'greatly', 'passionate',
+  'enthusiastic', 'skilled', 'proficient', 'familiar', 'comfortable', 'focused', 'building',
+  'learning', 'studying', 'completed', 'btech', 'mtech', 'bca', 'mca', 'bsc', 'msc', 'be',
+  'computer', 'science', 'information', 'technology', 'data', 'ai', 'ml', 'web', 'mobile',
+]);
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+/**
+ * Extracts a candidate name heuristically from the top lines of resume text
+ * when structured resume analysis has not yet completed.
+ */
+export function extractNameFromResume(resumeText = '') {
+  const lines = String(resumeText || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  const rejectWords = /(@|http|www|phone|mobile|email|resume|curriculum|vitae|summary|objective|education|skills|experience|projects|linkedin|github|\d{4,})/i;
+  for (const line of lines) {
+    if (rejectWords.test(line)) continue;
+    const cleaned = line.replace(/[^a-zA-Z.\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+    const parts = cleaned.split(' ').filter(Boolean);
+    if (parts.length >= 2 && parts.length <= 4 && cleaned.length >= 5 && cleaned.length <= 45) {
+      const looksLikeName = parts.every((p) => /^[A-Z][a-zA-Z.'-]*$/.test(p) || /^[A-Z]\.?$/.test(p));
+      if (looksLikeName) return cleaned;
+    }
+  }
+  return '';
+}
+
+/**
+ * Deterministic backup check for candidate identity/name mismatch against resume name.
+ * Minor STT typos (e.g., "Hemant" vs "Hemanth") are tolerated; clearly different names
+ * (e.g., "D. Himesh" vs "Hemanth Chaudhary") return { mismatch: true, spokenName, resumeName }.
+ */
+export function detectIdentityMismatch(answer = '', resumeCandidateName = '') {
+  const resumeName = String(resumeCandidateName || '').trim();
+  if (!resumeName || resumeName.toLowerCase() === 'candidate') {
+    return { mismatch: false, spokenName: '', resumeName: '' };
+  }
+
+  const text = String(answer || '').replace(/\u2019|\u2018/g, "'").trim();
+  const patterns = [
+    /\b(?:my\s+name\s+is|i\s+am|i'm|this\s+is)\s+([a-zA-Z](?:\.?)\s+[a-zA-Z]{2,20}|[a-zA-Z]{2,20}(?:\s+[a-zA-Z]{2,20}){0,2})\b/i,
+  ];
+
+  let rawCandidate = '';
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m && m[1]) {
+      rawCandidate = m[1].trim();
+      break;
+    }
+  }
+  if (!rawCandidate) {
+    return { mismatch: false, spokenName: '', resumeName };
+  }
+
+  // Trim trailing non-name words ("D Himesh in front of you" -> "D Himesh")
+  const rawTokens = rawCandidate.split(/\s+/).filter(Boolean);
+  const kept = [];
+  for (const tok of rawTokens) {
+    const low = tok.toLowerCase().replace(/[^a-z]/g, '');
+    if (!low) continue;
+    if (low === 'in' || low === 'from' || low === 'here' || low === 'and' || low === 'with' || low === 'currently' || low === 'working') {
+      break;
+    }
+    if (low.length === 1) {
+      kept.push(tok);
+      continue;
+    }
+    if (NON_NAME_TOKENS.has(low)) {
+      break;
+    }
+    kept.push(tok);
+  }
+
+  const significantSpoken = kept
+    .map((t) => t.toLowerCase().replace(/[^a-z]/g, ''))
+    .filter((t) => t.length >= 3);
+
+  if (significantSpoken.length === 0) {
+    return { mismatch: false, spokenName: '', resumeName };
+  }
+
+  const resumeTokens = resumeName
+    .toLowerCase()
+    .split(/\s+/)
+    .map((t) => t.replace(/[^a-z]/g, ''))
+    .filter((t) => t.length >= 3);
+
+  if (resumeTokens.length === 0) {
+    return { mismatch: false, spokenName: '', resumeName };
+  }
+
+  const matchesResume = significantSpoken.some((s) =>
+    resumeTokens.some((r) => {
+      if (s === r) return true;
+      if (s.length >= 4 && r.length >= 4 && levenshtein(s, r) <= 1) return true;
+      if (s.length >= 5 && r.length >= 5 && (s.startsWith(r.slice(0, 5)) || r.startsWith(s.slice(0, 5)))) return true;
+      return false;
+    })
+  );
+
+  if (matchesResume) {
+    return { mismatch: false, spokenName: kept.join(' '), resumeName };
+  }
+
+  return {
+    mismatch: true,
+    spokenName: kept.join(' '),
+    resumeName,
+  };
+}
+
+/**
+ * Runs the silent Judge LLM with a strict timeout so live voice turns stay responsive.
+ * Returns { judgment, degraded }.
+ */
+async function runJudgeWithTimeout({
+  llm,
+  systemPrompt,
+  userPrompt,
+  timeoutMs = 4500,
+  signal,
+}) {
+  if (!llm || typeof llm.chat !== 'function') {
+    return { judgment: null, degraded: true };
+  }
+
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) return { judgment: null, degraded: true };
+    signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    try {
+      controller.abort();
+    } catch {}
+  }, timeoutMs);
+
+  try {
+    const raw = await llm.chat({
+      systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }],
+      model: DEFAULT_JUDGE_MODEL,
+      temperature: 0.15,
+      maxTokens: 360,
+      jsonMode: true,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onParentAbort);
+
+    const parsed = safeParseJson(raw, null);
+    if (!parsed || typeof parsed !== 'object') {
+      return { judgment: null, degraded: true };
+    }
+
+    let score = typeof parsed.score === 'number' && !Number.isNaN(parsed.score) ? parsed.score : 5;
+    if (score > 10) score = Math.round(score / 10);
+    score = Math.max(0, Math.min(10, Math.round(score * 10) / 10));
+
+    let clarity = typeof parsed.clarity === 'number' && !Number.isNaN(parsed.clarity) ? parsed.clarity : 5;
+    if (clarity > 10) clarity = Math.round(clarity / 10);
+    clarity = Math.max(0, Math.min(10, Math.round(clarity * 10) / 10));
+
+    const behavior = VALID_BEHAVIORS.has(parsed.behavior) ? parsed.behavior : 'professional';
+    const action = VALID_ACTIONS.has(parsed.action) ? parsed.action : 'follow_up';
+    const severity = Math.max(0, Math.min(3, Number(parsed.severity) || 0));
+
+    return {
+      degraded: false,
+      judgment: {
+        behavior,
+        verdict: typeof parsed.verdict === 'string' && parsed.verdict.trim() ? parsed.verdict.trim() : behavior,
+        severity,
+        score,
+        clarity,
+        identity_mismatch: Boolean(parsed.identity_mismatch),
+        spoken_name: typeof parsed.spoken_name === 'string' ? parsed.spoken_name.trim() : '',
+        strengths: Array.isArray(parsed.strengths) ? parsed.strengths.filter(Boolean).slice(0, 3) : [],
+        gaps: Array.isArray(parsed.gaps) ? parsed.gaps.filter(Boolean).slice(0, 3) : [],
+        anchor: typeof parsed.anchor === 'string' ? parsed.anchor.trim() : '',
+        misconduct_quote: typeof parsed.misconduct_quote === 'string' ? parsed.misconduct_quote.trim() : '',
+        action,
+        next_topic: typeof parsed.next_topic === 'string' ? parsed.next_topic.trim() : '',
+        directive: typeof parsed.directive === 'string' ? parsed.directive.trim() : '',
+        ...(parsed.star && typeof parsed.star === 'object' ? { star: parsed.star } : {}),
+      },
+    };
+  } catch (err) {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onParentAbort);
+    if (signal?.aborted) throw err;
+    console.warn('[interviewConductEngine] Judge call degraded:', err?.message);
+    return { judgment: null, degraded: true };
+  }
+}
 
 /**
  * Generates a fresh type-matched opening question with a 5-second timeout fallback.
@@ -547,6 +773,17 @@ export const runInterviewTurn = async ({
   const intentResult = classifyCandidateIntent(answer);
   let resolvedIntent = intentResult.intent;
 
+  // If the interviewer just asked whether to end/conclude and the candidate confirms, end immediately
+  const interviewerAskedToEnd =
+    /\b(?:should\s+we|would\s+you\s+like\s+to|do\s+you\s+want\s+to)\s+(?:end|conclude|stop|wrap\s+up)\b/i.test(askedQuestion) ||
+    /\b(?:or\s+(?:should|shall)\s+we\s+(?:end|conclude|stop)\s+(?:the\s+interview\s+)?now)\b/i.test(askedQuestion);
+  if (
+    interviewerAskedToEnd &&
+    /^(?:yes|yeah|yep|sure|ok|okay|alright|fine|end|end\s+then|end\s+it|conclude|stop|please)(?:\s+(?:please|then|now|sir|ma'?am|mam))?\s*[.!?]*$/i.test(answer.trim())
+  ) {
+    resolvedIntent = INTENT_TYPES.END_REQUEST;
+  }
+
   // Escalate repeated refusal within 3 turns to END_REQUEST
   if (
     resolvedIntent === INTENT_TYPES.REFUSAL &&
@@ -772,8 +1009,13 @@ export const runInterviewTurn = async ({
     };
   }
 
+  // Also handle explicit refusal or technical questions inside SMALL_TALK? Wait: if candidate explicitly asks a question or gives a name mismatch, do NOT skip!
+  const smallTalkMismatch =
+    !session?.identity_mismatch_resolved
+      ? detectIdentityMismatch(answer, candidateName || session?.resume_analysis?.candidateName || extractNameFromResume(resumeText || ''))
+      : { mismatch: false };
   // 1e-bis. SMALL_TALK / pure greetings / filler acknowledgements (NEVER advance phase or pending question)
-  if (resolvedIntent === INTENT_TYPES.SMALL_TALK) {
+  if (resolvedIntent === INTENT_TYPES.SMALL_TALK && !smallTalkMismatch.mismatch) {
     if (onDecision) {
       onDecision({
         action: 'redirect',
@@ -1248,17 +1490,239 @@ export const runInterviewTurn = async ({
     };
   }
 
-  // 3. Fast parallel Speaker phase with full [STATE] context
-  const questionCategory = nextPhase;
-  const nextTopicCue = currentPlanned?.topicOrSkill || nextPhase;
-  let degraded = false;
+  // 3. Two-phase Judge -> Speaker evaluation pipeline (real human hiring bar)
+  const resumeSummary =
+    session?.resume_summary ||
+    (resumeText ? resumeText.trim().slice(0, 1200) : '');
+  const effectiveCandidateName =
+    candidateName ||
+    session?.resume_analysis?.candidateName ||
+    extractNameFromResume(resumeText || resumeSummary) ||
+    '';
+
+  const identityCheck =
+    !session?.identity_mismatch_resolved
+      ? detectIdentityMismatch(answer, effectiveCandidateName)
+      : { mismatch: false, spokenName: '', resumeName: effectiveCandidateName };
+
+  // Build concise Judge prompt with full context
+  const recentForJudge = history
+    .slice(-6)
+    .filter((m) => m && m.content && (m.role === 'user' || m.role === 'ai'))
+    .map((m) => `${m.role === 'ai' ? 'Interviewer' : 'Candidate'}: ${m.content}`)
+    .join('\n');
+
+  const judgeSystemPrompt = buildEvaluatorPrompt({ interviewType });
+  const judgeUserPrompt = `INTERVIEW CONTEXT:
+- Type: ${interviewType} | Difficulty: ${currentDifficulty} | Target Role: ${targetRole}
+- Elapsed Time: ${elapsedTimeStr} | Phase: ${currentPhase} | Follow-ups Already Asked On This Question: ${followupCount}
+- Resume Candidate Name: ${effectiveCandidateName || 'Unknown'}
+- Resume Summary: ${resumeSummary || 'None provided'}
+- Already Covered Topics: ${existingCoveredTopics.join(', ') || 'None yet'}
+
+RECENT CONVERSATION:
+${recentForJudge || '(Start of interview)'}
+
+PENDING QUESTION BEING ANSWERED:
+${pendingQuestion}
+
+CANDIDATE'S LATEST MESSAGE:
+${answer}`;
+
+  if (onPerfMark) onPerfMark('t3');
+  const { judgment: rawJudgment, degraded: judgeDegraded } = await runJudgeWithTimeout({
+    llm,
+    systemPrompt: judgeSystemPrompt,
+    userPrompt: judgeUserPrompt,
+    timeoutMs: 4500,
+    signal,
+  });
+  if (onPerfMark) onPerfMark('t4');
+
+  let judgment = rawJudgment || {
+    behavior: 'professional',
+    verdict: 'partial',
+    severity: 0,
+    score: null,
+    clarity: null,
+    identity_mismatch: false,
+    spoken_name: '',
+    strengths: [],
+    gaps: [],
+    anchor: '',
+    misconduct_quote: '',
+    action: followupCount < MAX_FOLLOWUPS ? 'follow_up' : 'next_question',
+    next_topic: '',
+    directive: '',
+  };
+
+  // Apply deterministic identity-mismatch backup if not already resolved
+  if (
+    !session?.identity_mismatch_resolved &&
+    (identityCheck.mismatch || judgment.identity_mismatch)
+  ) {
+    const mismatchSpoken = identityCheck.spokenName || judgment.spoken_name || 'a different name';
+    const mismatchResume = effectiveCandidateName || 'the resume name';
+    judgment = {
+      ...judgment,
+      identity_mismatch: true,
+      spoken_name: mismatchSpoken,
+      verdict: 'identity_mismatch',
+      action: 'follow_up',
+      directive: `Politely point out that the resume lists "${mismatchResume}" while the candidate introduced themselves as "${mismatchSpoken}". Ask them to clarify why the names differ before continuing. Do NOT call them "${mismatchResume}" yet.`,
+    };
+  }
+
+  const identityMismatchTriggered = Boolean(judgment.identity_mismatch);
+  const nextIdentityResolved =
+    Boolean(session?.identity_mismatch_resolved) ||
+    (Boolean(session?.identity_mismatch_asked) && !identityMismatchTriggered);
+  const nextIdentityAsked = Boolean(session?.identity_mismatch_asked) || identityMismatchTriggered;
+
+  // Handle Judge-detected conduct violations (rude / abusive / unprofessional / injection)
+  if (CONDUCT_BEHAVIORS.has(judgment.behavior) && (judgment.severity >= 1 || judgment.behavior === 'abusive' || judgment.behavior === 'injection')) {
+    conduct.strikes += 1;
+    conduct.warnings.push({
+      timestamp: new Date().toISOString(),
+      reason: judgment.behavior,
+      excerpt: (judgment.misconduct_quote || answer).slice(0, 80),
+    });
+
+    const isTerminal = conduct.strikes >= MAX_CONDUCT_STRIKES || judgment.severity >= 3;
+    const action = isTerminal ? 'end' : 'warn';
+    if (onDecision) onDecision({ action, intent: judgment.behavior });
+
+    const spokenText = isTerminal
+      ? "I don't think this is productive, so we'll stop here. Thank you for your time."
+      : conduct.strikes === 2
+      ? "This is my final warning—one more unprofessional remark and I'll have to end the interview. Let's stay focused on the question."
+      : "Let's keep the conversation professional and respectful. Please answer the question directly.";
+
+    await streamFixedReply({ text: spokenText, signal, onToken, onSentence });
+
+    return {
+      session: {
+        ...session,
+        conduct,
+        askedQuestionIds,
+        last_candidate_activity_at: new Date().toISOString(),
+        evaluation_evidence: [
+          ...(session?.evaluation_evidence || []),
+          {
+            question: askedQuestion,
+            answerExcerpt: answer.slice(0, 220),
+            fullAnswer: answer,
+            score: 0,
+            clarity: judgment.clarity ?? 0,
+            verdict: judgment.behavior,
+            behavior: judgment.behavior,
+            severity: isTerminal ? 3 : Math.max(1, judgment.severity),
+            strengths: [],
+            gaps: ['Unprofessional conduct during interview response'],
+            anchor: '',
+            misconduct_quote: judgment.misconduct_quote || answer.slice(0, 100),
+            intent: resolvedIntent,
+            outcome: 'abusive',
+            degraded: judgeDegraded,
+            judgeDegraded,
+            ignoredForContent: true,
+          },
+        ],
+      },
+      isInterviewComplete: isTerminal,
+      decision: {
+        action: isTerminal ? 'CLOSE' : 'warn',
+        spoken_response: spokenText,
+        terminalReason: isTerminal ? TERMINAL.CONDUCT : null,
+        isTerminal,
+        intent: resolvedIntent,
+        outcome: 'abusive',
+        degraded: judgeDegraded,
+        judgeDegraded,
+        speakerDegraded: false,
+      },
+    };
+  }
+
+  // Enforce action & follow-up caps in code (never exceed MAX_FOLLOWUPS per question)
+  let resolvedAction = judgment.action || 'next_question';
+  let nextFollowupCount = followupCount;
+  let consecutiveDontKnows = session?.consecutive_dont_knows || 0;
+
+  if (judgment.behavior === 'dont_know' || judgment.verdict === 'dont_know') {
+    consecutiveDontKnows += 1;
+    if (consecutiveDontKnows >= 2) {
+      resolvedAction = 'next_question';
+      consecutiveDontKnows = 0;
+    }
+  } else {
+    consecutiveDontKnows = 0;
+  }
+
+  if (identityMismatchTriggered) {
+    resolvedAction = 'follow_up';
+  } else if (resolvedAction === 'follow_up' && followupCount >= MAX_FOLLOWUPS) {
+    resolvedAction = 'next_question';
+  }
+
+  if (resolvedAction === 'follow_up') {
+    nextFollowupCount = followupCount + 1;
+  } else if (resolvedAction === 'next_question') {
+    nextFollowupCount = 0;
+  }
+
+  // Track intro completion strictly: don't leave INTRODUCTION until answered AND mismatch cleared
+  const resolvedIntroAnswered =
+    !identityMismatchTriggered &&
+    (introAnswered ||
+      (currentPhase === INTERVIEW_PHASES.INTRODUCTION &&
+        wordCount >= 5 &&
+        judgment.behavior !== 'off_topic' &&
+        judgment.behavior !== 'evasive' &&
+        judgment.verdict !== 'non_answer' &&
+        judgment.verdict !== 'identity_mismatch'));
+
+  const effectiveNextPhase = session?.closing_asked
+    ? INTERVIEW_PHASES.CLOSING
+    : getPhaseForElapsedSeconds(computedElapsed, resolvedIntroAnswered);
+
+  // Adaptive difficulty in code
+  let consecutiveStrong = session?.consecutive_strong_answers || 0;
+  let consecutiveWeak = session?.consecutive_weak_answers || 0;
+  let nextDifficulty = currentDifficulty;
+  if (typeof judgment.score === 'number') {
+    if (judgment.score >= 7) {
+      consecutiveStrong += 1;
+      consecutiveWeak = 0;
+      if (consecutiveStrong >= 2) {
+        nextDifficulty = stepDifficulty(currentDifficulty, 'up');
+        consecutiveStrong = 0;
+      }
+    } else if (judgment.score <= 3) {
+      consecutiveWeak += 1;
+      consecutiveStrong = 0;
+      if (consecutiveWeak >= 2) {
+        nextDifficulty = stepDifficulty(currentDifficulty, 'down');
+        consecutiveWeak = 0;
+      }
+    } else {
+      consecutiveStrong = 0;
+      consecutiveWeak = 0;
+    }
+  }
+
+  const questionCategory = effectiveNextPhase;
+  const nextTopicCue =
+    (resolvedAction === 'next_question' && judgment.next_topic) ||
+    currentPlanned?.topicOrSkill ||
+    effectiveNextPhase;
   let speakerDegraded = false;
 
   if (onDecision) {
     onDecision({
-      action: 'next_question',
-      nextTopic: nextPhase,
-      questionCategory: nextPhase,
+      action: resolvedAction,
+      nextTopic: nextTopicCue,
+      questionCategory: effectiveNextPhase,
       questionNumber: nextQuestionNumber,
     });
   }
@@ -1275,32 +1739,29 @@ export const runInterviewTurn = async ({
     },
   });
 
-  const resumeSummary =
-    session?.resume_summary ||
-    (resumeText ? resumeText.trim().slice(0, 1200) : '');
-
   const speakerSystemPrompt = buildInterviewerPrompt({
     interviewerName,
-    candidateName,
+    candidateName: effectiveCandidateName,
     targetRole,
-    experienceLevel: currentDifficulty,
+    experienceLevel: nextDifficulty,
     interviewType,
-    difficulty: currentDifficulty,
+    difficulty: nextDifficulty,
     resumeSummary,
     projects: projectsSummary,
     skills: skillsSummary,
     elapsedTime: elapsedTimeStr,
     elapsedSeconds: computedElapsed,
-    currentPhase: nextPhase,
+    currentPhase: effectiveNextPhase,
     pendingQuestion,
-    followUpCount: followupCount,
+    followUpCount: nextFollowupCount,
     coveredTopics: existingCoveredTopics,
-    introAnswered: nextIntroAnswered,
+    introAnswered: resolvedIntroAnswered,
+    judgeEvaluation: { ...judgment, action: resolvedAction },
   });
 
-  // Send only the last 2 exchanges (4 messages)
+  // Send last 8 exchanges (16 messages) so interviewer remembers earlier turns & names
   const speakerHistory = history
-    .slice(-4)
+    .slice(-16)
     .filter((m) => m && m.content && (m.role === 'user' || m.role === 'ai'))
     .map((m) => ({
       role: m.role === 'ai' ? 'assistant' : 'user',
@@ -1316,28 +1777,29 @@ export const runInterviewTurn = async ({
       systemPrompt: speakerSystemPrompt,
       messages: [...speakerHistory, { role: 'user', content: speakerTurnMessage }],
       model: DEFAULT_SPEAKER_MODEL,
-      temperature: 0.55,
-      maxTokens: 180,
+      temperature: 0.5,
+      maxTokens: 200,
       signal,
       extraBody: {
         sessionId: session?.id,
         turnId,
         interviewerName,
-        candidateName,
+        candidateName: effectiveCandidateName,
         targetRole,
-        experienceLevel: currentDifficulty,
+        experienceLevel: nextDifficulty,
         interviewType,
-        difficulty: currentDifficulty,
+        difficulty: nextDifficulty,
         resumeSummary,
         projects: projectsSummary,
         skills: skillsSummary,
         elapsedTime: elapsedTimeStr,
         elapsedSeconds: computedElapsed,
-        currentPhase: nextPhase,
+        currentPhase: effectiveNextPhase,
         pendingQuestion,
-        followUpCount: followupCount,
+        followUpCount: nextFollowupCount,
         coveredTopics: existingCoveredTopics,
-        introAnswered: nextIntroAnswered,
+        introAnswered: resolvedIntroAnswered,
+        judgeEvaluation: { ...judgment, action: resolvedAction },
         userAnswer: answer,
       },
       onToken: (token) => {
@@ -1357,33 +1819,46 @@ export const runInterviewTurn = async ({
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
     speakerDegraded = true;
-    degraded = true;
     console.error('[interviewConductEngine] Speaker fallback used:', {
       message: err?.message,
       requestId: err?.requestId || null,
       url: err?.url || AI_ROUTES.INTERVIEW_SPEAKER,
       status: err?.status || 'UNKNOWN',
     });
-    if (nextPhase === INTERVIEW_PHASES.INTRODUCTION) {
+    if (identityMismatchTriggered) {
+      spokenResponse = `Before we continue, I noticed the resume here lists ${effectiveCandidateName}, while you introduced yourself as ${judgment.spoken_name || 'someone else'}. Could you clarify that for me?`;
+    } else if (resolvedAction === 'follow_up' && judgment.gaps?.length > 0) {
+      spokenResponse = `Hold on, let's dig a bit deeper into ${judgment.gaps[0]}. How would you explain that with a concrete example?`;
+    } else if (effectiveNextPhase === INTERVIEW_PHASES.INTRODUCTION) {
       spokenResponse = `Thanks for that. Could you tell me a bit more about your recent technical work?`;
-    } else if (nextPhase === INTERVIEW_PHASES.RESUME_PROJECTS) {
-      spokenResponse = 'Thanks for sharing. Could you walk me through one key project you built and your specific role in it?';
-    } else if (nextPhase === INTERVIEW_PHASES.SCENARIO) {
-      spokenResponse = 'Good answer. Imagine a critical issue hits production right before a launch—how would you debug and handle it?';
-    } else if (nextPhase === INTERVIEW_PHASES.HR_WRAPUP) {
-      spokenResponse = 'Got it. Before we wrap up, what kind of engineering team and role are you looking for next?';
+    } else if (effectiveNextPhase === INTERVIEW_PHASES.RESUME_PROJECTS) {
+      spokenResponse = 'Could you walk me through one key project you built and your specific role in it?';
+    } else if (effectiveNextPhase === INTERVIEW_PHASES.SCENARIO) {
+      spokenResponse = 'Imagine a critical API slows down under heavy traffic right before a launch. How would you debug and handle it step by step?';
+    } else if (effectiveNextPhase === INTERVIEW_PHASES.HR_WRAPUP) {
+      spokenResponse = 'Before we wrap up, what kind of engineering team and role are you looking for next?';
     } else {
-      spokenResponse = 'Got it, thanks. What is a core technical challenge you solved recently, and how did you approach it?';
+      spokenResponse = 'Let us move to another area. What is a core technical problem you solved recently, and what trade-offs did you make?';
     }
     await streamFixedReply({ text: spokenResponse, signal, onToken, onSentence });
   }
 
+  const degraded = judgeDegraded || speakerDegraded;
   const finalSpokenText = spokenResponse.trim();
 
-  const nextPrimaryIndex = Math.max(0, nextQuestionNumber - 1);
+  // If the LLM itself explicitly concluded the interview, mark terminal so the UI concludes immediately
+  const llmExplicitlyConcluded =
+    /\b(?:this\s+concludes\s+(?:our|the)\s+interview|our\s+interview\s+(?:is\s+now\s+over|has\s+concluded|ends\s+here)|we(?:'ll|\s+will)\s+(?:stop|end|conclude)\s+(?:here|the\s+interview\s*(?:here|now)?)|our\s+team\s+will\s+get\s+back\s+to\s+you\s+with\s+the\s+next\s+steps\.?\s*all\s+the\s+best)\b/i.test(finalSpokenText);
+
+  const nextPrimaryIndex =
+    resolvedAction === 'next_question' ? Math.max(0, nextQuestionNumber - 1) : primaryIdx;
+  const updatedPendingQuestion =
+    resolvedAction === 'clarify' || resolvedAction === 'redirect'
+      ? pendingQuestion
+      : finalSpokenText;
   const nextCurrentQuestion = {
-    text: finalSpokenText,
-    topicOrSkill: nextPhase,
+    text: updatedPendingQuestion,
+    topicOrSkill: nextTopicCue,
     index: nextPrimaryIndex,
     questionNumber: nextQuestionNumber,
   };
@@ -1392,16 +1867,23 @@ export const runInterviewTurn = async ({
     ...session,
     conduct,
     askedQuestionIds,
-    covered_topics: [...existingCoveredTopics, nextPhase].filter(
-      (v, i, arr) => v && arr.indexOf(v) === i
-    ),
-    current_phase: nextPhase,
-    pending_question: finalSpokenText,
-    intro_answered: nextIntroAnswered,
+    covered_topics:
+      resolvedAction === 'next_question'
+        ? [...existingCoveredTopics, nextTopicCue].filter((v, i, arr) => v && arr.indexOf(v) === i)
+        : existingCoveredTopics,
+    current_phase: llmExplicitlyConcluded ? INTERVIEW_PHASES.CLOSING : effectiveNextPhase,
+    pending_question: updatedPendingQuestion,
+    intro_answered: resolvedIntroAnswered,
+    identity_mismatch_asked: nextIdentityAsked,
+    identity_mismatch_resolved: nextIdentityResolved,
+    consecutive_dont_knows: consecutiveDontKnows,
+    consecutive_strong_answers: consecutiveStrong,
+    consecutive_weak_answers: consecutiveWeak,
+    current_difficulty_level: nextDifficulty,
     currentQuestion: nextCurrentQuestion,
     current_primary_index: nextPrimaryIndex,
     current_question_number: nextQuestionNumber,
-    current_followup_count: 0,
+    current_followup_count: nextFollowupCount,
     last_candidate_activity_at: new Date().toISOString(),
     evaluation_evidence: [
       ...(session?.evaluation_evidence || []),
@@ -1411,17 +1893,21 @@ export const runInterviewTurn = async ({
         fullAnswer: answer,
         questionNumber: currentQuestionNumber,
         questionCategory: currentPhase,
-        score: null,
-        clarity: null,
-        behavior: 'professional',
-        severity: 0,
-        strengths: [],
-        gaps: [],
-        anchor: '',
+        score: judgment.score,
+        clarity: judgment.clarity,
+        verdict: judgment.verdict,
+        behavior: judgment.behavior,
+        severity: judgment.severity,
+        strengths: judgment.strengths,
+        gaps: judgment.gaps,
+        anchor: judgment.anchor,
+        misconduct_quote: judgment.misconduct_quote || '',
+        ...(judgment.star ? { star: judgment.star } : {}),
         intent: resolvedIntent,
-        outcome: 'answered',
+        outcome: identityMismatchTriggered ? 'identity_mismatch' : resolvedAction === 'follow_up' ? 'probed' : 'answered',
         degraded,
-        ...(speakerDegraded ? { speakerDegraded: true } : {}),
+        judgeDegraded,
+        speakerDegraded,
         topicOrSkill: nextTopicCue,
       },
     ],
@@ -1429,20 +1915,22 @@ export const runInterviewTurn = async ({
 
   return {
     session: nextSession,
-    isInterviewComplete: false,
+    isInterviewComplete: llmExplicitlyConcluded,
     decision: {
-      action: 'next_question',
+      action: llmExplicitlyConcluded ? 'CLOSE' : resolvedAction,
       spoken_response: finalSpokenText,
-      terminalReason: null,
-      isTerminal: false,
+      terminalReason: llmExplicitlyConcluded ? TERMINAL.ENDED_BY_CANDIDATE : null,
+      isTerminal: llmExplicitlyConcluded,
       questionCategory,
       questionNumber: nextQuestionNumber,
-      nextTopic: nextPhase,
+      nextTopic: llmExplicitlyConcluded ? 'Closing' : nextTopicCue,
       intent: resolvedIntent,
-      outcome: 'answered',
+      outcome: identityMismatchTriggered ? 'identity_mismatch' : 'answered',
       degraded,
-      judgeDegraded: false,
+      judgeDegraded,
       speakerDegraded,
+      verdict: judgment.verdict,
+      score: judgment.score,
     },
   };
 };

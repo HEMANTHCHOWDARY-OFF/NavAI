@@ -6,8 +6,8 @@ import React from 'react';
  * audio visualizer waveform, and the current live interview question overlay.
  */
 export const AIInterviewerPanel = ({
-  interviewerName = 'Brian',
-  interviewerTitle = 'AI Interviewer',
+  interviewerName = 'Ryan',
+  interviewerTitle = 'Technical Interviewer',
   avatarUrl = '/avatars/brian.jpg',
   sessionState = 'waiting_for_candidate', // 'interviewer_speaking' | 'waiting_for_candidate' | 'listening' | 'processing_answer' | 'concluding'
   currentQuestionText = '',
@@ -55,7 +55,7 @@ export const AIInterviewerPanel = ({
             }`}>
               <img
                 src={avatarUrl}
-                alt={`${interviewerName} AI Interviewer`}
+                alt={`${interviewerName} — ${interviewerTitle}`}
                 className="w-full h-full object-cover object-top"
                 onError={(e) => {
                   // Fallback if image path fails
@@ -82,9 +82,6 @@ export const AIInterviewerPanel = ({
           <div className="text-center mt-2.5">
             <span className="text-sm font-bold text-white tracking-tight flex items-center justify-center gap-1.5">
               <span>{interviewerName}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-white/80 font-normal">
-                AI
-              </span>
             </span>
           </div>
         </div>

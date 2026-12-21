@@ -93,6 +93,7 @@ export default {
       newHeaders.set('X-Frame-Options', 'DENY');
       newHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       newHeaders.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      newHeaders.set('Permissions-Policy', 'camera=(self), microphone=(self), autoplay=(self)');
       return new Response(res.body, {
         status: res.status,
         statusText: res.statusText,

@@ -103,29 +103,32 @@ const PreInterviewReadiness = ({
     stopInterviewSpeech();
 
     // Prompt for Camera & Microphone permissions upfront on the user's Start Interview click
-    // so the browser asks immediately instead of failing silently in a background useEffect.
+    // so mobile browsers ask immediately instead of failing silently in a background useEffect.
     if (typeof window !== 'undefined' && window.isSecureContext && navigator?.mediaDevices?.getUserMedia) {
       setIsRequestingPermissions(true);
       try {
-        let stream;
         try {
-          stream = await navigator.mediaDevices.getUserMedia({
+          const combined = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user' },
             audio: true,
           });
+          combined.getTracks().forEach((t) => t.stop());
         } catch (bothErr) {
-          // If no camera device exists or video constraints fail, still prompt for microphone
-          if (bothErr?.name !== 'NotAllowedError' && bothErr?.name !== 'PermissionDeniedError') {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          } else {
-            throw bothErr;
+          console.warn('[PreInterviewReadiness] Combined media request note:', bothErr?.name || bothErr?.message);
+          // Request audio & video independently so one blocked/missing device never blocks the other
+          try {
+            const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioOnly.getTracks().forEach((t) => t.stop());
+          } catch (audErr) {
+            console.warn('[PreInterviewReadiness] Audio permission note:', audErr?.name || audErr?.message);
+          }
+          try {
+            const videoOnly = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            videoOnly.getTracks().forEach((t) => t.stop());
+          } catch (vidErr) {
+            console.warn('[PreInterviewReadiness] Video permission note:', vidErr?.name || vidErr?.message);
           }
         }
-        if (stream) {
-          stream.getTracks().forEach((t) => t.stop());
-        }
-      } catch (permErr) {
-        console.warn('[PreInterviewReadiness] Media permission prompt note:', permErr?.name || permErr?.message);
       } finally {
         setIsRequestingPermissions(false);
       }
@@ -193,11 +196,11 @@ const PreInterviewReadiness = ({
               </span>
             </div>
 
-            {/* Fixed Question Count */}
+            {/* Time-Based Session Format */}
             <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Format</span>
               <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
-                8 Questions
+                15 Min Live
               </span>
             </div>
 

@@ -2,12 +2,13 @@
  * NavAI Voice Synthesis Engine
  * Provides authentic interviewer voice calibration:
  * 1. English (UK) Male   — en-GB-RyanNeural (Ryan)
- * 2. English (US) Female — en-US-AvaNeural (Ava)
+ * 2. English (US) Female — en-US-EmmaNeural (Emma)
  *
  * Dual-Engine Architecture:
  * - Primary: High-fidelity Neural TTS via local server endpoint (/api/tts)
  * - Fallback: Calibrated browser Web Speech API with strict gender & locale guards
  */
+import { supabase } from './supabaseClient.js';
 
 export const INTERVIEW_VOICE_PROFILES = {
   ryan: {
@@ -60,11 +61,11 @@ export const INTERVIEW_VOICE_PROFILES = {
     pitch: 1.0,
     rate: 1.05,
   },
-  ava: {
-    id: 'ava',
-    voiceId: 'ava',
-    displayName: 'Ava',
-    interviewerName: 'Ava',
+  emma: {
+    id: 'emma',
+    voiceId: 'emma',
+    displayName: 'Emma',
+    interviewerName: 'Emma',
     locale: 'en-US',
     name: 'English (US) • Female',
     language: 'English (US)',
@@ -85,17 +86,18 @@ export const INTERVIEW_VOICE_PROFILES = {
     toneDescription:
       'Warm, articulate, and encouraging with natural American conversational flow.',
     personaTitle: 'American English Professional (Female)',
-    providerVoiceId: 'en-US-AvaNeural',
-    neuralVoice: 'en-US-AvaNeural',
+    providerVoiceId: 'en-US-EmmaNeural',
+    neuralVoice: 'en-US-EmmaNeural',
     neuralPitch: '+0Hz',
     neuralRate: '+4%',
-    previewAudioUrl: '/test_choice_us_female_ava.mp3',
+    previewAudioUrl: '/test_choice_us_female_emma.mp3',
     previewPhrase:
       "Hi there! Great to meet you today. Let's dive in—tell me a little about yourself and your recent work.",
     sampleUtterance:
       "Hi there! Great to meet you today. Let's dive in—tell me a little about yourself and your recent work.",
     langPrefixes: ['en-us', 'en_us', 'en'],
     preferredFemaleKeywords: [
+      'emma',
       'ava',
       'jenny',
       'aria',
@@ -106,7 +108,7 @@ export const INTERVIEW_VOICE_PROFILES = {
       'zira',
       'female',
     ],
-    regionalFallbackKeywords: ['us', 'united states', 'american', 'ava', 'jenny', 'aria'],
+    regionalFallbackKeywords: ['us', 'united states', 'american', 'emma', 'ava', 'jenny', 'aria'],
     pitch: 1.0,
     rate: 1.05,
   },
@@ -114,9 +116,9 @@ export const INTERVIEW_VOICE_PROFILES = {
 
 // Aliases for compatibility
 INTERVIEW_VOICE_PROFILES.male = INTERVIEW_VOICE_PROFILES.ryan;
-INTERVIEW_VOICE_PROFILES.female = INTERVIEW_VOICE_PROFILES.ava;
+INTERVIEW_VOICE_PROFILES.female = INTERVIEW_VOICE_PROFILES.emma;
 INTERVIEW_VOICE_PROFILES.brian = INTERVIEW_VOICE_PROFILES.ryan;
-INTERVIEW_VOICE_PROFILES.emma = INTERVIEW_VOICE_PROFILES.ava;
+INTERVIEW_VOICE_PROFILES.ava = INTERVIEW_VOICE_PROFILES.emma;
 INTERVIEW_VOICE_PROFILES.india = INTERVIEW_VOICE_PROFILES.ryan;
 INTERVIEW_VOICE_PROFILES.uk = INTERVIEW_VOICE_PROFILES.ryan;
 INTERVIEW_VOICE_PROFILES.arjun = INTERVIEW_VOICE_PROFILES.ryan;
@@ -444,10 +446,11 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
   };
 
   let localVoice = null;
+  let usedAmbiguousFallback = false;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     const voices = window.speechSynthesis.getVoices() || [];
     const exactLocale = (profile.locale || '').toLowerCase();
-    const targetName = normalizedKey === 'male' ? 'ryan' : 'ava';
+    const targetName = normalizedKey === 'male' ? 'ryan' : 'emma';
     const preferredKeywords =
       normalizedKey === 'male' ? profile.preferredMaleKeywords : profile.preferredFemaleKeywords;
 
@@ -477,7 +480,8 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
     }
 
     // Mobile/Android fallback: system TTS voices (e.g. "English United Kingdom") often omit
-    // gender keywords. Pick a neutral English voice that is not the opposite gender.
+    // gender keywords. Pick a neutral English voice that is not the opposite gender, and mark
+    // usedAmbiguousFallback so male fallback can drop pitch instead of sounding female.
     if (!localVoice) {
       let neutralBest = -1;
       for (const v of voices) {
@@ -492,16 +496,17 @@ export const getActiveInterviewVoiceInfo = (voiceType = 'male') => {
           localVoice = v;
         }
       }
+      if (localVoice) usedAmbiguousFallback = true;
     }
   }
 
   return {
     voice: localVoice,
-    isFallback: false,
-    fallbackReason: null,
+    isFallback: usedAmbiguousFallback,
+    fallbackReason: usedAmbiguousFallback ? 'no_explicit_gender_voice_found' : null,
     displayName:
       normalizedKey === 'female'
-        ? '🇺🇸 Ava (Natural American English • Female)'
+        ? '🇺🇸 Emma (Natural American English • Female)'
         : '🇬🇧 Ryan (Natural British English • Male)',
     interviewerName: profile.interviewerName,
     shortName: profile.displayName,
@@ -563,7 +568,12 @@ const speakWithWebSpeech = (cleanedText, { voiceType, currentSession, onStart, o
       utterance.lang = voiceInfo.locale || profile.locale;
     }
 
-    utterance.pitch = typeof pitch === 'number' ? pitch : profile.pitch;
+    utterance.pitch =
+      typeof pitch === 'number'
+        ? pitch
+        : voiceInfo.isFallback && normalizedKey === 'male'
+        ? 0.82
+        : profile.pitch;
     utterance.rate = typeof rate === 'number' ? rate : profile.rate;
     utterance.volume = volume;
 
@@ -715,9 +725,16 @@ export const speakInterviewUtterance = (text, options = {}) => {
       const timeoutTimer = setTimeout(() => abortController.abort(), 12000);
 
       try {
+        let authHeader = {};
+        try {
+          const { data } = await supabase.auth.getSession();
+          const token = data?.session?.access_token;
+          if (token) authHeader = { Authorization: `Bearer ${token}` };
+        } catch {}
+
         const res = await fetch('/api/tts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeader },
           body: JSON.stringify({
             text: cleanedText,
             voice: neuralVoice,

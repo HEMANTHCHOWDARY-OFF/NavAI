@@ -46,7 +46,7 @@ const AIInterviewMain = () => {
   const [selectedOptions, setSelectedOptions] = useState({
     interviewType: 'Technical', // 'Technical' | 'Behavioral' | 'Combined'
     difficulty: 'Medium',       // 'Low' | 'Medium' | 'Hard'
-    voiceType: 'ryan',          // 'ryan' (UK Male) | 'ava' (US Female)
+    voiceType: 'ryan',          // 'ryan' (UK Male) | 'emma' (US Female)
     voiceSupport: true,
   });
 
@@ -455,8 +455,8 @@ const AIInterviewMain = () => {
                       desc: 'A warm, articulate British English interviewer with calm pacing, clear pronunciation, and polished conversational flow.',
                     },
                     {
-                      key: 'ava',
-                      name: 'Ava',
+                      key: 'emma',
+                      name: 'Emma',
                       language: 'English (US)',
                       avatar: '/avatars/emma.jpg',
                       gender: 'Female',
@@ -471,8 +471,8 @@ const AIInterviewMain = () => {
                       selectedOptions.voiceType === voice.key ||
                       (voice.key === 'ryan' &&
                         (selectedOptions.voiceType === 'male' || selectedOptions.voiceType === 'ryan' || selectedOptions.voiceType === 'brian' || selectedOptions.voiceType === 'arjun' || selectedOptions.voiceType === 'india')) ||
-                      (voice.key === 'ava' &&
-                        (selectedOptions.voiceType === 'female' || selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'olivia' || selectedOptions.voiceType === 'uk'));
+                      (voice.key === 'emma' &&
+                        (selectedOptions.voiceType === 'female' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'olivia' || selectedOptions.voiceType === 'uk'));
 
                     const isThisPreviewing = previewState.voiceType === voice.key;
                     const isThisLoading = isThisPreviewing && previewState.status === 'loading';
@@ -618,7 +618,7 @@ const AIInterviewMain = () => {
                     <div>
                       <span className="text-xs font-bold text-[#155A37] dark:text-[#FF9B32] block">Pro Tip</span>
                       <p className="text-xs text-[#2A6546] dark:text-[#D5CDC6] leading-relaxed mt-0.5">
-                        Ryan delivers a calm, articulate British English interview style. Ava offers warm, crisp American English phrasing with natural conversational flow.
+                        Ryan delivers a calm, articulate British English interview style. Emma offers warm, crisp American English phrasing with natural conversational flow.
                       </p>
                     </div>
                   </div>
@@ -685,7 +685,7 @@ const AIInterviewMain = () => {
                             selectedOptions.voiceType === 'ava' ||
                             selectedOptions.voiceType === 'emma' ||
                             selectedOptions.voiceType === 'female'
-                              ? 'ava'
+                              ? 'emma'
                               : 'ryan'
                           }
                           onChange={(e) => {
@@ -695,7 +695,7 @@ const AIInterviewMain = () => {
                           className="w-full appearance-none bg-white dark:bg-[#171514] border border-[#E0E5E0] dark:border-white/10 hover:border-[#208351]/50 dark:hover:border-[#FF7028]/50 rounded-xl px-3.5 py-2.5 text-xs text-[#14221A] dark:text-[#F5F3F0] font-medium pr-8 focus:outline-none focus:ring-2 focus:ring-[#208351]/20 dark:focus:ring-[#FF7028]/20 transition-all cursor-pointer shadow-2xs"
                         >
                           <option value="ryan" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇬🇧 English (UK) • Ryan (Male)</option>
-                          <option value="ava" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇺🇸 English (US) • Ava (Female)</option>
+                          <option value="emma" className="bg-white dark:bg-[#171514] text-[#14221A] dark:text-[#F5F3F0]">🇺🇸 English (US) • Emma (Female)</option>
                         </select>
                         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5C6E62] dark:text-[#B2ADA7]">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -905,7 +905,7 @@ const AIInterviewMain = () => {
                   Your Interview is Live in the New Tab
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C6E62] dark:text-[#8E9B91] max-w-lg mx-auto leading-relaxed">
-                  Your real-time voice interview with <strong className="text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan'}</strong> and your final diagnostic performance report are hosted in your dedicated workspace tab without sidebar distractions.
+                  Your real-time voice interview with <strong className="text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Emma' : 'Ryan'}</strong> and your final diagnostic performance report are hosted in your dedicated workspace tab without sidebar distractions.
                 </p>
               </div>
 
@@ -913,7 +913,7 @@ const AIInterviewMain = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#E0E5E0] dark:border-white/10 text-xs">
                 <div>
                   <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interviewer</span>
-                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan'}</span>
+                  <span className="font-semibold text-[#14221A] dark:text-[#F5F3F0]">{selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Emma' : 'Ryan'}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-mono uppercase text-[#738278] dark:text-[#79736D] block">Interview Track</span>

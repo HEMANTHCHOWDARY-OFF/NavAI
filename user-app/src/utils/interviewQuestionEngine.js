@@ -296,12 +296,12 @@ export const PERSONA_SPECIFICATIONS = {
   * "That's a solid approach. Let's explore that a bit further."
 - Keep responses punchy and concise (strictly 2 to 3 sentences maximum) for natural text-to-speech cadence.`,
   },
-  ava: {
+  emma: {
     locale: 'en-US',
     gender: 'Female',
-    name: 'Ava',
-    interviewerName: 'Ava',
-    displayName: 'Ava',
+    name: 'Emma',
+    interviewerName: 'Emma',
+    displayName: 'Emma',
     language: 'English (US)',
     accent: 'American Accent',
     targetAge: '25 – 33',
@@ -322,13 +322,13 @@ export const PERSONA_SPECIFICATIONS = {
 
 // Aliases
 PERSONA_SPECIFICATIONS.male = PERSONA_SPECIFICATIONS.ryan;
-PERSONA_SPECIFICATIONS.female = PERSONA_SPECIFICATIONS.ava;
+PERSONA_SPECIFICATIONS.female = PERSONA_SPECIFICATIONS.emma;
 PERSONA_SPECIFICATIONS.brian = PERSONA_SPECIFICATIONS.ryan;
-PERSONA_SPECIFICATIONS.emma = PERSONA_SPECIFICATIONS.ava;
+PERSONA_SPECIFICATIONS.ava = PERSONA_SPECIFICATIONS.emma;
 PERSONA_SPECIFICATIONS.india = PERSONA_SPECIFICATIONS.ryan;
 PERSONA_SPECIFICATIONS.uk = PERSONA_SPECIFICATIONS.ryan;
 PERSONA_SPECIFICATIONS.arjun = PERSONA_SPECIFICATIONS.ryan;
-PERSONA_SPECIFICATIONS.olivia = PERSONA_SPECIFICATIONS.ava;
+PERSONA_SPECIFICATIONS.olivia = PERSONA_SPECIFICATIONS.emma;
 
 /**
  * Helper to call AI with Groq primary and Gemini fallback.

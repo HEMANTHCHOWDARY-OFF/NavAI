@@ -192,7 +192,7 @@ const StandaloneInterviewWorkspacePage = () => {
 
       const normalizedInterviewType = normalizeInterviewType(selectedOptions.interviewType);
       const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.ryan || PERSONA_SPECIFICATIONS.brian || {};
-      const personaName = persona.displayName || persona.name || (selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan');
+      const personaName = persona.displayName || persona.name || (selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'female' ? 'Emma' : 'Ryan');
 
       // 2. Instant type-matched opening ("Tell me about yourself", labeled "Introduction")
       const { openingText: openingResponse, topicOrSkill: openingTopic } = getDefaultOpeningForType({
@@ -338,7 +338,7 @@ const StandaloneInterviewWorkspacePage = () => {
   };
 
   const persona = PERSONA_SPECIFICATIONS[selectedOptions.voiceType] || PERSONA_SPECIFICATIONS.ryan || PERSONA_SPECIFICATIONS.brian || {};
-  const interviewerDisplayName = persona.displayName || persona.name || (selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Ava' : 'Ryan');
+  const interviewerDisplayName = persona.displayName || persona.name || (selectedOptions.voiceType === 'ava' || selectedOptions.voiceType === 'emma' || selectedOptions.voiceType === 'female' ? 'Emma' : 'Ryan');
 
   // Step 2: Modern Real-Time AI Interview Interface (Full-Screen Viewport with 60/40 Split)
   if (currentStep === 2 && activeInterview) {

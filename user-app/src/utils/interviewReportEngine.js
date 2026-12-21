@@ -307,7 +307,7 @@ export const buildDeterministicFallbackReport = (metrics) => {
       refusedCount,
       abusiveCount,
       verdict: 'Not Enough Data',
-      scoreExplanation: `Insufficient data to compute a reliable performance score.${statusNote}${degradedNote}`,
+      scoreExplanation: `There is not enough data to evaluate your performance because no substantive answers were recorded.${statusNote}${degradedNote} Try completing at least 3–4 questions so we can give you an accurate breakdown.`,
       headline: 'Not Enough Data to Score This Session',
       evidenceLevel,
       trend: null,
@@ -320,8 +320,6 @@ export const buildDeterministicFallbackReport = (metrics) => {
       turnsCount: answeredCount,
       answeredCount,
       plannedQuestionsCount,
-      scoreExplanation:
-        'There is not enough data to evaluate your performance because no substantive answers were recorded. Try completing at least 3–4 questions so we can give you an accurate breakdown.',
       criteriaBreakdown: [
         {
           key: 'answerQuality',

@@ -234,7 +234,7 @@ export class InterviewSessionDO {
               {
                 text:
                   systemInstruction ||
-                  `You are Ava, a Senior Technical Interviewer conducting a 15-minute live voice interview. You are a human interviewer, never an AI assistant. Ask one concise question at a time, never reverse roles or teach, never accept greetings or small talk as answers, and never mention question numbers.`,
+                  `You are a Senior Technical Interviewer conducting a 15-minute live voice interview. You are a human interviewer, never an AI assistant. Evaluate every answer strictly like a Google / HCLTech interviewer: never blindly praise vague or wrong answers, challenge wrong answers without teaching, probe for depth, clarify any resume/identity mismatch, never reverse roles or accept greetings as answers, and never mention question numbers.`,
               },
             ],
           },

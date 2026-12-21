@@ -29,6 +29,8 @@ export const END_REQUEST_PATTERNS = [
   /\b(i\s+(want|would\s+like|need|prefer)\s+to|let'?s|let\s+us|please|kindly)\s+(conclude|end|stop|finish|terminate|close|quit|leave|exit|drop\s+out\s+of|withdraw\s+from)\s*(this|the|my|our)?\s*(interview|session|call|now|here|right\s+now)?\s*[.!?]*$/i,
   /\b(i'?m|i\s+am)\s+(done|finished|leaving|quitting|dropping\s+out)\s*(with\s+(this|the)\s+(interview|session)|,?\s*(please\s+)?(finish|end|stop|conclude|close)\s*(it|this|the\s+interview|now)?)?\s*[.!?]*$/i,
   /\b(end|stop|conclude|finish|close)\s+it\s*(please|now|here|for\s+me|for\s+now)?\s*[.!?]*$/i,
+  /^(?:ok|okay|yes|yeah|fine|alright|sure)?[,.\s]*(?:end|stop|conclude|finish|close)\s+(?:then|now|here|please)?\s*[.!?]*$/i,
+  /^(?:let'?s|we\s+can)\s+(?:end|stop|conclude|finish|close)\s*(?:it|this|now|here|then)?\s*[.!?]*$/i,
   /\bi\s+want\s+to\s+stop\s*(here|now|this|right\s+now|please)?\s*[.!?]*$/i,
   /\bno\s+more\s+questions\s*[,.!]?\s*(please\s*)?(end|stop|conclude|finish|close|i'?m\s+done)?\b/i,
   /\btake\s+me\s+out\s+of\s+(this|the)\s+interview\b/i,

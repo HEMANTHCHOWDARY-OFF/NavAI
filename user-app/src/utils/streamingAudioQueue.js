@@ -19,6 +19,7 @@ import {
   getSharedAudioElement,
   normalizeInterviewVoiceKey,
 } from './interviewVoiceSynthesis.js';
+import { supabase } from './supabaseClient.js';
 
 export const createStreamingAudioQueue = ({
   responseId,
@@ -57,7 +58,7 @@ export const createStreamingAudioQueue = ({
   const isFemale = normalizedVoiceKey === 'female';
   const neuralVoice =
     profile.neuralVoice ||
-    (isFemale ? 'en-US-AvaNeural' : 'en-GB-RyanNeural');
+    (isFemale ? 'en-US-EmmaNeural' : 'en-GB-RyanNeural');
 
   const getWordTokens = (text) => {
     const trimmed = (text || '').trim();
@@ -163,11 +164,19 @@ export const createStreamingAudioQueue = ({
       }, 12000);
 
       try {
+        let authHeader = {};
+        try {
+          const { data } = await supabase.auth.getSession();
+          const token = data?.session?.access_token;
+          if (token) authHeader = { Authorization: `Bearer ${token}` };
+        } catch {}
+
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/x-ndjson',
+            ...authHeader,
           },
           body: JSON.stringify({
             text: item.cleanedText,
@@ -692,7 +701,12 @@ export const createStreamingAudioQueue = ({
     } else {
       utterance.lang = voiceInfo.locale || profile.locale || 'en-US';
     }
-    utterance.pitch = typeof profile.pitch === 'number' ? profile.pitch : 1.0;
+    utterance.pitch =
+      voiceInfo.isFallback && normalizedVoiceKey === 'male'
+        ? 0.82
+        : typeof profile.pitch === 'number'
+        ? profile.pitch
+        : 1.0;
     utterance.rate = typeof profile.rate === 'number' ? profile.rate : 1.05;
     utterance.volume = isMuted ? 0 : volume;
 
