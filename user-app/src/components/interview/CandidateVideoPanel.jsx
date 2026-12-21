@@ -302,18 +302,18 @@ export const CandidateVideoPanel = ({
 
   const statusDescription =
     permissionState === 'insecure'
-      ? 'Mobile browsers block camera over HTTP. Open this app over HTTPS to enable video.'
+      ? 'Open this app over HTTPS to enable video.'
       : permissionState === 'prompt'
-      ? 'Tap "Allow Camera" below so your browser asks for camera permission.'
+      ? 'Tap "Allow Camera" to enable video.'
       : permissionState === 'denied'
       ? isInAppWebView
-        ? 'In-app browsers block camera & mic. Tap Open in Chrome below.'
-        : 'Allow Camera in site settings (lock/tune icon in address bar), or tap Open in Chrome.'
+        ? 'Tap Open in Chrome below to allow camera.'
+        : 'Enable Camera in Chrome Site Settings or OS App Permissions.'
       : permissionState === 'busy'
-      ? 'Close any other app using the camera, then tap Retry Camera.'
+      ? 'Close the other app using the camera, then retry.'
       : !cameraEnabled
-      ? 'Tap "Turn On Camera" below whenever you are ready to stream your video.'
-      : 'Voice and text responses remain fully active.';
+      ? 'Tap "Turn On Camera" to start video.'
+      : 'Voice and text remain active.';
 
   return (
     <div className={`relative flex flex-col h-full w-full rounded-2xl bg-[#111A17] dark:bg-[#0D1412] border border-[#E4EAE8] dark:border-white/10 overflow-hidden shadow-sm select-none ${className}`}>
@@ -385,25 +385,25 @@ export const CandidateVideoPanel = ({
         </div>
       </div>
 
-      {/* Fallback Card (proper spacing above bottom toolbar so buttons never overlap on mobile) */}
+      {/* Fallback Card (compact on mobile so action buttons stay visible above bottom toolbar) */}
       {(!cameraEnabled || permissionState !== 'granted') && (
-        <div className="flex-1 min-h-0 relative z-10 overflow-y-auto px-4 pt-1 pb-2 flex flex-col items-center">
-          <div className="my-auto flex flex-col items-center text-center space-y-2">
-            <div className="w-11 h-11 sm:w-20 sm:h-20 rounded-full bg-[#176B55]/30 dark:bg-[#FF7028]/25 border-2 border-[#176B55]/50 dark:border-[#FF7028]/45 flex items-center justify-center text-white text-base sm:text-2xl font-bold font-mono shadow-inner shrink-0">
+        <div className="flex-1 min-h-0 relative z-10 px-3 sm:px-4 py-1 flex flex-col items-center justify-center">
+          <div className="flex flex-col items-center text-center space-y-1 sm:space-y-2">
+            <div className="w-9 h-9 sm:w-20 sm:h-20 rounded-full bg-[#176B55]/30 dark:bg-[#FF7028]/25 border-2 border-[#176B55]/50 dark:border-[#FF7028]/45 flex items-center justify-center text-white text-sm sm:text-2xl font-bold font-mono shadow-inner shrink-0">
               {initials}
             </div>
 
             <div className="max-w-xs">
-              <p className="text-xs sm:text-sm font-semibold text-white/90">{statusTitle}</p>
-              <p className="text-[11px] text-white/65 mt-0.5 leading-snug">{statusDescription}</p>
+              <p className="text-xs sm:text-sm font-semibold text-white/95 leading-tight">{statusTitle}</p>
+              <p className="text-[10px] sm:text-[11px] text-white/70 mt-0.5 leading-tight">{statusDescription}</p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
               {cameraEnabled && permissionState === 'prompt' && (
                 <button
                   type="button"
                   onClick={() => requestWebcam(true)}
-                  className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
                 >
                   Allow Camera
                 </button>
@@ -413,7 +413,7 @@ export const CandidateVideoPanel = ({
                 <button
                   type="button"
                   onClick={() => requestWebcam(true)}
-                  className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
                 >
                   Retry Camera
                 </button>
@@ -422,7 +422,7 @@ export const CandidateVideoPanel = ({
               {showOpenInChrome && chromeIntentUrl && (
                 <a
                   href={chromeIntentUrl}
-                  className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all shadow-sm cursor-pointer"
                 >
                   Open in Chrome
                 </a>
@@ -432,9 +432,9 @@ export const CandidateVideoPanel = ({
                 <button
                   type="button"
                   onClick={handleVideoButtonClick}
-                  className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
                   <span>Turn On Camera</span>

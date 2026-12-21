@@ -2238,7 +2238,6 @@ const AIInterviewSession = ({
               currentTopicOrSkill={currentTopicOrSkill}
               isAudioMuted={isAudioMuted}
               onToggleAudioMute={handleToggleAudioMute}
-              onReplayVoice={handleReplayCurrentQuestion}
               isPlayingVoice={activeSpeakingMessageIndex !== null}
             />
           </div>

@@ -14,7 +14,6 @@ export const AIInterviewerPanel = ({
   currentTopicOrSkill = '',
   isAudioMuted = false,
   onToggleAudioMute,
-  onReplayVoice,
   isPlayingVoice = false,
   className = '',
 }) => {
@@ -170,18 +169,6 @@ export const AIInterviewerPanel = ({
                   <span className="text-white/60">• {currentTopicOrSkill}</span>
                 )}
               </span>
-
-              {onReplayVoice && (
-                <button
-                  type="button"
-                  onClick={onReplayVoice}
-                  className="text-[10px] font-semibold text-white/80 hover:text-white hover:bg-white/10 px-2 py-0.5 rounded-md transition-colors cursor-pointer flex items-center gap-1"
-                  title="Replay interviewer question audio"
-                >
-                  <span>🔊</span>
-                  <span>Replay</span>
-                </button>
-              )}
             </div>
             <p className="text-xs sm:text-[13px] font-medium text-white/95 leading-relaxed line-clamp-3">
               {currentQuestionText}
@@ -190,7 +177,7 @@ export const AIInterviewerPanel = ({
         ) : (
           <div className="bg-black/50 backdrop-blur-xs border border-white/10 rounded-xl px-3 py-2 text-white/70 text-xs flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#FF7028] animate-pulse" />
-            <span>AI Interviewer is connected and ready.</span>
+            <span>Interviewer is connected and ready.</span>
           </div>
         )}
       </div>
