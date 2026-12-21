@@ -62,7 +62,16 @@ const AIInterviewSession = ({
 }) => {
   const { user } = useAuth();
   const sessionStartTimeRef = useRef(Date.now());
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const hasRecordedMetricsRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (isConcludingRef.current || hasConcludedRef.current) return;
+      setElapsedSeconds(Math.floor((Date.now() - sessionStartTimeRef.current) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const selectedVoiceType = interviewData.voiceType || 'ryan';
   const interviewType = normalizeInterviewType(
@@ -105,6 +114,17 @@ const AIInterviewSession = ({
           planned_question_count: 8,
           current_primary_index: 0,
           current_question_number: 1,
+          current_phase: 'INTRODUCTION',
+          pending_question:
+            initialMessages.find((m) => m.role === 'ai')?.content ||
+            interviewData.openingMessage ||
+            'Tell me about yourself and your recent technical work.',
+          intro_answered: false,
+          candidate_name:
+            interviewData.candidateName ||
+            user?.user_metadata?.full_name ||
+            user?.user_metadata?.name ||
+            '',
           covered_topics: ['Introduction'],
           resume_summary: interviewData.resumeSummary || '',
           current_followup_count: 0,
@@ -1683,6 +1703,7 @@ const AIInterviewSession = ({
         llm: llmRef.current,
         persona: { name: interviewerDisplayName },
         resumeText: resumeContext,
+        elapsedSeconds: Math.floor((Date.now() - sessionStartTimeRef.current) / 1000),
         signal: turnAbortController.signal,
         onPerfMark: (mark) => {
           if (turnPerfRef.current && !turnPerfRef.current[mark]) {
@@ -2036,10 +2057,9 @@ const AIInterviewSession = ({
       <InterviewHeader
         interviewType={interviewType}
         interviewerName={interviewerDisplayName}
-        interviewerTitle="AI Interviewer"
-        questionNumber={questionNumber}
-        primaryIndex={primaryIndex}
-        primaryTotal={primaryTotal}
+        interviewerTitle="Technical Interviewer"
+        elapsedSeconds={elapsedSeconds}
+        currentPhase={session?.current_phase || 'INTRODUCTION'}
         recordingSecondsRemaining={sessionState === 'listening' ? recordingSecondsRemaining : null}
         onConcludeInterview={handleCandidateConcludeInterview}
         isConcluding={isConcludingNow}

@@ -16,6 +16,8 @@ import {
   NON_ANSWER_PATTERNS,
   CLARIFICATION_PATTERNS,
   OFF_TOPIC_PATTERNS,
+  SMALL_TALK_PATTERNS,
+  ROLE_REVERSAL_PATTERNS,
   TECHNICAL_ELABORATION_REGEX,
 } from './interviewIntentPatterns.js';
 
@@ -187,7 +189,36 @@ export function classifyCandidateIntent(rawText) {
     };
   }
 
-  // 7. Default: genuine ANSWER -> send to LLM Judge for real analysis
+  // 7. SMALL_TALK / pure greetings / filler acknowledgements (never advance)
+  const wordCount = normalized.split(/\s+/).length;
+  const hasIntroSelfStatement = /\b(i\s+am|i'm|my\s+name|i\s+worked|i\s+have\s+\d|years\s+of\s+experience|graduated|pursuing|currently\s+working|project)\b/i.test(normalized);
+  if (
+    !hasIntroSelfStatement &&
+    wordCount <= 12 &&
+    candidates.some((c) => matchesAny(c, SMALL_TALK_PATTERNS))
+  ) {
+    return {
+      intent: INTENT_TYPES.SMALL_TALK,
+      confidence: 0.9,
+      reason: 'greeting_or_small_talk',
+      combinedRefusalAndEnd: false,
+    };
+  }
+
+  // 8. ROLE_REVERSAL (candidate asks interviewer a technical question or asks for a hint)
+  if (
+    wordCount <= 14 &&
+    candidates.some((c) => matchesAny(c, ROLE_REVERSAL_PATTERNS))
+  ) {
+    return {
+      intent: INTENT_TYPES.ROLE_REVERSAL,
+      confidence: 0.88,
+      reason: 'role_reversal_question',
+      combinedRefusalAndEnd: false,
+    };
+  }
+
+  // 9. Default: genuine ANSWER -> send to LLM Judge for real analysis
   return {
     intent: INTENT_TYPES.ANSWER,
     confidence: 0.7,

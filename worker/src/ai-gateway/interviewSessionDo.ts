@@ -234,7 +234,7 @@ export class InterviewSessionDO {
               {
                 text:
                   systemInstruction ||
-                  `You are a NavAI interviewer. Conduct exactly ${FIXED_TOTAL_QUESTIONS} questions (1 introduction, 2 resume/project, 4 core, 1 scenario). Follow-ups count toward the ${FIXED_TOTAL_QUESTIONS}. Keep responses concise.`,
+                  `You are Ava, a Senior Technical Interviewer conducting a 15-minute live voice interview. You are a human interviewer, never an AI assistant. Ask one concise question at a time, never reverse roles or teach, never accept greetings or small talk as answers, and never mention question numbers.`,
               },
             ],
           },

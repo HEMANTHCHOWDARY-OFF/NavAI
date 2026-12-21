@@ -21,6 +21,10 @@ import {
   normalizeInterviewType,
   FIXED_TOTAL_QUESTIONS,
   getCategoryForQuestion,
+  INTERVIEW_PHASES,
+  formatElapsedTime,
+  getPhaseForElapsedSeconds,
+  buildOpeningLine,
 } from './interviewMasterPrompt.js';
 import {
   classifyCandidateIntent,
@@ -51,33 +55,25 @@ export const getQuestionCategoryForTurn = ({
 
 export const getDefaultOpeningForType = ({
   interviewType = 'Technical',
-  personaName = 'Brian',
+  personaName = 'Ava',
+  candidateName = '',
   fallbackQuestion = null,
 } = {}) => {
   const norm = normalizeInterviewType(interviewType);
+  if (fallbackQuestion) {
+    return {
+      openingText: `Hello${candidateName ? ' ' + candidateName : ''}, good morning. I'm ${personaName}, I'll be taking your technical interview today. It'll be around 15 minutes. ${fallbackQuestion}`,
+      topicOrSkill: 'Introduction',
+    };
+  }
   if (norm === 'Behavioral') {
-    const q =
-      fallbackQuestion ||
-      'To start, could you tell me a bit about yourself and your background?';
     return {
-      openingText: `Hi! I'm ${personaName}, your interviewer today. ${q}`,
+      openingText: `Hello${candidateName ? ' ' + candidateName : ''}, good morning. I'm ${personaName}, I'll be taking your interview today. It'll be around 15 minutes. So, to start, could you tell me a bit about yourself and your background?`,
       topicOrSkill: 'Introduction',
     };
   }
-  if (norm === 'Combined') {
-    const q =
-      fallbackQuestion ||
-      'To start, tell me a bit about yourself and a project you are proud of.';
-    return {
-      openingText: `Hi! I'm ${personaName}, your interviewer today. ${q}`,
-      topicOrSkill: 'Introduction',
-    };
-  }
-  const q =
-    fallbackQuestion ||
-    'To start, tell me a bit about yourself and your recent technical work.';
   return {
-    openingText: `Hi! I'm ${personaName}, your interviewer today. ${q}`,
+    openingText: buildOpeningLine({ candidateName, interviewerName: personaName }),
     topicOrSkill: 'Introduction',
   };
 };
@@ -356,7 +352,7 @@ export const createWorkerLLM = ({
             model,
             messages: formatted,
             temperature,
-            max_tokens: Math.min(150, Math.max(40, maxTokens)),
+            max_tokens: Math.min(220, Math.max(40, maxTokens)),
             stream: true,
             ...(extraBody || {}),
           }),
@@ -468,26 +464,54 @@ export const runInterviewTurn = async ({
   answer,
   history = [],
   llm,
-  persona = { name: 'Brian' },
+  persona = { name: 'Ava' },
   resumeText = '',
   timeRemainingSeconds = null,
+  elapsedSeconds: elapsedSecondsArg = null,
   signal,
   onPerfMark,
   onDecision,
   onToken,
   onSentence,
 }) => {
-  const interviewerName = persona?.name || 'Brian';
+  const interviewerName = persona?.name || 'Ava';
   const interviewType = normalizeInterviewType(session?.interview_mode || 'Technical');
   const currentDifficulty = session?.current_difficulty_level || session?.difficulty || 'Medium';
-  const targetRole = session?.target_role || session?.resume_analysis?.targetRole || '';
+  const targetRole = session?.target_role || session?.resume_analysis?.targetRole || 'Software Engineer';
+  const candidateName = session?.candidate_name || session?.resume_analysis?.candidateName || '';
+  const projectsSummary =
+    session?.projects ||
+    (Array.isArray(session?.resume_analysis?.projects)
+      ? session.resume_analysis.projects.map((p) => (typeof p === 'string' ? p : p?.name || p?.title)).filter(Boolean).join(', ')
+      : '');
+  const skillsSummary =
+    session?.skills ||
+    (Array.isArray(session?.resume_analysis?.skills)
+      ? session.resume_analysis.skills.filter(Boolean).join(', ')
+      : '');
   const plannedQuestions = Array.isArray(session?.planned_questions) ? session.planned_questions : [];
-  const plannedQuestionCount = plannedQuestions.length || session?.planned_question_count || 12;
   const primaryIdx = session?.current_primary_index || 0;
   const followupCount = session?.current_followup_count || 0;
   const currentPlanned = plannedQuestions[primaryIdx] || null;
   const lastAiMsg = [...history].reverse().find((m) => m.role === 'ai');
-  const askedQuestion = lastAiMsg?.content || currentPlanned?.questionText || 'Current interview question';
+  const askedQuestion = lastAiMsg?.content || currentPlanned?.questionText || 'Tell me about yourself and your recent technical work.';
+  const pendingQuestion = session?.pending_question || askedQuestion;
+
+  const computedElapsed =
+    typeof elapsedSecondsArg === 'number' && !Number.isNaN(elapsedSecondsArg)
+      ? Math.max(0, elapsedSecondsArg)
+      : typeof session?.elapsed_seconds === 'number'
+      ? Math.max(0, session.elapsed_seconds)
+      : typeof timeRemainingSeconds === 'number'
+      ? Math.max(0, 900 - timeRemainingSeconds)
+      : session?.created_at
+      ? Math.max(0, Math.floor((Date.now() - new Date(session.created_at).getTime()) / 1000))
+      : 0;
+  const introAnswered = Boolean(session?.intro_answered);
+  const currentPhase = session?.closing_asked
+    ? INTERVIEW_PHASES.CLOSING
+    : getPhaseForElapsedSeconds(computedElapsed, introAnswered);
+  const elapsedTimeStr = formatElapsedTime(computedElapsed);
 
   const conduct = {
     strikes: session?.conduct?.strikes || 0,
@@ -748,6 +772,171 @@ export const runInterviewTurn = async ({
     };
   }
 
+  // 1e-bis. SMALL_TALK / pure greetings / filler acknowledgements (NEVER advance phase or pending question)
+  if (resolvedIntent === INTENT_TYPES.SMALL_TALK) {
+    if (onDecision) {
+      onDecision({
+        action: 'redirect',
+        intent: INTENT_TYPES.SMALL_TALK,
+        questionCategory: currentPhase,
+        nextTopic: currentPhase,
+      });
+    }
+
+    const resumeSummary =
+      session?.resume_summary ||
+      (resumeText ? resumeText.trim().slice(0, 1200) : '');
+    const existingCoveredTopics = Array.isArray(session?.covered_topics) ? [...session.covered_topics] : [];
+    const speakerSystemPrompt = buildInterviewerPrompt({
+      interviewerName,
+      candidateName,
+      targetRole,
+      experienceLevel: currentDifficulty,
+      interviewType,
+      difficulty: currentDifficulty,
+      resumeSummary,
+      projects: projectsSummary,
+      skills: skillsSummary,
+      elapsedTime: elapsedTimeStr,
+      elapsedSeconds: computedElapsed,
+      currentPhase,
+      pendingQuestion,
+      followUpCount: followupCount,
+      coveredTopics: existingCoveredTopics,
+      introAnswered,
+    });
+
+    const speakerHistory = history
+      .slice(-4)
+      .filter((m) => m && m.content && (m.role === 'user' || m.role === 'ai'))
+      .map((m) => ({
+        role: m.role === 'ai' ? 'assistant' : 'user',
+        content: m.content,
+      }));
+
+    let spokenText = '';
+    if (llm && typeof llm.streamChat === 'function') {
+      try {
+        const sentenceBuffer = createSentenceBuffer({
+          onSentence: (item) => {
+            if (onSentence) onSentence(item);
+          },
+        });
+        spokenText = await llm.streamChat({
+          systemPrompt: speakerSystemPrompt,
+          messages: [...speakerHistory, { role: 'user', content: answer }],
+          model: DEFAULT_SPEAKER_MODEL,
+          temperature: 0.5,
+          maxTokens: 150,
+          signal,
+          extraBody: {
+            sessionId: session?.id,
+            interviewerName,
+            candidateName,
+            targetRole,
+            experienceLevel: currentDifficulty,
+            interviewType,
+            difficulty: currentDifficulty,
+            resumeSummary,
+            projects: projectsSummary,
+            skills: skillsSummary,
+            elapsedTime: elapsedTimeStr,
+            elapsedSeconds: computedElapsed,
+            currentPhase,
+            pendingQuestion,
+            followUpCount: followupCount,
+            coveredTopics: existingCoveredTopics,
+            introAnswered,
+            userAnswer: answer,
+          },
+          onToken: (token) => {
+            if (onToken) onToken(token);
+            sentenceBuffer.pushChunk(token);
+          },
+        });
+        sentenceBuffer.flush();
+      } catch (err) {
+        if (err?.name === 'AbortError' || signal?.aborted) throw err;
+        spokenText = '';
+      }
+    }
+
+    if (!spokenText || !spokenText.trim()) {
+      const isLunchOrMeal = /\b(lunch|breakfast|dinner|eat|eaten|tea|coffee)\b/i.test(answer);
+      const ack = isLunchOrMeal
+        ? 'Not yet, will have it after this.'
+        : "I'm doing well, thank you.";
+      spokenText = `${ack} So, coming back, ${pendingQuestion}`;
+      await streamFixedReply({ text: spokenText, signal, onToken, onSentence });
+    }
+
+    return {
+      session: {
+        ...session,
+        conduct,
+        askedQuestionIds,
+        current_phase: currentPhase,
+        pending_question: pendingQuestion,
+        intro_answered: introAnswered,
+        last_candidate_activity_at: new Date().toISOString(),
+      },
+      isInterviewComplete: false,
+      decision: {
+        action: 'redirect',
+        spoken_response: spokenText.trim(),
+        terminalReason: null,
+        isTerminal: false,
+        questionCategory: currentPhase,
+        nextTopic: currentPhase,
+        intent: INTENT_TYPES.SMALL_TALK,
+        outcome: 'small_talk',
+        degraded: false,
+      },
+    };
+  }
+
+  // 1e-ter. ROLE_REVERSAL (candidate asks interviewer a technical question or asks for a hint)
+  if (resolvedIntent === INTENT_TYPES.ROLE_REVERSAL) {
+    if (onDecision) {
+      onDecision({
+        action: 'redirect',
+        intent: INTENT_TYPES.ROLE_REVERSAL,
+        questionCategory: currentPhase,
+        nextTopic: currentPhase,
+      });
+    }
+
+    const spokenText = /\b(hint|answer)\b/i.test(answer)
+      ? 'Try with whatever you know, I want to understand your thinking.'
+      : "That's a good question to discuss, but in this interview I want to hear it from you. Tell me what you know about it, or let's return to my question.";
+
+    await streamFixedReply({ text: spokenText, signal, onToken, onSentence });
+
+    return {
+      session: {
+        ...session,
+        conduct,
+        askedQuestionIds,
+        current_phase: currentPhase,
+        pending_question: pendingQuestion,
+        intro_answered: introAnswered,
+        last_candidate_activity_at: new Date().toISOString(),
+      },
+      isInterviewComplete: false,
+      decision: {
+        action: 'redirect',
+        spoken_response: spokenText,
+        terminalReason: null,
+        isTerminal: false,
+        questionCategory: currentPhase,
+        nextTopic: currentPhase,
+        intent: INTENT_TYPES.ROLE_REVERSAL,
+        outcome: 'role_reversal',
+        degraded: false,
+      },
+    };
+  }
+
   // 1f. NON_ANSWER ("I don't know", "skip", "pass"): re-ask/hint once, then move to next UNASKED question
   if (resolvedIntent === INTENT_TYPES.NON_ANSWER && answer.trim().length > 0 && !isMeaninglessResponse(answer)) {
     const canOfferHint = conduct.nonAnswerReaskCount < 1 && !/\b(skip|pass|move\s+on|next\s+question)\b/i.test(answer);
@@ -905,31 +1094,34 @@ export const runInterviewTurn = async ({
     };
   }
 
-  // 2. Fixed 8-question progression (follow-ups count toward the 8; no time-based ending)
-  const totalQuestions = FIXED_TOTAL_QUESTIONS;
-  const currentQuestionNumber = Math.max(
-    1,
-    Math.min(totalQuestions, Number(session?.current_question_number ?? (primaryIdx + 1)))
-  );
+  // 2. Time-based 15-minute progression (not fixed to 8 or 10 questions)
+  const wordCount = answer.trim().split(/\s+/).filter(Boolean).length;
+  const nextIntroAnswered =
+    introAnswered ||
+    (currentPhase === INTERVIEW_PHASES.INTRODUCTION && wordCount >= 5);
+  const nextPhase = session?.closing_asked
+    ? INTERVIEW_PHASES.CLOSING
+    : getPhaseForElapsedSeconds(computedElapsed, nextIntroAnswered);
+
+  const currentQuestionNumber = Math.max(1, Number(session?.current_question_number ?? 1));
   const existingCoveredTopics = Array.isArray(session?.covered_topics)
     ? [...session.covered_topics]
     : [];
-  const lastTopic = currentPlanned?.topicOrSkill || lastAiMsg?.topicOrSkill || getCategoryForQuestion(currentQuestionNumber);
+  const lastTopic = currentPlanned?.topicOrSkill || lastAiMsg?.topicOrSkill || currentPhase;
   if (lastTopic && !existingCoveredTopics.includes(lastTopic)) {
     existingCoveredTopics.push(lastTopic);
   }
 
   const nextQuestionNumber = currentQuestionNumber + 1;
-  const isEighthAnswer = currentQuestionNumber >= totalQuestions;
   const turnId = session?._pendingTurnId || `turn_${session?.id || 'local'}_${currentQuestionNumber}`;
 
-  // After the 8th answer, give a short closing line and complete immediately (no 9th question)
-  if (isEighthAnswer) {
+  // Closing sequence (14:30 - 15:15): first ask if candidate has questions, then close after reply
+  if (session?.closing_asked) {
     if (onDecision) {
-      onDecision({ action: 'end', questionCategory: getCategoryForQuestion(totalQuestions) });
+      onDecision({ action: 'end', questionCategory: INTERVIEW_PHASES.CLOSING });
     }
     const closingText =
-      'Thank you for completing all eight questions today. Your feedback report will be ready shortly.';
+      'Thank you for your time. Our team will get back to you with the next steps. All the best.';
     if (onPerfMark) {
       onPerfMark('t5');
       onPerfMark('t6');
@@ -942,9 +1134,10 @@ export const runInterviewTurn = async ({
       conduct,
       askedQuestionIds,
       covered_topics: existingCoveredTopics,
-      current_primary_index: totalQuestions - 1,
-      current_question_number: totalQuestions,
-      planned_question_count: totalQuestions,
+      current_phase: INTERVIEW_PHASES.CLOSING,
+      intro_answered: nextIntroAnswered,
+      closing_asked: true,
+      current_question_number: currentQuestionNumber,
       current_followup_count: 0,
       last_candidate_activity_at: new Date().toISOString(),
       evaluation_evidence: [
@@ -954,7 +1147,7 @@ export const runInterviewTurn = async ({
           answerExcerpt: answer.slice(0, 220),
           fullAnswer: answer,
           questionNumber: currentQuestionNumber,
-          questionCategory: getCategoryForQuestion(currentQuestionNumber),
+          questionCategory: INTERVIEW_PHASES.CLOSING,
           score: null,
           clarity: null,
           behavior: 'professional',
@@ -978,7 +1171,7 @@ export const runInterviewTurn = async ({
         spoken_response: closingText,
         terminalReason: TERMINAL.NORMAL,
         isTerminal: true,
-        questionCategory: getCategoryForQuestion(currentQuestionNumber),
+        questionCategory: INTERVIEW_PHASES.CLOSING,
         nextTopic: 'Closing',
         intent: resolvedIntent,
         outcome: 'answered',
@@ -989,18 +1182,83 @@ export const runInterviewTurn = async ({
     };
   }
 
-  // 3. Fast parallel Speaker phase: stream immediately with NO blocking Judge round-trip
-  // Category for the upcoming question (1..8: 1 intro, 2 resume/project, 4 core, 1 scenario)
-  const questionCategory = getCategoryForQuestion(nextQuestionNumber);
-  const nextTopicCue = currentPlanned?.topicOrSkill || questionCategory;
+  if (computedElapsed >= 870 && !session?.closing_asked) {
+    if (onDecision) {
+      onDecision({ action: 'next_question', questionCategory: INTERVIEW_PHASES.CLOSING, nextTopic: INTERVIEW_PHASES.CLOSING });
+    }
+    const nameSuffix = candidateName ? `, ${candidateName}` : '';
+    const preClosingText = `That brings us to the end of our discussion${nameSuffix}. Before we close, do you have any questions for me?`;
+    if (onPerfMark) {
+      onPerfMark('t5');
+      onPerfMark('t6');
+      onPerfMark('t7');
+    }
+    await streamFixedReply({ text: preClosingText, signal, onToken, onSentence });
+
+    return {
+      session: {
+        ...session,
+        conduct,
+        askedQuestionIds,
+        covered_topics: existingCoveredTopics,
+        current_phase: INTERVIEW_PHASES.CLOSING,
+        pending_question: preClosingText,
+        intro_answered: nextIntroAnswered,
+        closing_asked: true,
+        current_question_number: nextQuestionNumber,
+        current_followup_count: 0,
+        last_candidate_activity_at: new Date().toISOString(),
+        evaluation_evidence: [
+          ...(session?.evaluation_evidence || []),
+          {
+            question: askedQuestion,
+            answerExcerpt: answer.slice(0, 220),
+            fullAnswer: answer,
+            questionNumber: currentQuestionNumber,
+            questionCategory: currentPhase,
+            score: null,
+            clarity: null,
+            behavior: 'professional',
+            severity: 0,
+            strengths: [],
+            gaps: [],
+            anchor: '',
+            intent: resolvedIntent,
+            outcome: 'answered',
+            degraded: false,
+            topicOrSkill: lastTopic,
+          },
+        ],
+      },
+      isInterviewComplete: false,
+      decision: {
+        action: 'next_question',
+        spoken_response: preClosingText,
+        terminalReason: null,
+        isTerminal: false,
+        questionCategory: INTERVIEW_PHASES.CLOSING,
+        questionNumber: nextQuestionNumber,
+        nextTopic: INTERVIEW_PHASES.CLOSING,
+        intent: resolvedIntent,
+        outcome: 'answered',
+        degraded: false,
+        judgeDegraded: false,
+        speakerDegraded: false,
+      },
+    };
+  }
+
+  // 3. Fast parallel Speaker phase with full [STATE] context
+  const questionCategory = nextPhase;
+  const nextTopicCue = currentPlanned?.topicOrSkill || nextPhase;
   let degraded = false;
   let speakerDegraded = false;
 
   if (onDecision) {
     onDecision({
       action: 'next_question',
-      nextTopic: questionCategory,
-      questionCategory,
+      nextTopic: nextPhase,
+      questionCategory: nextPhase,
       questionNumber: nextQuestionNumber,
     });
   }
@@ -1023,12 +1281,21 @@ export const runInterviewTurn = async ({
 
   const speakerSystemPrompt = buildInterviewerPrompt({
     interviewerName,
+    candidateName,
+    targetRole,
+    experienceLevel: currentDifficulty,
     interviewType,
     difficulty: currentDifficulty,
     resumeSummary,
+    projects: projectsSummary,
+    skills: skillsSummary,
+    elapsedTime: elapsedTimeStr,
+    elapsedSeconds: computedElapsed,
+    currentPhase: nextPhase,
+    pendingQuestion,
+    followUpCount: followupCount,
     coveredTopics: existingCoveredTopics,
-    questionNumber: nextQuestionNumber,
-    category: questionCategory,
+    introAnswered: nextIntroAnswered,
   });
 
   // Send only the last 2 exchanges (4 messages)
@@ -1049,18 +1316,28 @@ export const runInterviewTurn = async ({
       systemPrompt: speakerSystemPrompt,
       messages: [...speakerHistory, { role: 'user', content: speakerTurnMessage }],
       model: DEFAULT_SPEAKER_MODEL,
-      temperature: 0.65,
-      maxTokens: 150,
+      temperature: 0.55,
+      maxTokens: 180,
       signal,
       extraBody: {
         sessionId: session?.id,
         turnId,
         interviewerName,
+        candidateName,
+        targetRole,
+        experienceLevel: currentDifficulty,
         interviewType,
         difficulty: currentDifficulty,
         resumeSummary,
+        projects: projectsSummary,
+        skills: skillsSummary,
+        elapsedTime: elapsedTimeStr,
+        elapsedSeconds: computedElapsed,
+        currentPhase: nextPhase,
+        pendingQuestion,
+        followUpCount: followupCount,
         coveredTopics: existingCoveredTopics,
-        questionNumber: nextQuestionNumber,
+        introAnswered: nextIntroAnswered,
         userAnswer: answer,
       },
       onToken: (token) => {
@@ -1087,22 +1364,26 @@ export const runInterviewTurn = async ({
       url: err?.url || AI_ROUTES.INTERVIEW_SPEAKER,
       status: err?.status || 'UNKNOWN',
     });
-    spokenResponse =
-      questionCategory === 'resume/project'
-        ? 'Thanks for sharing. Could you walk me through one key project from your resume and your role in it?'
-        : questionCategory === 'scenario'
-        ? 'Good answer. Imagine a critical issue hits production right before a launch—how would you handle it?'
-        : 'Got it, thanks. What is a core challenge in this field you solved recently, and how did you approach it?';
+    if (nextPhase === INTERVIEW_PHASES.INTRODUCTION) {
+      spokenResponse = `Thanks for that. Could you tell me a bit more about your recent technical work?`;
+    } else if (nextPhase === INTERVIEW_PHASES.RESUME_PROJECTS) {
+      spokenResponse = 'Thanks for sharing. Could you walk me through one key project you built and your specific role in it?';
+    } else if (nextPhase === INTERVIEW_PHASES.SCENARIO) {
+      spokenResponse = 'Good answer. Imagine a critical issue hits production right before a launch—how would you debug and handle it?';
+    } else if (nextPhase === INTERVIEW_PHASES.HR_WRAPUP) {
+      spokenResponse = 'Got it. Before we wrap up, what kind of engineering team and role are you looking for next?';
+    } else {
+      spokenResponse = 'Got it, thanks. What is a core technical challenge you solved recently, and how did you approach it?';
+    }
     await streamFixedReply({ text: spokenResponse, signal, onToken, onSentence });
   }
 
-  // Clamp cleanly to <= 250 characters if needed while keeping complete sentence
   const finalSpokenText = spokenResponse.trim();
 
-  const nextPrimaryIndex = Math.min(totalQuestions - 1, nextQuestionNumber - 1);
+  const nextPrimaryIndex = Math.max(0, nextQuestionNumber - 1);
   const nextCurrentQuestion = {
     text: finalSpokenText,
-    topicOrSkill: questionCategory,
+    topicOrSkill: nextPhase,
     index: nextPrimaryIndex,
     questionNumber: nextQuestionNumber,
   };
@@ -1111,13 +1392,15 @@ export const runInterviewTurn = async ({
     ...session,
     conduct,
     askedQuestionIds,
-    covered_topics: [...existingCoveredTopics, questionCategory].filter(
+    covered_topics: [...existingCoveredTopics, nextPhase].filter(
       (v, i, arr) => v && arr.indexOf(v) === i
     ),
+    current_phase: nextPhase,
+    pending_question: finalSpokenText,
+    intro_answered: nextIntroAnswered,
     currentQuestion: nextCurrentQuestion,
     current_primary_index: nextPrimaryIndex,
     current_question_number: nextQuestionNumber,
-    planned_question_count: totalQuestions,
     current_followup_count: 0,
     last_candidate_activity_at: new Date().toISOString(),
     evaluation_evidence: [
@@ -1127,7 +1410,7 @@ export const runInterviewTurn = async ({
         answerExcerpt: answer.slice(0, 220),
         fullAnswer: answer,
         questionNumber: currentQuestionNumber,
-        questionCategory: getCategoryForQuestion(currentQuestionNumber),
+        questionCategory: currentPhase,
         score: null,
         clarity: null,
         behavior: 'professional',
@@ -1154,7 +1437,7 @@ export const runInterviewTurn = async ({
       isTerminal: false,
       questionCategory,
       questionNumber: nextQuestionNumber,
-      nextTopic: questionCategory,
+      nextTopic: nextPhase,
       intent: resolvedIntent,
       outcome: 'answered',
       degraded,

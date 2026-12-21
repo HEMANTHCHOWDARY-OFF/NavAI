@@ -8,8 +8,9 @@ import React from 'react';
 export const ChatMessage = ({
   message,
   index,
-  interviewerName = 'Brian',
-  avatarUrl = '/avatars/brian.jpg',
+  interviewerName = 'Ava',
+  interviewerTitle = 'Technical Interviewer',
+  avatarUrl = '/avatars/emma.jpg',
   activeSpeakingIndex = null,
 }) => {
   const isCandidate = message.role === 'user';
@@ -37,7 +38,7 @@ export const ChatMessage = ({
                 }}
               />
             )}
-            <span>{isCandidate ? 'You (Candidate)' : `${interviewerName} — AI Interviewer`}</span>
+            <span>{isCandidate ? 'You (Candidate)' : `${interviewerName} — ${interviewerTitle}`}</span>
           </div>
 
           {/* Badges / Topic tags */}

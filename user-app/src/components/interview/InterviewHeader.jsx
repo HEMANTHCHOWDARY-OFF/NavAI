@@ -8,19 +8,18 @@ import HeaderCreditPill from '../HeaderCreditPill.jsx';
  */
 export const InterviewHeader = ({
   interviewType = 'Technical',
-  interviewerName = 'Brian',
-  interviewerTitle = 'AI Interviewer',
-  questionNumber = 1,
-  primaryIndex = 0,
-  primaryTotal = 8,
+  interviewerName = 'Ava',
+  interviewerTitle = 'Technical Interviewer',
+  elapsedSeconds = 0,
+  currentPhase = '',
   recordingSecondsRemaining = null,
   onConcludeInterview,
   isConcluding = false,
   onNavigateToPricing,
   className = '',
 }) => {
-  const displayTotal = 8;
-  const displayCurrent = Math.max(1, Math.min(displayTotal, questionNumber || primaryIndex + 1));
+  const safeElapsed = Math.max(0, Math.floor(Number(elapsedSeconds) || 0));
+  const elapsedLabel = `${Math.floor(safeElapsed / 60)}:${String(safeElapsed % 60).padStart(2, '0')}`;
   return (
     <header className={`w-full bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
       
@@ -53,14 +52,15 @@ export const InterviewHeader = ({
         </div>
       </div>
 
-      {/* Center: Question Progress & Answer Timer */}
+      {/* Center: Time-Based Interview Progress & Answer Timer */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        {/* Fixed Question Counter */}
+        {/* 15-Minute Session Timer */}
         <div className="flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1 rounded-full bg-[#F7F9FC] dark:bg-[#1A1A1A] border border-[#E4EAE8] dark:border-white/10 text-[#172B2A] dark:text-[#F5F3F0] whitespace-nowrap">
-          <span className="hidden sm:inline text-[#667784] dark:text-[#8E9B91]">Progress:</span>
-          <span className="font-bold text-[#176B55] dark:text-[#FF7028]">
-            <span className="sm:hidden">Q{displayCurrent}/{displayTotal}</span>
-            <span className="hidden sm:inline">Question {displayCurrent} of {displayTotal}</span>
+          {currentPhase && (
+            <span className="hidden md:inline text-[#667784] dark:text-[#8E9B91]">{currentPhase} ·</span>
+          )}
+          <span className="font-mono font-bold text-[#176B55] dark:text-[#FF7028]">
+            {elapsedLabel} / 15:00
           </span>
         </div>
 

@@ -14,6 +14,8 @@ export const INTENT_TYPES = Object.freeze({
   NON_ANSWER: 'NON_ANSWER',
   CLARIFICATION: 'CLARIFICATION',
   OFF_TOPIC: 'OFF_TOPIC',
+  SMALL_TALK: 'SMALL_TALK',
+  ROLE_REVERSAL: 'ROLE_REVERSAL',
   ANSWER: 'ANSWER',
 });
 
@@ -110,3 +112,23 @@ export const OFF_TOPIC_PATTERNS = [
  */
 export const TECHNICAL_ELABORATION_REGEX =
   /\b(but\s+(?:we|i|our|it|the)|because\s+(?:we|i|it|the|of)|instead\s+(?:we|i|of)|however\s*,|whereas\s+|for\s+example|in\s+production|architecture|database|redis|cache|caching|microservice|kubernetes|docker|api|endpoint|latency|throughput|index|indexing|migration|deployment|ci\/cd|testing|end-to-end|e2e|unit\s+test|refactor|optimization|optimisation|algorithm|complexity|memory|thread|async|promise|react|java|python|node|sql|postgres|kafka|queue|webhook|oauth|jwt|grpc|graphql|rest)\b/i;
+
+/**
+ * Pure greetings, small talk, or acknowledgement fillers that are NOT answers.
+ */
+export const SMALL_TALK_PATTERNS = [
+  /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings)(?:\s+(?:sir|ma'?am|mam|ava|ryan|emma|brian|interviewer))?(?:\s*[,!.]?\s*(?:how\s+are\s+you|how\s+do\s+you\s+do|gow\s+do\s+you\s+do|how'?s\s+it\s+going|hope\s+you'?re\s+well))?\s*[.!?]*$/i,
+  /^(?:how\s+are\s+you|how\s+do\s+you\s+do|gow\s+do\s+you\s+do|are\s+you\s+doing\s+well)\s*(?:sir|ma'?am|mam|ava|ryan)?\s*[.!?]*$/i,
+  /\b(?:had\s+your\s+(?:lunch|breakfast|dinner|tea|coffee)|did\s+you\s+(?:eat|have\s+lunch|have\s+dinner|have\s+breakfast)|have\s+you\s+eaten)\b/i,
+  /^(?:ok|okay|yes|yeah|yep|yup|sure|alright|fine|right|hmm+|uh+|um+|thank\s+you|thanks)(?:\s+(?:sir|ma'?am|mam|ava|ryan))?\s*[.!?]*$/i,
+];
+
+/**
+ * Role-reversal questions: candidate asks the interviewer to explain a technical concept
+ * or asks for a hint/answer.
+ */
+export const ROLE_REVERSAL_PATTERNS = [
+  /^(?:what\s+is|what\s+are|explain|define|tell\s+me\s+(?:what|about)|how\s+does|can\s+you\s+explain|could\s+you\s+explain|what\s+does)\s+.{1,60}(?:sir|ma'?am|mam|\?)\s*$/i,
+  /^(?:what\s+is|what\s+are|explain|define)\s+[a-z0-9.+#_-]{2,30}(?:\s+[a-z0-9.+#_-]{1,20}){0,3}\s*(?:sir|ma'?am|mam)?\s*[?!.]*$/i,
+  /\b(?:give\s+me\s+(?:a\s+)?hint|any\s+hint|tell\s+me\s+the\s+answer|can\s+you\s+(?:tell|give)\s+me\s+(?:a\s+hint|the\s+answer))\b/i,
+];
