@@ -30,6 +30,13 @@ import {
   classifyCandidateIntent,
   INTENT_TYPES,
 } from './interviewIntentClassifier.js';
+import {
+  parseResumeDeterministically,
+  mergeResumeProfiles,
+  buildInterviewTopicBlueprint,
+  pickNextBlueprintTopic,
+  normalizeDifficulty,
+} from './resumeInterviewBlueprint.js';
 import { AI_ROUTES } from '../../../shared/aiRoutes.js';
 
 export { normalizeInterviewType };
@@ -690,7 +697,7 @@ export const runInterviewTurn = async ({
   answer,
   history = [],
   llm,
-  persona = { name: 'Ava' },
+  persona = { name: 'Ryan' },
   resumeText = '',
   timeRemainingSeconds = null,
   elapsedSeconds: elapsedSecondsArg = null,
@@ -700,21 +707,48 @@ export const runInterviewTurn = async ({
   onToken,
   onSentence,
 }) => {
-  const interviewerName = persona?.name || 'Ava';
+  const interviewerName = persona?.name || 'Ryan';
   const interviewType = normalizeInterviewType(session?.interview_mode || 'Technical');
-  const currentDifficulty = session?.current_difficulty_level || session?.difficulty || 'Medium';
-  const targetRole = session?.target_role || session?.resume_analysis?.targetRole || 'Software Engineer';
-  const candidateName = session?.candidate_name || session?.resume_analysis?.candidateName || '';
+  const currentDifficulty = normalizeDifficulty(session?.current_difficulty_level || session?.difficulty || 'Medium');
+
+  // Build / merge full resume profile (skills, languages, frameworks, projects, experience, certifications, achievements)
+  const deterministicProfile = parseResumeDeterministically(resumeText || session?.resume_summary || '');
+  const mergedProfile = mergeResumeProfiles(
+    session?.resume_profile || deterministicProfile,
+    session?.resume_analysis || null
+  );
+  const targetRole =
+    (session?.target_role && session.target_role !== 'Software Engineer' ? session.target_role : '') ||
+    mergedProfile.targetRole ||
+    session?.target_role ||
+    'Software Engineer';
+  const candidateName = session?.candidate_name || mergedProfile.candidateName || '';
+  const skillsSummary = session?.skills || mergedProfile.skills.join(', ');
   const projectsSummary =
     session?.projects ||
-    (Array.isArray(session?.resume_analysis?.projects)
-      ? session.resume_analysis.projects.map((p) => (typeof p === 'string' ? p : p?.name || p?.title)).filter(Boolean).join(', ')
-      : '');
-  const skillsSummary =
-    session?.skills ||
-    (Array.isArray(session?.resume_analysis?.skills)
-      ? session.resume_analysis.skills.filter(Boolean).join(', ')
-      : '');
+    mergedProfile.projects.map((p) => p.details || p.name).filter(Boolean).join(' | ');
+  const experienceSummary =
+    session?.experience ||
+    mergedProfile.experience.map((e) => e.details || e.label).filter(Boolean).join(' | ');
+  const certificationsSummary =
+    session?.certifications || mergedProfile.certifications.join(' | ');
+  const achievementsSummary =
+    session?.achievements || mergedProfile.achievements.join(' | ');
+
+  // Build or reuse the dynamic resume + beyond-resume topic blueprint
+  const topicBlueprint =
+    Array.isArray(session?.topic_blueprint) && session.topic_blueprint.length > 0
+      ? session.topic_blueprint
+      : buildInterviewTopicBlueprint({
+          resumeProfile: { ...mergedProfile, targetRole },
+          interviewType,
+          difficulty: currentDifficulty,
+        });
+  const coveredBlueprintIds = Array.isArray(session?.covered_blueprint_ids)
+    ? [...session.covered_blueprint_ids]
+    : [];
+  const activeBlueprintId = session?.active_blueprint_id || null;
+
   const plannedQuestions = Array.isArray(session?.planned_questions) ? session.planned_questions : [];
   const primaryIdx = session?.current_primary_index || 0;
   const followupCount = session?.current_followup_count || 0;
@@ -1492,11 +1526,12 @@ export const runInterviewTurn = async ({
 
   // 3. Two-phase Judge -> Speaker evaluation pipeline (real human hiring bar)
   const resumeSummary =
+    mergedProfile.summary ||
     session?.resume_summary ||
-    (resumeText ? resumeText.trim().slice(0, 1200) : '');
+    (resumeText ? resumeText.trim().slice(0, 2600) : '');
   const effectiveCandidateName =
     candidateName ||
-    session?.resume_analysis?.candidateName ||
+    mergedProfile.candidateName ||
     extractNameFromResume(resumeText || resumeSummary) ||
     '';
 
@@ -1505,20 +1540,29 @@ export const runInterviewTurn = async ({
       ? detectIdentityMismatch(answer, effectiveCandidateName)
       : { mismatch: false, spokenName: '', resumeName: effectiveCandidateName };
 
-  // Build concise Judge prompt with full context
+  // Build concise Judge prompt with full structured resume & difficulty context
   const recentForJudge = history
     .slice(-6)
     .filter((m) => m && m.content && (m.role === 'user' || m.role === 'ai'))
     .map((m) => `${m.role === 'ai' ? 'Interviewer' : 'Candidate'}: ${m.content}`)
     .join('\n');
 
-  const judgeSystemPrompt = buildEvaluatorPrompt({ interviewType });
+  const uncoveredLabels = topicBlueprint
+    .filter((item) => !coveredBlueprintIds.includes(item.id) && item.id !== activeBlueprintId)
+    .map((item) => item.label);
+
+  const judgeSystemPrompt = buildEvaluatorPrompt({ interviewType, difficulty: currentDifficulty });
   const judgeUserPrompt = `INTERVIEW CONTEXT:
 - Type: ${interviewType} | Difficulty: ${currentDifficulty} | Target Role: ${targetRole}
 - Elapsed Time: ${elapsedTimeStr} | Phase: ${currentPhase} | Follow-ups Already Asked On This Question: ${followupCount}
 - Resume Candidate Name: ${effectiveCandidateName || 'Unknown'}
+- Skills / Languages / Frameworks: ${skillsSummary || 'None listed'}
+- Projects: ${projectsSummary || 'None listed'}
+- Experience: ${experienceSummary || 'None listed'}
+- Certifications & Courses: ${certificationsSummary || 'None listed'}
 - Resume Summary: ${resumeSummary || 'None provided'}
 - Already Covered Topics: ${existingCoveredTopics.join(', ') || 'None yet'}
+- Uncovered Resume Blueprint Queue: ${uncoveredLabels.slice(0, 6).join(' | ') || 'All core items sampled — move beyond resume'}
 
 RECENT CONVERSATION:
 ${recentForJudge || '(Start of interview)'}
@@ -1711,18 +1755,56 @@ ${answer}`;
     }
   }
 
-  const questionCategory = effectiveNextPhase;
-  const nextTopicCue =
-    (resolvedAction === 'next_question' && judgment.next_topic) ||
-    currentPlanned?.topicOrSkill ||
-    effectiveNextPhase;
+  // Select next blueprint topic when advancing (keeps active topic on follow_up / clarify / redirect)
+  const nextCoveredBlueprintIds = [...coveredBlueprintIds];
+  if (
+    resolvedAction === 'next_question' &&
+    activeBlueprintId &&
+    !nextCoveredBlueprintIds.includes(activeBlueprintId)
+  ) {
+    nextCoveredBlueprintIds.push(activeBlueprintId);
+  }
+
+  const nextBlueprintItem =
+    resolvedAction === 'next_question' || !activeBlueprintId
+      ? pickNextBlueprintTopic({
+          blueprint: topicBlueprint,
+          coveredBlueprintIds: nextCoveredBlueprintIds,
+          elapsedSeconds: computedElapsed,
+          introAnswered: resolvedIntroAnswered,
+          targetRole,
+          difficulty: nextDifficulty,
+          interviewType,
+        })
+      : topicBlueprint.find((b) => b.id === activeBlueprintId) ||
+        pickNextBlueprintTopic({
+          blueprint: topicBlueprint,
+          coveredBlueprintIds: nextCoveredBlueprintIds,
+          elapsedSeconds: computedElapsed,
+          introAnswered: resolvedIntroAnswered,
+          targetRole,
+          difficulty: nextDifficulty,
+          interviewType,
+        });
+
+  const nextActiveBlueprintId =
+    resolvedAction === 'next_question' || !activeBlueprintId
+      ? nextBlueprintItem?.id || activeBlueprintId
+      : activeBlueprintId;
+
+  const upcomingUncoveredLabels = topicBlueprint
+    .filter((b) => !nextCoveredBlueprintIds.includes(b.id) && b.id !== nextActiveBlueprintId)
+    .map((b) => b.label);
+
+  const questionCategory = nextBlueprintItem?.section || effectiveNextPhase;
+  const nextTopicCue = nextBlueprintItem?.label || effectiveNextPhase;
   let speakerDegraded = false;
 
   if (onDecision) {
     onDecision({
       action: resolvedAction,
       nextTopic: nextTopicCue,
-      questionCategory: effectiveNextPhase,
+      questionCategory,
       questionNumber: nextQuestionNumber,
     });
   }
@@ -1749,12 +1831,17 @@ ${answer}`;
     resumeSummary,
     projects: projectsSummary,
     skills: skillsSummary,
+    experience: experienceSummary,
+    certifications: certificationsSummary,
+    achievements: achievementsSummary,
     elapsedTime: elapsedTimeStr,
     elapsedSeconds: computedElapsed,
     currentPhase: effectiveNextPhase,
     pendingQuestion,
     followUpCount: nextFollowupCount,
     coveredTopics: existingCoveredTopics,
+    nextTopic: nextBlueprintItem,
+    uncoveredTopics: upcomingUncoveredLabels,
     introAnswered: resolvedIntroAnswered,
     judgeEvaluation: { ...judgment, action: resolvedAction },
   });
@@ -1778,7 +1865,7 @@ ${answer}`;
       messages: [...speakerHistory, { role: 'user', content: speakerTurnMessage }],
       model: DEFAULT_SPEAKER_MODEL,
       temperature: 0.5,
-      maxTokens: 200,
+      maxTokens: 220,
       signal,
       extraBody: {
         sessionId: session?.id,
@@ -1792,12 +1879,17 @@ ${answer}`;
         resumeSummary,
         projects: projectsSummary,
         skills: skillsSummary,
+        experience: experienceSummary,
+        certifications: certificationsSummary,
+        achievements: achievementsSummary,
         elapsedTime: elapsedTimeStr,
         elapsedSeconds: computedElapsed,
         currentPhase: effectiveNextPhase,
         pendingQuestion,
         followUpCount: nextFollowupCount,
         coveredTopics: existingCoveredTopics,
+        nextTopic: nextBlueprintItem,
+        uncoveredTopics: upcomingUncoveredLabels,
         introAnswered: resolvedIntroAnswered,
         judgeEvaluation: { ...judgment, action: resolvedAction },
         userAnswer: answer,
@@ -1867,6 +1959,10 @@ ${answer}`;
     ...session,
     conduct,
     askedQuestionIds,
+    resume_profile: { ...mergedProfile, targetRole },
+    topic_blueprint: topicBlueprint,
+    covered_blueprint_ids: nextCoveredBlueprintIds,
+    active_blueprint_id: nextActiveBlueprintId,
     covered_topics:
       resolvedAction === 'next_question'
         ? [...existingCoveredTopics, nextTopicCue].filter((v, i, arr) => v && arr.indexOf(v) === i)

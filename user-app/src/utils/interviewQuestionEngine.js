@@ -12,6 +12,7 @@
 
 import { callGroqChat } from './groqService.js';
 import { callGemini, DEFAULT_MODEL } from './geminiService.js';
+import { parseResumeDeterministically } from './resumeInterviewBlueprint.js';
 
 /**
  * Safely extracts textual resume context from an uploaded File.
@@ -21,7 +22,7 @@ export const extractResumeText = async (file) => {
   try {
     const text = await file.text();
     // Clean null bytes or binary clutter if present
-    const cleaned = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' ').slice(0, 3000);
+    const cleaned = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' ').slice(0, 12000);
     return cleaned.trim();
   } catch {
     return `Uploaded file name: ${file.name}`;
@@ -132,26 +133,27 @@ Return ONLY valid JSON matching this exact structure:
     }
   }
 
-  // Heuristic extraction fallback
-  const techKeywords = [
-    'React', 'Vue', 'Angular', 'Next.js', 'Node.js', 'Express', 'Python', 'Django', 'FastAPI',
-    'Flask', 'Java', 'Spring Boot', 'JavaScript', 'TypeScript', 'C++', 'C#', '.NET', 'Go',
-    'Rust', 'SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'AWS',
-    'GCP', 'Azure', 'REST', 'GraphQL', 'Tailwind', 'Git'
-  ];
-  const detectedSkills = [];
-  const lower = resumeText.toLowerCase();
-  techKeywords.forEach(kw => {
-    const rx = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-    if (rx.test(lower)) {
-      detectedSkills.push(kw);
-    }
-  });
-
+  // Rich deterministic extraction fallback (skills, projects, experience, certifications/courses, achievements, targetRole)
+  const parsedDet = parseResumeDeterministically(resumeText);
   return {
     ...fallbackResult,
-    technicalSkills: detectedSkills,
-    summary: detectedSkills.length > 0 ? `Resume highlights background in ${detectedSkills.slice(0, 5).join(', ')}.` : '',
+    technicalSkills: parsedDet.skills,
+    projects: parsedDet.projects.map((p) => ({
+      name: p.name,
+      technologies: [],
+      description: p.details,
+      architecture: '',
+    })),
+    experience: parsedDet.experience.map((e) => ({
+      role: e.label,
+      company: '',
+      highlights: [e.details],
+    })),
+    education: parsedDet.education,
+    certifications: parsedDet.certifications,
+    achievements: parsedDet.achievements,
+    targetRole: parsedDet.targetRole || 'Software Engineer',
+    summary: parsedDet.summary || '',
   };
 };
 

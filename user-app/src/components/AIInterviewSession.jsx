@@ -19,6 +19,11 @@ import {
   extractNameFromResume,
   TERMINAL,
 } from '../utils/interviewConductEngine.js';
+import {
+  parseResumeDeterministically,
+  mergeResumeProfiles,
+  buildInterviewTopicBlueprint,
+} from '../utils/resumeInterviewBlueprint.js';
 import { createStreamingAudioQueue } from '../utils/streamingAudioQueue.js';
 import { createSentenceBuffer } from '../utils/sentenceStreamBuffer.js';
 import {
@@ -94,17 +99,29 @@ const AIInterviewSession = ({
     initialMessages.find((m) => m.role === 'ai')?.content ||
     interviewData.openingMessage ||
     'Tell me about yourself and your recent technical work.';
+  const initialDetProfile = parseResumeDeterministically(resumeContext);
+  const initialMergedProfile = mergeResumeProfiles(initialDetProfile, resumeAnalysis);
+  const initialBlueprint = buildInterviewTopicBlueprint({
+    resumeProfile: initialMergedProfile,
+    interviewType,
+    difficulty,
+  });
   const initialCandidateName =
     interviewData.candidateName ||
-    resumeAnalysis?.candidateName ||
+    initialMergedProfile.candidateName ||
     extractNameFromResume(resumeContext) ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     '';
   const initialResumeSummary =
     interviewData.resumeSummary ||
-    resumeAnalysis?.summary ||
-    (resumeContext ? resumeContext.trim().slice(0, 1200) : '');
+    initialMergedProfile.summary ||
+    (resumeContext ? resumeContext.trim().slice(0, 2600) : '');
+  const initialSkillsStr = initialMergedProfile.skills.join(', ');
+  const initialProjectsStr = initialMergedProfile.projects.map((p) => p.details || p.name).filter(Boolean).join(' | ');
+  const initialExperienceStr = initialMergedProfile.experience.map((e) => e.details || e.label).filter(Boolean).join(' | ');
+  const initialCertsStr = initialMergedProfile.certifications.join(' | ');
+  const initialAchievementsStr = initialMergedProfile.achievements.join(' | ');
   const [session, setSession] = useState(
     interviewData.sessionRecord
       ? {
@@ -119,11 +136,22 @@ const AIInterviewSession = ({
           identity_mismatch_resolved: Boolean(interviewData.sessionRecord.identity_mismatch_resolved),
           candidate_name: interviewData.sessionRecord.candidate_name || initialCandidateName,
           resume_summary: interviewData.sessionRecord.resume_summary || initialResumeSummary,
+          resume_profile: initialMergedProfile,
+          topic_blueprint: initialBlueprint,
+          covered_blueprint_ids: interviewData.sessionRecord.covered_blueprint_ids || [],
+          active_blueprint_id: interviewData.sessionRecord.active_blueprint_id || null,
+          skills: initialSkillsStr,
+          projects: initialProjectsStr,
+          experience: initialExperienceStr,
+          certifications: initialCertsStr,
+          achievements: initialAchievementsStr,
           target_role:
-            interviewData.sessionRecord.target_role ||
+            (interviewData.sessionRecord.target_role && interviewData.sessionRecord.target_role !== 'Software Engineer'
+              ? interviewData.sessionRecord.target_role
+              : '') ||
+            initialMergedProfile.targetRole ||
             interviewData.targetRole ||
             interviewData.role ||
-            resumeAnalysis?.targetRole ||
             'Software Engineer',
           last_candidate_activity_at: interviewData.sessionRecord.last_candidate_activity_at || nowIso,
           created_at: interviewData.sessionRecord.created_at || nowIso,
@@ -424,15 +452,18 @@ const AIInterviewSession = ({
       (incomingAnalysis && !sessionRef.current?.resume_analysis)
     ) {
       setSession((prev) => {
-        const extractedProjects = Array.isArray(incomingAnalysis?.projects)
-          ? incomingAnalysis.projects
-              .map((p) => (typeof p === 'string' ? p : p?.name || p?.title || ''))
-              .filter(Boolean)
-              .join(', ')
-          : prev.projects || '';
-        const extractedSkills = Array.isArray(incomingAnalysis?.skills)
-          ? incomingAnalysis.skills.filter(Boolean).join(', ')
-          : prev.skills || '';
+        const merged = mergeResumeProfiles(
+          prev.resume_profile || parseResumeDeterministically(resumeContext),
+          incomingAnalysis || prev.resume_analysis
+        );
+        const rebuiltBlueprint =
+          !Array.isArray(prev.covered_blueprint_ids) || prev.covered_blueprint_ids.length === 0
+            ? buildInterviewTopicBlueprint({
+                resumeProfile: merged,
+                interviewType,
+                difficulty: prev.current_difficulty_level || difficulty,
+              })
+            : prev.topic_blueprint;
         const next = {
           ...prev,
           id: interviewData.interviewId || prev.id,
@@ -442,15 +473,16 @@ const AIInterviewSession = ({
               : prev.planned_questions,
           planned_question_count: interviewData.planned_question_count || prev.planned_question_count,
           resume_analysis: incomingAnalysis || prev.resume_analysis,
-          resume_summary: incomingAnalysis?.summary || prev.resume_summary || '',
-          candidate_name:
-            incomingAnalysis?.candidateName ||
-            extractNameFromResume(resumeContext) ||
-            prev.candidate_name ||
-            '',
-          target_role: incomingAnalysis?.targetRole || prev.target_role || 'Software Engineer',
-          projects: extractedProjects,
-          skills: extractedSkills,
+          resume_profile: merged,
+          topic_blueprint: rebuiltBlueprint,
+          resume_summary: merged.summary || prev.resume_summary || '',
+          candidate_name: merged.candidateName || extractNameFromResume(resumeContext) || prev.candidate_name || '',
+          target_role: merged.targetRole || prev.target_role || 'Software Engineer',
+          skills: merged.skills.join(', '),
+          projects: merged.projects.map((p) => p.details || p.name).filter(Boolean).join(' | '),
+          experience: merged.experience.map((e) => e.details || e.label).filter(Boolean).join(' | '),
+          certifications: merged.certifications.join(' | '),
+          achievements: merged.achievements.join(' | '),
         };
         sessionRef.current = next;
         return next;
