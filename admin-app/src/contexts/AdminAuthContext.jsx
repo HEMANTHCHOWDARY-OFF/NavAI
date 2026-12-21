@@ -5,9 +5,6 @@ import { useAdminUiStore } from '../stores/adminUiStore';
 
 const AdminAuthContext = createContext();
 
-const SUPER_ADMIN_EMAIL = 'chowdaryhemanth475@gmail.com';
-const SUPER_ADMIN_PASS = 'hemanth24680';
-
 const ROLE_DEFAULT_PERMISSIONS = {
   admin: [
     'dashboard.read',
@@ -114,10 +111,6 @@ export const AdminAuthProvider = ({ children }) => {
         setAdminRole(data.role);
         setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
         setIsAccessDenied(false);
-      } else if (userEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
-        setAdminRole('super_admin');
-        setPermissions(['all']);
-        setIsAccessDenied(false);
       } else {
         setAdminRole(null);
         setPermissions([]);
@@ -125,15 +118,9 @@ export const AdminAuthProvider = ({ children }) => {
       }
     } catch (err) {
       console.warn('[AdminAuth] Exception checking admin assignment:', err);
-      if (userEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
-        setAdminRole('super_admin');
-        setPermissions(['all']);
-        setIsAccessDenied(false);
-      } else {
-        setAdminRole(null);
-        setPermissions([]);
-        setIsAccessDenied(true);
-      }
+      setAdminRole(null);
+      setPermissions([]);
+      setIsAccessDenied(true);
     }
   }, []);
 
@@ -149,22 +136,6 @@ export const AdminAuthProvider = ({ children }) => {
             setSession(currentSession);
             setUser(currentSession.user);
             await verifyAdminRole(currentSession.user.id, currentSession.user.email);
-          } else {
-            const localSessionRaw = localStorage.getItem('navai_admin_local_session');
-            if (localSessionRaw) {
-              try {
-                const parsed = JSON.parse(localSessionRaw);
-                if (parsed?.user?.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
-                  setUser(parsed.user);
-                  setSession(parsed.session);
-                  setAdminRole(parsed.role || 'super_admin');
-                  setPermissions(parsed.permissions || ['all']);
-                  setIsAccessDenied(false);
-                }
-              } catch (e) {
-                console.warn('[AdminAuth] Local session parse error:', e);
-              }
-            }
           }
         }
       } catch (err) {
@@ -183,14 +154,11 @@ export const AdminAuthProvider = ({ children }) => {
         setUser(newSession.user);
         await verifyAdminRole(newSession.user.id, newSession.user.email);
       } else {
-        const localSessionRaw = localStorage.getItem('navai_admin_local_session');
-        if (!localSessionRaw) {
-          setUser(null);
-          setSession(null);
-          setAdminRole(null);
-          setPermissions([]);
-          setIsAccessDenied(false);
-        }
+        setUser(null);
+        setSession(null);
+        setAdminRole(null);
+        setPermissions([]);
+        setIsAccessDenied(false);
       }
       setIsLoading(false);
     });
@@ -230,47 +198,10 @@ export const AdminAuthProvider = ({ children }) => {
       });
 
       if (!error && data?.user) {
-        localStorage.removeItem('navai_admin_local_session');
         setUser(data.user);
         setSession(data.session);
         await verifyAdminRole(data.user.id, data.user.email);
         return data;
-      }
-
-      if (
-        import.meta.env.DEV &&
-        cleanEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() &&
-        password === SUPER_ADMIN_PASS
-      ) {
-        const mockAdminUser = {
-          id: '00000000-0000-4000-a000-000000000001',
-          email: SUPER_ADMIN_EMAIL,
-          user_metadata: { full_name: 'Hemanth Chowdary', role: 'super_admin' },
-          role: 'authenticated',
-        };
-        const mockSession = {
-          access_token: 'local_dev_admin_token',
-          token_type: 'bearer',
-          user: mockAdminUser,
-        };
-
-        setUser(mockAdminUser);
-        setSession(mockSession);
-        setAdminRole('super_admin');
-        setPermissions(['all']);
-        setIsAccessDenied(false);
-
-        localStorage.setItem(
-          'navai_admin_local_session',
-          JSON.stringify({
-            user: mockAdminUser,
-            session: mockSession,
-            role: 'super_admin',
-            permissions: ['all'],
-          })
-        );
-
-        return { user: mockAdminUser, session: mockSession };
       }
 
       if (error) {

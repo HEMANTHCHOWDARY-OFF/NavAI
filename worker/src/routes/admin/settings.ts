@@ -6,6 +6,13 @@ import { cacheGet, cacheSet, cacheDel, REDIS_KEYS } from '../../services/redisCa
 import { clearSettingsCache } from '../../ai-gateway/settingsCache';
 
 const SETTINGS_CACHE_TTL_SECONDS = 60;
+const ALLOWED_SETTING_KEYS = new Set([
+  'MAINTENANCE_MODE',
+  'REGISTRATION_OPEN',
+  'AI_RATE_LIMITS',
+  'STORAGE_QUOTAS',
+  'AI_GATEWAY_SETTINGS',
+]);
 
 export async function handleGetSettings(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const cacheKey = REDIS_KEYS.adminSettings();
@@ -61,6 +68,13 @@ export async function handleUpdateSetting(
     );
   }
 
+  if (!ALLOWED_SETTING_KEYS.has(key)) {
+    return new Response(
+      JSON.stringify({ error: 'Bad Request', message: `Unsupported setting key '${key}'.` }),
+      { status: 400, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
   const supabase = createAdminServiceClient(env);
   let body: { value?: Record<string, unknown>; description?: string } = {};
 
@@ -68,6 +82,13 @@ export async function handleUpdateSetting(
     body = await request.json();
   } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  if (!body.value || typeof body.value !== 'object' || Array.isArray(body.value)) {
+    return new Response(JSON.stringify({ error: 'Bad Request', message: 'value must be a JSON object.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });

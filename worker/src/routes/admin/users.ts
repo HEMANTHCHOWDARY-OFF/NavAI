@@ -4,6 +4,9 @@ import { createAdminServiceClient } from '../../services/supabaseService';
 import { parsePaginationParams, sanitizeSearchString } from '../../../../shared/validation/schemas';
 import { logAdminEvent } from '../../services/auditService';
 
+const SAFE_PROFILE_COLUMNS =
+  'id, email, full_name, role, account_status, suspended_at, suspension_reason, created_at, updated_at';
+
 export async function handleGetUsers(request: Request, env: Env, auth: AdminAuthContext): Promise<Response> {
   const url = new URL(request.url);
   const pagination = parsePaginationParams(url.searchParams);
@@ -11,7 +14,7 @@ export async function handleGetUsers(request: Request, env: Env, auth: AdminAuth
   const supabase = createAdminServiceClient(env);
 
   try {
-    let query = supabase.from('profiles').select('*', { count: 'exact' });
+    let query = supabase.from('profiles').select(SAFE_PROFILE_COLUMNS, { count: 'exact' });
 
     if (pagination.search) {
       const clean = sanitizeSearchString(pagination.search);
@@ -84,7 +87,7 @@ export async function handleGetUserDetail(request: Request, env: Env, auth: Admi
   const supabase = createAdminServiceClient(env);
 
   try {
-    const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+    const { data: profile, error } = await supabase.from('profiles').select(SAFE_PROFILE_COLUMNS).eq('id', userId).single();
     if (error || !profile) {
       return new Response(JSON.stringify({ error: 'User not found' }), {
         status: 404,
@@ -149,7 +152,7 @@ export async function handleSuspendUser(request: Request, env: Env, auth: AdminA
     // optional body
   }
 
-  const reason = (body.reason || 'Administrative suspension').trim();
+  const reason = (body.reason || 'Administrative suspension').trim().slice(0, 500);
 
   try {
     const { error } = await supabase

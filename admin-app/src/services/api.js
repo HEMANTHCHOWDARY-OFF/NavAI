@@ -26,14 +26,6 @@ class AdminApiClient {
       if (session?.access_token) return session.access_token;
     } catch {}
 
-    try {
-      const localRaw = localStorage.getItem('navai_admin_local_session');
-      if (localRaw) {
-        const parsed = JSON.parse(localRaw);
-        return parsed?.session?.access_token || null;
-      }
-    } catch {}
-
     return null;
   }
 
@@ -72,12 +64,8 @@ class AdminApiClient {
         headers,
       });
 
-      // Fallback on 5xx (proxy ECONNREFUSED or worker error) or local-dev token rejection in dev mode only
-      if (
-        fallbackFn &&
-        (response.status >= 500 ||
-          (env.DEV && token === 'local_dev_admin_token' && (response.status === 401 || response.status === 403)))
-      ) {
+      // Fallback on 5xx (proxy ECONNREFUSED or worker error)
+      if (fallbackFn && response.status >= 500) {
         this.setWorkerStatus(false);
         return await fallbackFn();
       }

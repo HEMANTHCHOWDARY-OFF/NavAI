@@ -240,8 +240,13 @@ const HomeImageSlider = ({
   if (!count) return null;
 
   const activeDot = index % count;
-  // Show a single full-width card in the viewport at a time.
-  const cardWidth = containerWidth || (compact ? 320 : 920);
+  // On desktop, active card takes ~74% so the next card clearly peeks on the right.
+  // On compact mobile, show a single full-width card at a time.
+  const cardWidth = compact
+    ? containerWidth || 320
+    : containerWidth
+    ? Math.round(containerWidth * 0.74)
+    : 680;
   const stepPx = cardWidth + GAP_PX;
   const offsetX = -(index * stepPx);
 

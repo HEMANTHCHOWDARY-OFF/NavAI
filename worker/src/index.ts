@@ -86,15 +86,29 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // Helper to append CORS headers to any response
-    const withCors = (res: Response): Response => {
+    // Helper to append CORS + baseline security headers to any response
+    const withSecurityHeaders = (res: Response): Response => {
       const newHeaders = new Headers(res.headers);
-      corsHeaders.forEach((val, key) => {
-        newHeaders.set(key, val);
-      });
+      newHeaders.set('X-Content-Type-Options', 'nosniff');
+      newHeaders.set('X-Frame-Options', 'DENY');
+      newHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      newHeaders.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       return new Response(res.body, {
         status: res.status,
         statusText: res.statusText,
+        headers: newHeaders,
+      });
+    };
+
+    const withCors = (res: Response): Response => {
+      const secured = withSecurityHeaders(res);
+      const newHeaders = new Headers(secured.headers);
+      corsHeaders.forEach((val, key) => {
+        newHeaders.set(key, val);
+      });
+      return new Response(secured.body, {
+        status: secured.status,
+        statusText: secured.statusText,
         headers: newHeaders,
       });
     };
@@ -383,7 +397,7 @@ export default {
     if (!path.startsWith('/api/') && env.ASSETS && (request.method === 'GET' || request.method === 'HEAD')) {
       const assetRes = await env.ASSETS.fetch(request);
       if (assetRes.status !== 404) {
-        return assetRes;
+        return withSecurityHeaders(assetRes);
       }
 
       // SPA fallback for client-side routes (skip obvious missing static assets)
@@ -392,14 +406,16 @@ export default {
       if (!isFileRequest) {
         const fallbackPath = path === '/admin' || path.startsWith('/admin/') ? '/admin/' : '/';
         const fallbackUrl = new URL(fallbackPath, url.origin);
-        return env.ASSETS.fetch(
-          new Request(fallbackUrl.toString(), {
-            method: request.method,
-            headers: request.headers,
-          })
+        return withSecurityHeaders(
+          await env.ASSETS.fetch(
+            new Request(fallbackUrl.toString(), {
+              method: request.method,
+              headers: request.headers,
+            })
+          )
         );
       }
-      return assetRes;
+      return withSecurityHeaders(assetRes);
     }
 
     return withCors(

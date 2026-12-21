@@ -180,7 +180,7 @@ const AppLayout = () => {
 
       {/* Desktop Top Floating Navigation Bar (>= md) - Exact Original Editorial Pill */}
       <header className={`hidden md:flex fixed top-4 left-0 ${isCollapsed ? 'md:left-16' : 'md:left-64'} right-0 z-30 justify-center px-3 lg:px-6 pointer-events-none transition-all duration-300 ease-in-out`}>
-        <nav className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center justify-between gap-2 lg:gap-5 px-3 lg:px-5 py-2 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgba(23,34,27,0.06)]">
+        <nav className="pointer-events-auto max-w-full flex items-center justify-between gap-2 lg:gap-5 px-3 lg:px-5 py-2 rounded-full bg-[#FFFFFF]/95 backdrop-blur-xl border border-[#DDE3DD] shadow-[0_8px_30px_rgba(23,34,27,0.06)]">
           
           {/* Left: Original Abstract Origami Logo and Name */}
           <div
@@ -203,7 +203,7 @@ const AppLayout = () => {
           </div>
 
           {/* Center: Clean Navigation Tabs */}
-          <div className="flex items-center space-x-1 overflow-x-auto no-scrollbar py-0.5">
+          <div className="min-w-0 flex items-center space-x-1 overflow-x-auto no-scrollbar py-0.5">
             {[
               { id: 'home', label: 'Home' },
               { id: 'resume-builder', label: 'Resume Builder' },
