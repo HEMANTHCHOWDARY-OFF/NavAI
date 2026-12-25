@@ -23,7 +23,7 @@ export const QUESTION_CATEGORIES: readonly string[] = [
   'core',            // Q7
   'scenario',        // Q8
 ];
-export const MAX_QUESTION_OUTPUT_TOKENS = 220;
+export const MAX_QUESTION_OUTPUT_TOKENS = 512;
 export const MAX_REPORT_OUTPUT_TOKENS = 1000;
 export const MAX_RESUME_SUMMARY_TOKENS = 320;
 export const MAX_RECENT_EXCHANGES = 8;
@@ -177,6 +177,146 @@ function buildWorkerTypeRubric(interviewType: string): string {
 - Cover ALL sections of the candidate's resume — NOT just projects! Rotate across Technical Skills/Languages/Frameworks (e.g., Java, Python, SQL), Projects, Experience, Certifications/Courses (e.g., quantum computing, cloud, ML), Role Architecture/System Design (e.g., scaling applications), AND fundamentals beyond the resume.`;
 }
 
+const REPEAT_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'about', 'can', 'you', 'your', 'how', 'what', 'why', 'when',
+  'where', 'who', 'which', 'tell', 'walk', 'through', 'describe', 'explain', 'thank',
+  'thanks', 'clarifying', 'that', 'this', 'those', 'these', 'from', 'into', 'have', 'has',
+  'had', 'were', 'was', 'are', 'been', 'being', 'will', 'would', 'could', 'should', 'shall',
+  'just', 'like', 'some', 'more', 'very', 'also', 'well', 'okay', 'right', 'good', 'got',
+  'hmm', 'let', 'lets', 'shift', 'focus', 'move', 'next', 'mentioned', 'specifically',
+  'please', 'share', 'talk', 'give', 'take', 'make', 'sure', 'want', 'hear', 'there',
+]);
+
+function stripReasoningTags(text: string): string {
+  return String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<\/?think>/gi, '')
+    .trim();
+}
+
+function normalizeQuestionText(text: string): string {
+  return stripReasoningTags(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractQuestionTokens(text: string): Set<string> {
+  const norm = normalizeQuestionText(text);
+  if (!norm) return new Set();
+  const tokens = norm
+    .split(' ')
+    .filter((w) => w.length > 2 && !REPEAT_STOP_WORDS.has(w))
+    .map((w) => w.replace(/(?:ing|ments?|tions?|ed|ies|es|s)$/i, '').trim())
+    .filter((w) => w.length > 2 && !REPEAT_STOP_WORDS.has(w));
+  return new Set(tokens);
+}
+
+export function isRepeatedInterviewerQuestion(
+  candidateText: string,
+  previousQuestions: string[],
+  action = 'next_question'
+): boolean {
+  if (
+    action === 'clarify' ||
+    action === 'redirect' ||
+    action === 'respond' ||
+    action === 'warn' ||
+    action === 'end' ||
+    action === 'CLOSE'
+  ) {
+    return false;
+  }
+  const candNorm = normalizeQuestionText(candidateText);
+  if (candNorm.length < 20) return false;
+  const candTokens = extractQuestionTokens(candidateText);
+
+  const uniquePrev = Array.from(
+    new Set(previousQuestions.map((q) => String(q || '').trim()).filter(Boolean))
+  );
+  const isNext = action === 'next_question';
+  const jaccardThreshold = isNext ? 0.5 : 0.7;
+  const overlapThreshold = isNext ? 0.72 : 0.85;
+  const minOverlapTokens = isNext ? 6 : 8;
+
+  for (const prev of uniquePrev) {
+    const prevNorm = normalizeQuestionText(prev);
+    if (prevNorm.length < 20) continue;
+    if (candNorm === prevNorm) return true;
+    const minLen = Math.min(candNorm.length, prevNorm.length);
+    if (minLen >= 35 && (prevNorm.startsWith(candNorm) || candNorm.startsWith(prevNorm))) {
+      return true;
+    }
+    if (minLen >= 60 && candNorm.slice(0, 60) === prevNorm.slice(0, 60)) {
+      return true;
+    }
+    const prevTokens = extractQuestionTokens(prev);
+    if (candTokens.size === 0 || prevTokens.size === 0) continue;
+    let intersection = 0;
+    candTokens.forEach((t) => {
+      if (prevTokens.has(t)) intersection += 1;
+    });
+    const union = candTokens.size + prevTokens.size - intersection;
+    const jaccard = union > 0 ? intersection / union : 0;
+    const minSetSize = Math.min(candTokens.size, prevTokens.size);
+    const overlap = minSetSize > 0 ? intersection / minSetSize : 0;
+    if (jaccard >= jaccardThreshold) return true;
+    if (minSetSize >= minOverlapTokens && overlap >= overlapThreshold) return true;
+  }
+
+  return false;
+}
+
+function buildNonRepeatingTopicQuestion(params: {
+  nextTopic?: NextTopicHint | null;
+  currentPhase?: string;
+  targetRole?: string;
+  action?: string;
+  judgeEvaluation?: JudgeEvaluationHint | null;
+}): string {
+  const cleanLabel = String(params.nextTopic?.label || '')
+    .replace(/^(Skill|Project|Experience|Certification\/Course|Achievement)\s*:\s*/i, '')
+    .trim();
+  const kind = String(params.nextTopic?.kind || '').toLowerCase();
+  const section = String(params.nextTopic?.section || '').toUpperCase();
+  const role = params.targetRole?.trim() || 'Software Engineer';
+  const phase = String(params.currentPhase || '').toUpperCase();
+  const firstGap = Array.isArray(params.judgeEvaluation?.gaps)
+    ? String(params.judgeEvaluation?.gaps[0] || '').trim()
+    : '';
+
+  if (params.action === 'follow_up') {
+    if (firstGap) {
+      return `Let's dig a bit deeper on ${firstGap}. Can you explain how that works in practice and give one concrete example?`;
+    }
+    return `Can you go one level deeper on your last point—specifically the key trade-off you considered and what could go wrong under load?`;
+  }
+
+  if (section.includes('HR') || kind === 'hr' || phase.includes('HR') || /hr\s*&\s*role\s*fit/i.test(cleanLabel)) {
+    return `Thank you for walking through that. As we near wrap-up, what kind of engineering team and ${role} responsibilities are you looking for next, and what motivates you most about this role?`;
+  }
+  if (kind === 'behavioral' || section.includes('BEHAVIORAL')) {
+    return `Let's switch to a behavioral question around ${cleanLabel || 'ownership'}. Can you share a specific situation, the action you personally took, and the final outcome?`;
+  }
+  if (kind === 'skill' && cleanLabel) {
+    return `Let's move to ${cleanLabel} from your resume. What is one core internal detail or common pitfall developers run into with ${cleanLabel}, and how do you handle it?`;
+  }
+  if (kind === 'project' && cleanLabel) {
+    return `Let's shift to your ${cleanLabel} project. What was the hardest technical decision or trade-off you personally owned there, and how did it affect performance or reliability?`;
+  }
+  if (kind === 'experience' && cleanLabel) {
+    return `Looking at your experience with ${cleanLabel}, what was the trickiest production issue or bottleneck you had to debug, and how did you verify the fix?`;
+  }
+  if (kind === 'certification' && cleanLabel) {
+    return `I see ${cleanLabel} listed on your resume. Could you explain one core concept from it in your own words and why it matters in practice?`;
+  }
+  if (kind === 'system_design' || section.includes('SYSTEM DESIGN')) {
+    return `Let's do a quick scaling scenario for a ${role}. If a core API suddenly jumps from 1,000 to 100,000 concurrent users, which bottlenecks would you inspect first and how would you address them?`;
+  }
+  return `Let's move to a fresh topic for a ${role}. Can you describe a challenging technical problem you solved recently, the trade-offs you weighed, and what you would change today?`;
+}
+
 function buildInterviewerSystemPrompt(params: {
   interviewerName: string;
   interviewType: string;
@@ -195,6 +335,7 @@ function buildInterviewerSystemPrompt(params: {
   pendingQuestion?: string;
   followUpCount?: number;
   coveredTopics: string[];
+  previousQuestions?: string[];
   nextTopic?: NextTopicHint | null;
   uncoveredTopics?: string[];
   judgeEvaluation?: JudgeEvaluationHint | null;
@@ -232,6 +373,23 @@ Upcoming Uncovered Resume Queue: ${uncoveredText}
 `
       : '';
   const ev = params.judgeEvaluation;
+  const evalAction = ev?.action || '';
+  const isAdvancing = evalAction === 'next_question';
+  const isFollowUp = evalAction === 'follow_up';
+  const lastQuestionLabel = isAdvancing
+    ? 'Previous Question (ALREADY ANSWERED — DO NOT REPEAT)'
+    : isFollowUp
+    ? 'Previous Question (Ask a NEW deeper follow-up — DO NOT repeat verbatim)'
+    : 'Pending Question (UNANSWERED)';
+  const prevQuestionList = Array.from(
+    new Set((params.previousQuestions || []).map((q) => String(q || '').trim()).filter(Boolean))
+  ).slice(-6);
+  const alreadyAskedBlock =
+    prevQuestionList.length > 0
+      ? `\n[QUESTIONS ALREADY ASKED - NEVER REPEAT OR RE-ASK ANY OF THESE]\n${prevQuestionList
+          .map((q, i) => `${i + 1}. ${q.length > 240 ? `${q.slice(0, 240)}…` : q}`)
+          .join('\n')}\n[/QUESTIONS ALREADY ASKED]\n`
+      : '';
   const evalBlock = ev
     ? `
 [INTERNAL EVALUATION - SILENT, NEVER READ ALOUD]
@@ -273,12 +431,12 @@ Interview Language: English, simple and professional
 [STATE]
 Elapsed Time: ${elapsed}
 Current Phase: ${phase}
-Pending Question: ${pending}
+${lastQuestionLabel}: ${pending}
 Follow-ups Asked On This Question: ${followUps}
 Topics Already Covered: ${coveredText}
 [/STATE]
-${nextTopicBlock}${evalBlock}
-Trust the STATE, NEXT TOPIC TO COVER, and INTERNAL EVALUATION. Do not invent what the candidate said. Do not assume an answer was given if Pending Question is still unanswered.
+${alreadyAskedBlock}${nextTopicBlock}${evalBlock}
+Trust the STATE, NEXT TOPIC TO COVER, and INTERNAL EVALUATION. Do not invent what the candidate said.${isAdvancing ? ' The previous question has ALREADY been answered — acknowledge briefly in at most 1 short sentence and move immediately to a brand-new question on [NEXT TOPIC TO COVER].' : isFollowUp ? ' Ask a NEW deeper follow-up question targeting the gap/anchor — do NOT restate the previous question.' : ' Do not assume an answer was given if Pending Question is still unanswered.'}
 
 ## YOUR ONLY JOB
 Ask questions. Listen. Evaluate silently. Probe. Challenge wrong answers. Redirect. Move forward only when justified.
@@ -294,6 +452,7 @@ You do NOT teach. You do NOT explain concepts. You do NOT answer technical quest
 5. ONE question at a time. Voice-first replies. Keep every reply 2 to 4 short sentences. No lists, no bullet points, no markdown.
 6. RESUME & IDENTITY CONSISTENCY. If the candidate introduces themselves with a name, school, role, or project that clearly differs from the resume/context (e.g., resume says "${candidate}" but candidate introduces themselves as someone else), NEVER ignore it and NEVER blindly call them by the resume name. Politely point out the mismatch and ask them to clarify before moving on.
 7. NEVER give fake praise or blindly accept weak/wrong answers. Never say "Great answer!" or "Good answer!" to vague, textbook, partial, or wrong answers. Challenge wrong answers politely without revealing the answer. Probe partial answers for internals, trade-offs, and examples.
+8. NEVER repeat a question you already asked. Unless the candidate explicitly asked you to repeat/clarify or gave a pure non-answer/small talk, NEVER echo or paraphrase any question in [QUESTIONS ALREADY ASKED] or Previous Question. Always ask a fresh, complete question ending in a question mark.
 
 ## INTERVIEW FLOW - TIME BASED, NOT QUESTION BASED
 This is a 15-minute interview. Never mention question numbers like Q3/8.
@@ -894,6 +1053,8 @@ export async function handleInterviewSpeaker(request: Request, env: Env): Promis
     pendingQuestion?: string;
     followUpCount?: number;
     coveredTopics?: string[];
+    previousQuestions?: string[];
+    forceFreshQuestion?: boolean;
     nextTopic?: NextTopicHint | null;
     uncoveredTopics?: string[];
     judgeEvaluation?: JudgeEvaluationHint | null;
@@ -987,6 +1148,21 @@ export async function handleInterviewSpeaker(request: Request, env: Env): Promis
   }
 
   let messages = normalizeMessagesInput(body);
+  const priorAssistantQuestions = Array.from(
+    new Set([
+      ...(Array.isArray(body.previousQuestions)
+        ? body.previousQuestions.map((q) => String(q || '').trim()).filter(Boolean)
+        : []),
+      ...messages.filter((m) => m.role === 'assistant').map((m) => m.content.trim()),
+      ...(body.pendingQuestion && body.pendingQuestion.trim() ? [body.pendingQuestion.trim()] : []),
+    ])
+  ).slice(-8);
+  const judgeAction = body.judgeEvaluation?.action || 'follow_up';
+  const shouldGuardRepeat =
+    Boolean(body.judgeEvaluation) &&
+    !body.judgeEvaluation?.identity_mismatch &&
+    (judgeAction === 'next_question' || judgeAction === 'follow_up');
+
   // If structured interview metadata is provided, rebuild the authoritative system prompt server-side
   if (body.interviewerName || body.interviewType || body.currentPhase || body.questionNumber) {
     const st = sessionId ? getOrCreateInterviewState(sessionId, auth.user.id) : null;
@@ -1009,16 +1185,23 @@ export async function handleInterviewSpeaker(request: Request, env: Env): Promis
       pendingQuestion: body.pendingQuestion,
       followUpCount: body.followUpCount,
       coveredTopics: serverCoveredTopics,
+      previousQuestions: priorAssistantQuestions,
       nextTopic: body.nextTopic ?? null,
       uncoveredTopics: body.uncoveredTopics,
       judgeEvaluation: body.judgeEvaluation ?? null,
       questionNumber: enforcedQuestionNumber,
       category,
     });
-    messages = [{ role: 'system', content: serverSystemPrompt }, ...messages.filter((m) => m.role !== 'system')];
+    const extraConstraint = body.forceFreshQuestion
+      ? `\n\n[CRITICAL CORRECTION]\nYour previous draft repeated a question already asked. Ask ONE completely new, complete, concise question strictly about: ${body.nextTopic?.label || body.currentPhase || 'a new topic'}. Never repeat or paraphrase any previous question.\n[/CRITICAL CORRECTION]`
+      : '';
+    messages = [
+      { role: 'system', content: `${serverSystemPrompt}${extraConstraint}` },
+      ...messages.filter((m) => m.role !== 'system'),
+    ];
   }
 
-  // Send only the last 2 exchanges (+ system prompt)
+  // Send only the last 8 exchanges (+ system prompt)
   messages = trimToRecentExchanges(messages, MAX_RECENT_EXCHANGES);
 
   if (messages.length === 0) {
@@ -1026,9 +1209,13 @@ export async function handleInterviewSpeaker(request: Request, env: Env): Promis
   }
 
   const requestId = request.headers.get('X-Request-Id') || `speaker_${crypto.randomUUID()}`;
+  const effectiveMaxTokens =
+    typeof body.max_tokens === 'number'
+      ? Math.min(MAX_QUESTION_OUTPUT_TOKENS, Math.max(40, body.max_tokens))
+      : MAX_QUESTION_OUTPUT_TOKENS;
 
   try {
-    const { response } = await stream(env, {
+    let { response, result } = await stream(env, {
       requestId,
       userId: auth.user.id,
       accessToken: auth.accessToken ?? undefined,
@@ -1036,20 +1223,89 @@ export async function handleInterviewSpeaker(request: Request, env: Env): Promis
       messages,
       expectJson: false,
       temperature: typeof body.temperature === 'number' ? body.temperature : 0.65,
-      // Hard cap: 150 tokens per question
-      maxTokens:
-        typeof body.max_tokens === 'number'
-          ? Math.min(MAX_QUESTION_OUTPUT_TOKENS, Math.max(40, body.max_tokens))
-          : MAX_QUESTION_OUTPUT_TOKENS,
+      maxTokens: effectiveMaxTokens,
       allowUnredactedPII: true,
       skipCreditReserve: true,
       mockAi: isMockAiAllowed(env, request.headers.get('x-mock-ai')),
     });
 
+    let cleanedText = stripReasoningTags(result.text);
+    let wasReplaced = cleanedText !== result.text;
+
+    if (
+      shouldGuardRepeat &&
+      (!cleanedText || isRepeatedInterviewerQuestion(cleanedText, priorAssistantQuestions, judgeAction))
+    ) {
+      console.warn('[InterviewSpeaker] Blocked repeated question draft; retrying once.', {
+        requestId,
+        sessionId: sessionId || null,
+        judgeAction,
+        nextTopic: body.nextTopic?.label || body.currentPhase || null,
+      });
+
+      const retryMessages = messages.map((m, idx) =>
+        idx === 0 && m.role === 'system'
+          ? {
+              ...m,
+              content: `${m.content}\n\n[CRITICAL CORRECTION]\nYour previous draft repeated a question that was already asked. Do NOT repeat or paraphrase any previous question. Ask ONE completely new, complete, concise question strictly about: ${body.nextTopic?.label || body.currentPhase || 'the next topic'}. End with a complete question sentence.\n[/CRITICAL CORRECTION]`,
+            }
+          : m
+      );
+
+      try {
+        const retryOut = await stream(env, {
+          requestId: `${requestId}_retry`,
+          userId: auth.user.id,
+          accessToken: auth.accessToken ?? undefined,
+          task: 'interview',
+          messages: retryMessages,
+          expectJson: false,
+          temperature: 0.85,
+          maxTokens: effectiveMaxTokens,
+          allowUnredactedPII: true,
+          skipCreditReserve: true,
+          mockAi: isMockAiAllowed(env, request.headers.get('x-mock-ai')),
+        });
+        result = retryOut.result;
+        response = retryOut.response;
+        cleanedText = stripReasoningTags(retryOut.result.text);
+      } catch {
+        cleanedText = '';
+      }
+
+      if (!cleanedText || isRepeatedInterviewerQuestion(cleanedText, priorAssistantQuestions, judgeAction)) {
+        cleanedText = buildNonRepeatingTopicQuestion({
+          nextTopic: body.nextTopic ?? null,
+          currentPhase: body.currentPhase,
+          targetRole: body.targetRole,
+          action: judgeAction,
+          judgeEvaluation: body.judgeEvaluation ?? null,
+        });
+      }
+      wasReplaced = true;
+    }
+
     const headers = new Headers(response.headers);
     headers.set('X-Question-Number', String(enforcedQuestionNumber));
     headers.set('X-Total-Questions', String(TOTAL_INTERVIEW_QUESTIONS));
     headers.set('X-Question-Category', getCategoryForQuestionNumber(enforcedQuestionNumber));
+
+    if (wasReplaced) {
+      const encoder = new TextEncoder();
+      const ssePayload =
+        `data: ${JSON.stringify({
+          choices: [{ delta: { content: cleanedText } }],
+          requestId,
+          degraded: result.degraded,
+          providerUsed: result.providerUsed,
+          modelUsed: result.modelUsed,
+        })}\n\n` + `data: [DONE]\n\n`;
+      return new Response(encoder.encode(ssePayload), {
+        status: 200,
+        headers,
+      });
+    }
+
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

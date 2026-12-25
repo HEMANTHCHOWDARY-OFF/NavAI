@@ -150,14 +150,6 @@ export const InterviewChatPanel = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Status banner (mic errors, transcription state, etc.) */}
-      {statusMessage && !isConcluding && (
-        <div className="px-4 py-1.5 bg-amber-50 dark:bg-[#231912] border-t border-amber-200 dark:border-[#FF9B32]/30 text-[11px] text-amber-900 dark:text-[#FFD078] flex items-center gap-2 flex-shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
-          <span className="truncate">{statusMessage}</span>
-        </div>
-      )}
-
       {/* 3. Fixed Message Composer */}
       <MessageComposer
         value={inputValue}

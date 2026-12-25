@@ -13,6 +13,9 @@ import {
   buildInterviewerPrompt,
   buildEvaluatorPrompt,
   INTERVIEW_PHASES,
+  isRepeatedInterviewerQuestion,
+  buildNonRepeatingTopicQuestion,
+  stripReasoningTags,
 } from '../utils/interviewMasterPrompt.js';
 import { runInterviewTurn } from '../utils/interviewConductEngine.js';
 
@@ -163,7 +166,12 @@ test('runInterviewTurn rotates from skill -> project -> certification on next_qu
       }),
     streamChat: async ({ systemPrompt, onToken }) => {
       capturedPrompts.push(systemPrompt);
-      const reply = 'Next focused question based on the blueprint.';
+      const turnReplies = [
+        'In Java, how does the JVM distinguish between stack memory and heap memory for object references?',
+        'Can you explain how garbage collection identifies unreachable objects in the heap under heavy allocation?',
+        'For your Student Management System project, why did you choose PostgreSQL over a document store?',
+      ];
+      const reply = turnReplies[capturedPrompts.length - 1] || `Distinct follow-up question #${capturedPrompts.length} for this topic.`;
       onToken(reply);
       return reply;
     },
@@ -236,4 +244,131 @@ test('runInterviewTurn rotates from skill -> project -> certification on next_qu
     interviewType: 'Technical',
   });
   assert.equal(beyond.section, 'BEYOND RESUME FUNDAMENTALS');
+});
+
+test('isRepeatedInterviewerQuestion catches exact, truncated prefix, and paraphrased repeats without blocking deeper follow-ups', () => {
+  const prev =
+    "Thank you for clarifying that. Let's shift focus to your Student Management System project. You mentioned developing backend REST APIs for managing students and enrollments. Can you walk me through the architecture of that system, specifically how you structured the controllers, services, and repositories?";
+  const truncatedRepeat =
+    "Thank you for clarifying that. Let's shift focus to your Student Management System project. You mentioned developing backend REST APIs for managing students and enrollments. Can you walk me through the architecture of that system, specifically how you";
+
+  assert.equal(isRepeatedInterviewerQuestion(prev, [prev], 'next_question'), true);
+  assert.equal(isRepeatedInterviewerQuestion(truncatedRepeat, [prev], 'next_question'), true);
+  assert.equal(isRepeatedInterviewerQuestion(truncatedRepeat, [prev], 'follow_up'), true);
+  assert.equal(
+    isRepeatedInterviewerQuestion(
+      'Can you walk me through the Student Management System architecture and how you structured controllers, services, and repositories?',
+      [prev],
+      'next_question'
+    ),
+    true
+  );
+
+  // Legitimate deeper follow-up on the same project must pass
+  assert.equal(
+    isRepeatedInterviewerQuestion(
+      'You mentioned checking JWE tokens in the controllers. How do you handle token expiration, key rotation, and database deadlocks in the repository layer?',
+      [prev],
+      'follow_up'
+    ),
+    false
+  );
+
+  // Legitimate HR & Role Fit transition must pass
+  assert.equal(
+    isRepeatedInterviewerQuestion(
+      'Thank you for walking through that architecture. Before we wrap up, what kind of engineering team and role are you looking for next?',
+      [prev],
+      'next_question'
+    ),
+    false
+  );
+
+  // Clarifications and redirects intentionally repeat
+  assert.equal(isRepeatedInterviewerQuestion(prev, [prev], 'clarify'), false);
+  assert.equal(isRepeatedInterviewerQuestion(prev, [prev], 'redirect'), false);
+
+  assert.equal(stripReasoningTags('<think>internal thought</think>Hello, what is your next goal?'), 'Hello, what is your next goal?');
+
+  const promptAdvancing = buildInterviewerPrompt({
+    interviewerName: 'Ryan',
+    pendingQuestion: prev,
+    previousQuestions: [prev],
+    judgeEvaluation: { action: 'next_question', verdict: 'correct', score: 7 },
+  });
+  assert.match(promptAdvancing, /ALREADY ANSWERED — DO NOT REPEAT/);
+  assert.match(promptAdvancing, /QUESTIONS ALREADY ASKED/);
+
+  const fallbackHr = buildNonRepeatingTopicQuestion({
+    nextTopic: { id: 'hr_wrapup', section: 'HR & WRAP-UP', kind: 'behavioral', label: 'HR & Role Fit' },
+    currentPhase: INTERVIEW_PHASES.HR_WRAPUP,
+    targetRole: 'Backend Engineer',
+    action: 'next_question',
+  });
+  assert.equal(isRepeatedInterviewerQuestion(fallbackHr, [prev], 'next_question'), false);
+  assert.match(fallbackHr, /team|role/i);
+});
+
+test('runInterviewTurn blocks truncated repeated Student Management System question at HR & Role Fit and falls back cleanly', async () => {
+  const prevQuestion =
+    "Thank you for clarifying that. Let's shift focus to your Student Management System project. You mentioned developing backend REST APIs for managing students and enrollments. Can you walk me through the architecture of that system, specifically how you structured the controllers, services, and repositories?";
+  const echoedTruncated =
+    "Thank you for clarifying that. Let's shift focus to your Student Management System project. You mentioned developing backend REST APIs for managing students and enrollments. Can you walk me through the architecture of that system, specifically how you";
+
+  let speakerCalls = 0;
+  const emittedTokens = [];
+  const mockLlm = {
+    chat: async () =>
+      JSON.stringify({
+        behavior: 'professional',
+        verdict: 'partial',
+        severity: 0,
+        score: 6,
+        clarity: 6,
+        strengths: ['Described controller, service, and repository layering'],
+        gaps: ['Missing error handling and transaction boundaries'],
+        anchor: 'JWE token',
+        action: 'next_question',
+        directive: 'Move to HR wrap-up.',
+      }),
+    streamChat: async ({ onToken }) => {
+      speakerCalls += 1;
+      onToken(echoedTruncated);
+      return echoedTruncated;
+    },
+  };
+
+  const result = await runInterviewTurn({
+    session: {
+      id: 'repeat-regression-1',
+      interview_mode: 'Technical',
+      difficulty: 'Medium',
+      current_difficulty_level: 'Medium',
+      current_phase: INTERVIEW_PHASES.RESUME_PROJECTS,
+      pending_question: prevQuestion,
+      intro_answered: true,
+      active_blueprint_id: 'project_0',
+      covered_blueprint_ids: ['skill_0_java'],
+      covered_topics: ['Introduction', 'Project: Student Management System'],
+      evaluation_evidence: [],
+    },
+    answer:
+      'Let me explain the architecture. The database has student, course, and lecturer tables. Controllers check the JWE token and route requests to the student, course, or lecturer service, which applies business logic and calls the repository layer to update or delete records.',
+    history: [{ role: 'ai', content: prevQuestion }],
+    llm: mockLlm,
+    persona: { name: 'Ryan' },
+    resumeText: RICH_RESUME,
+    elapsedSeconds: 842, // 14:02 — HR & WRAP-UP SIGNAL
+    onToken: (t) => emittedTokens.push(t),
+  });
+
+  assert.equal(speakerCalls, 2, 'should retry once after detecting repeated question');
+  assert.equal(result.decision.nextTopic, 'HR & Role Fit');
+  assert.equal(
+    isRepeatedInterviewerQuestion(result.decision.spoken_response, [prevQuestion], 'next_question'),
+    false,
+    'final spoken response must never repeat the previous question'
+  );
+  assert.doesNotMatch(emittedTokens.join(''), /Student Management System/);
+  assert.match(result.decision.spoken_response, /team|role/i);
 });

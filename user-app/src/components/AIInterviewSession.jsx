@@ -1371,7 +1371,7 @@ const AIInterviewSession = ({
     }
 
     setSessionState('processing_answer');
-    setStatusMessage('Transcribing speech...');
+    setStatusMessage('');
 
     const perf = turnPerfRef.current || { t0: performance.now() };
     turnPerfRef.current = perf;
@@ -1410,7 +1410,6 @@ const AIInterviewSession = ({
           sttProvider = 'groq:whisper-large-v3-turbo';
         } catch (turboErr) {
           console.warn('[AIInterviewSession] Groq turbo failed, using Gemini fallback:', turboErr?.message);
-          setStatusMessage('Primary speech engine busy. Transcribing with backup engine...');
           try {
             userTranscript = await transcribeAudioWithGemini(blob);
             sttProvider = 'gemini';
@@ -1534,12 +1533,13 @@ const AIInterviewSession = ({
     }
     setPresenceCheckActive(false);
 
+    activeDecisionRef.current = null;
     setSessionState('processing_answer');
     setConversationState('thinking');
     setTextState('pending');
     setTtsState('idle');
     setAudioPlaybackState('idle');
-    setStatusMessage(`${interviewerDisplayName} is thinking...`);
+    setStatusMessage('');
 
     // Bound very long answers
     const rawWordCount = countWords(answerText);
@@ -2329,9 +2329,9 @@ const AIInterviewSession = ({
         {isDraggingSplit && <div className="fixed inset-0 z-50 cursor-col-resize select-none bg-transparent" />}
       </div>
 
-      {/* Mobile status banner (visible on Video Feeds tab when mic/STT feedback occurs) */}
+      {/* Mobile status banner (visible on Video Feeds tab for actionable mic/audio feedback) */}
       {mobileTab === 'video' && statusMessage && (
-        <div className="lg:hidden px-3 py-2 bg-amber-50 dark:bg-[#231912] border-t border-amber-200 dark:border-[#FF9B32]/30 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
+        <div className="lg:hidden px-3 py-2 bg-[#F7F9FC] dark:bg-[#161616] border-t border-[#E4EAE8] dark:border-white/10 flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#B2ADA7] flex-shrink-0">
           <span className="flex-1 leading-snug">{statusMessage}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {/open in chrome|blocked|in-app/i.test(statusMessage) &&
@@ -2339,7 +2339,7 @@ const AIInterviewSession = ({
               /Android/i.test(navigator.userAgent || '') && (
                 <a
                   href={`intent://${window.location.host}${window.location.pathname}${window.location.search}${window.location.hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(window.location.href)};end`}
-                  className="px-2.5 py-1 rounded-lg bg-amber-900/15 dark:bg-white/15 text-amber-950 dark:text-white font-semibold text-[11px] cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#E4EAE8] dark:bg-white/15 text-[#172B2A] dark:text-white font-semibold text-[11px] cursor-pointer whitespace-nowrap"
                 >
                   Chrome
                 </a>

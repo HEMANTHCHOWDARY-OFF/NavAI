@@ -25,6 +25,9 @@ import {
   formatElapsedTime,
   getPhaseForElapsedSeconds,
   buildOpeningLine,
+  isRepeatedInterviewerQuestion,
+  buildNonRepeatingTopicQuestion,
+  stripReasoningTags,
 } from './interviewMasterPrompt.js';
 import {
   classifyCandidateIntent,
@@ -585,7 +588,7 @@ export const createWorkerLLM = ({
             model,
             messages: formatted,
             temperature,
-            max_tokens: Math.min(220, Math.max(40, maxTokens)),
+            max_tokens: Math.min(512, Math.max(40, maxTokens)),
             stream: true,
             ...(extraBody || {}),
           }),
@@ -1821,6 +1824,15 @@ ${answer}`;
     },
   });
 
+  const previousQuestions = Array.from(
+    new Set([
+      ...history
+        .filter((m) => m && m.role === 'ai' && !m.isPresenceCheck && !m.isSystemAlert && typeof m.content === 'string' && m.content.trim())
+        .map((m) => m.content.trim()),
+      ...(pendingQuestion && pendingQuestion.trim() ? [pendingQuestion.trim()] : []),
+    ])
+  ).slice(-8);
+
   const speakerSystemPrompt = buildInterviewerPrompt({
     interviewerName,
     candidateName: effectiveCandidateName,
@@ -1840,6 +1852,7 @@ ${answer}`;
     pendingQuestion,
     followUpCount: nextFollowupCount,
     coveredTopics: existingCoveredTopics,
+    previousQuestions,
     nextTopic: nextBlueprintItem,
     uncoveredTopics: upcomingUncoveredLabels,
     introAnswered: resolvedIntroAnswered,
@@ -1856,45 +1869,69 @@ ${answer}`;
     }));
 
   const speakerTurnMessage = answer;
+  const shouldGuardRepeat =
+    !identityMismatchTriggered &&
+    (resolvedAction === 'next_question' || resolvedAction === 'follow_up');
+
+  const emitAcceptedReply = (text) => {
+    const clean = stripReasoningTags(text);
+    if (!clean) return '';
+    if (!sawFirstToken) {
+      sawFirstToken = true;
+      if (onPerfMark) onPerfMark('t6');
+    }
+    if (onToken) onToken(clean);
+    sentenceBuffer.pushChunk(clean);
+    sentenceBuffer.flush();
+    if (!sawFirstSentence && onPerfMark) {
+      sawFirstSentence = true;
+      onPerfMark('t7');
+    }
+    return clean;
+  };
 
   let spokenResponse = '';
   try {
     if (onPerfMark) onPerfMark('t5');
-    spokenResponse = await llm.streamChat({
+    const sharedExtraBody = {
+      sessionId: session?.id,
+      turnId,
+      interviewerName,
+      candidateName: effectiveCandidateName,
+      targetRole,
+      experienceLevel: nextDifficulty,
+      interviewType,
+      difficulty: nextDifficulty,
+      resumeSummary,
+      projects: projectsSummary,
+      skills: skillsSummary,
+      experience: experienceSummary,
+      certifications: certificationsSummary,
+      achievements: achievementsSummary,
+      elapsedTime: elapsedTimeStr,
+      elapsedSeconds: computedElapsed,
+      currentPhase: effectiveNextPhase,
+      pendingQuestion,
+      followUpCount: nextFollowupCount,
+      coveredTopics: existingCoveredTopics,
+      previousQuestions,
+      nextTopic: nextBlueprintItem,
+      uncoveredTopics: upcomingUncoveredLabels,
+      introAnswered: resolvedIntroAnswered,
+      judgeEvaluation: { ...judgment, action: resolvedAction },
+      userAnswer: answer,
+    };
+
+    const rawFirst = await llm.streamChat({
       systemPrompt: speakerSystemPrompt,
       messages: [...speakerHistory, { role: 'user', content: speakerTurnMessage }],
       model: DEFAULT_SPEAKER_MODEL,
       temperature: 0.5,
-      maxTokens: 220,
+      maxTokens: 512,
       signal,
-      extraBody: {
-        sessionId: session?.id,
-        turnId,
-        interviewerName,
-        candidateName: effectiveCandidateName,
-        targetRole,
-        experienceLevel: nextDifficulty,
-        interviewType,
-        difficulty: nextDifficulty,
-        resumeSummary,
-        projects: projectsSummary,
-        skills: skillsSummary,
-        experience: experienceSummary,
-        certifications: certificationsSummary,
-        achievements: achievementsSummary,
-        elapsedTime: elapsedTimeStr,
-        elapsedSeconds: computedElapsed,
-        currentPhase: effectiveNextPhase,
-        pendingQuestion,
-        followUpCount: nextFollowupCount,
-        coveredTopics: existingCoveredTopics,
-        nextTopic: nextBlueprintItem,
-        uncoveredTopics: upcomingUncoveredLabels,
-        introAnswered: resolvedIntroAnswered,
-        judgeEvaluation: { ...judgment, action: resolvedAction },
-        userAnswer: answer,
-      },
+      extraBody: sharedExtraBody,
       onToken: (token) => {
+        if (shouldGuardRepeat) return;
         if (!sawFirstToken) {
           sawFirstToken = true;
           if (onPerfMark) onPerfMark('t6');
@@ -1903,10 +1940,56 @@ ${answer}`;
         sentenceBuffer.pushChunk(token);
       },
     });
-    sentenceBuffer.flush();
-    if (!sawFirstSentence && onPerfMark) {
-      sawFirstSentence = true;
-      onPerfMark('t7');
+
+    let candidateReply = stripReasoningTags(rawFirst);
+
+    if (shouldGuardRepeat) {
+      if (isRepeatedInterviewerQuestion(candidateReply, previousQuestions, resolvedAction)) {
+        console.warn('[interviewConductEngine] Detected repeated interviewer question; retrying once with anti-repetition constraint.', {
+          action: resolvedAction,
+          nextTopic: nextTopicCue,
+        });
+        const retryPrompt = `${speakerSystemPrompt}\n\n[CRITICAL CORRECTION]\nYour previous draft repeated a question that was already asked. Do NOT repeat or paraphrase any previous question. Ask ONE completely new, complete, concise question strictly about: ${nextTopicCue}. End with a complete question sentence.\n[/CRITICAL CORRECTION]`;
+        try {
+          const rawRetry = await llm.streamChat({
+            systemPrompt: retryPrompt,
+            messages: [...speakerHistory, { role: 'user', content: speakerTurnMessage }],
+            model: DEFAULT_SPEAKER_MODEL,
+            temperature: 0.8,
+            maxTokens: 512,
+            signal,
+            extraBody: {
+              ...sharedExtraBody,
+              turnId: `${turnId}_retry`,
+              forceFreshQuestion: true,
+            },
+            onToken: () => {},
+          });
+          candidateReply = stripReasoningTags(rawRetry);
+        } catch (retryErr) {
+          if (retryErr?.name === 'AbortError' || signal?.aborted) throw retryErr;
+          candidateReply = '';
+        }
+
+        if (!candidateReply || isRepeatedInterviewerQuestion(candidateReply, previousQuestions, resolvedAction)) {
+          console.warn('[interviewConductEngine] Retry still repeated previous question; using topic-grounded non-repeating fallback.');
+          candidateReply = buildNonRepeatingTopicQuestion({
+            nextTopic: nextBlueprintItem,
+            currentPhase: effectiveNextPhase,
+            targetRole,
+            action: resolvedAction,
+            judgeEvaluation: judgment,
+          });
+        }
+      }
+      spokenResponse = emitAcceptedReply(candidateReply);
+    } else {
+      spokenResponse = candidateReply;
+      sentenceBuffer.flush();
+      if (!sawFirstSentence && onPerfMark) {
+        sawFirstSentence = true;
+        onPerfMark('t7');
+      }
     }
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
@@ -1919,18 +2002,16 @@ ${answer}`;
     });
     if (identityMismatchTriggered) {
       spokenResponse = `Before we continue, I noticed the resume here lists ${effectiveCandidateName}, while you introduced yourself as ${judgment.spoken_name || 'someone else'}. Could you clarify that for me?`;
-    } else if (resolvedAction === 'follow_up' && judgment.gaps?.length > 0) {
-      spokenResponse = `Hold on, let's dig a bit deeper into ${judgment.gaps[0]}. How would you explain that with a concrete example?`;
     } else if (effectiveNextPhase === INTERVIEW_PHASES.INTRODUCTION) {
       spokenResponse = `Thanks for that. Could you tell me a bit more about your recent technical work?`;
-    } else if (effectiveNextPhase === INTERVIEW_PHASES.RESUME_PROJECTS) {
-      spokenResponse = 'Could you walk me through one key project you built and your specific role in it?';
-    } else if (effectiveNextPhase === INTERVIEW_PHASES.SCENARIO) {
-      spokenResponse = 'Imagine a critical API slows down under heavy traffic right before a launch. How would you debug and handle it step by step?';
-    } else if (effectiveNextPhase === INTERVIEW_PHASES.HR_WRAPUP) {
-      spokenResponse = 'Before we wrap up, what kind of engineering team and role are you looking for next?';
     } else {
-      spokenResponse = 'Let us move to another area. What is a core technical problem you solved recently, and what trade-offs did you make?';
+      spokenResponse = buildNonRepeatingTopicQuestion({
+        nextTopic: nextBlueprintItem,
+        currentPhase: effectiveNextPhase,
+        targetRole,
+        action: resolvedAction,
+        judgeEvaluation: judgment,
+      });
     }
     await streamFixedReply({ text: spokenResponse, signal, onToken, onSentence });
   }

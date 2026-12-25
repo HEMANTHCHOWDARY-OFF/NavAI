@@ -94,6 +94,156 @@ export function getCategoryForQuestion(questionNumber = 1) {
   return QUESTION_CATEGORY_PLAN[idx];
 }
 
+const REPEAT_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'about', 'can', 'you', 'your', 'how', 'what', 'why', 'when',
+  'where', 'who', 'which', 'tell', 'walk', 'through', 'describe', 'explain', 'thank',
+  'thanks', 'clarifying', 'that', 'this', 'those', 'these', 'from', 'into', 'have', 'has',
+  'had', 'were', 'was', 'are', 'been', 'being', 'will', 'would', 'could', 'should', 'shall',
+  'just', 'like', 'some', 'more', 'very', 'also', 'well', 'okay', 'right', 'good', 'got',
+  'hmm', 'let', 'lets', 'shift', 'focus', 'move', 'next', 'mentioned', 'specifically',
+  'please', 'share', 'talk', 'give', 'take', 'make', 'sure', 'want', 'hear', 'there',
+]);
+
+function normalizeQuestionText(text = '') {
+  return String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stemToken(word) {
+  return word.replace(/(?:ing|ments?|tions?|ed|ies|es|s)$/i, '').trim();
+}
+
+function extractQuestionTokens(text = '') {
+  const norm = normalizeQuestionText(text);
+  if (!norm) return new Set();
+  const tokens = norm
+    .split(' ')
+    .filter((w) => w.length > 2 && !REPEAT_STOP_WORDS.has(w))
+    .map(stemToken)
+    .filter((w) => w.length > 2 && !REPEAT_STOP_WORDS.has(w));
+  return new Set(tokens);
+}
+
+/**
+ * Removes hidden reasoning tags (e.g. <think>...</think>) from spoken output.
+ */
+export function stripReasoningTags(text = '') {
+  return String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<\/?think>/gi, '')
+    .trim();
+}
+
+/**
+ * Detects whether a newly generated interviewer reply repeats an already-asked question
+ * (including exact echoes, truncated prefixes like mid-sentence cutoffs, or high token overlap).
+ */
+export function isRepeatedInterviewerQuestion(candidateText, previousQuestions = [], action = 'next_question') {
+  if (action === 'clarify' || action === 'redirect' || action === 'respond' || action === 'warn' || action === 'end' || action === 'CLOSE') {
+    return false;
+  }
+  const candNorm = normalizeQuestionText(candidateText);
+  if (candNorm.length < 20) return false;
+  const candTokens = extractQuestionTokens(candidateText);
+
+  const uniquePrev = Array.from(
+    new Set((Array.isArray(previousQuestions) ? previousQuestions : []).map((q) => String(q || '').trim()).filter(Boolean))
+  );
+
+  const isNext = action === 'next_question';
+  const jaccardThreshold = isNext ? 0.5 : 0.7;
+  const overlapThreshold = isNext ? 0.72 : 0.85;
+  const minOverlapTokens = isNext ? 6 : 8;
+
+  for (const prev of uniquePrev) {
+    const prevNorm = normalizeQuestionText(prev);
+    if (prevNorm.length < 20) continue;
+
+    // 1. Exact normalized match
+    if (candNorm === prevNorm) return true;
+
+    // 2. Prefix / truncated echo match (catches mid-sentence cutoffs repeating the previous prompt)
+    const minLen = Math.min(candNorm.length, prevNorm.length);
+    if (minLen >= 35 && (prevNorm.startsWith(candNorm) || candNorm.startsWith(prevNorm))) {
+      return true;
+    }
+
+    // 3. Shared leading opening window (catches same opening + same question with minor tail drift)
+    if (minLen >= 60 && candNorm.slice(0, 60) === prevNorm.slice(0, 60)) {
+      return true;
+    }
+
+    // 4. Stemmed content-token Jaccard & overlap coefficient
+    const prevTokens = extractQuestionTokens(prev);
+    if (candTokens.size === 0 || prevTokens.size === 0) continue;
+    let intersection = 0;
+    candTokens.forEach((t) => {
+      if (prevTokens.has(t)) intersection += 1;
+    });
+    const union = candTokens.size + prevTokens.size - intersection;
+    const jaccard = union > 0 ? intersection / union : 0;
+    const minSetSize = Math.min(candTokens.size, prevTokens.size);
+    const overlap = minSetSize > 0 ? intersection / minSetSize : 0;
+
+    if (jaccard >= jaccardThreshold) return true;
+    if (minSetSize >= minOverlapTokens && overlap >= overlapThreshold) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Generates a clean, complete, non-repeating fallback question grounded in the active topic.
+ */
+export function buildNonRepeatingTopicQuestion({
+  nextTopic = null,
+  currentPhase = '',
+  targetRole = 'Software Engineer',
+  action = 'next_question',
+  judgeEvaluation = null,
+} = {}) {
+  const cleanLabel = String(nextTopic?.label || '')
+    .replace(/^(Skill|Project|Experience|Certification\/Course|Achievement)\s*:\s*/i, '')
+    .trim();
+  const kind = String(nextTopic?.kind || '').toLowerCase();
+  const section = String(nextTopic?.section || '').toUpperCase();
+  const firstGap = Array.isArray(judgeEvaluation?.gaps) ? String(judgeEvaluation.gaps[0] || '').trim() : '';
+
+  if (action === 'follow_up') {
+    if (firstGap) {
+      return `Let's dig a bit deeper on ${firstGap}. Can you explain how that works in practice and give one concrete example?`;
+    }
+    return `Can you go one level deeper on your last point—specifically the key trade-off you considered and what could go wrong under load?`;
+  }
+
+  if (section.includes('HR') || kind === 'hr' || currentPhase === INTERVIEW_PHASES.HR_WRAPUP || /hr\s*&\s*role\s*fit/i.test(cleanLabel)) {
+    return `Thank you for walking through that. As we near wrap-up, what kind of engineering team and ${targetRole} responsibilities are you looking for next, and what motivates you most about this role?`;
+  }
+  if (kind === 'behavioral' || section.includes('BEHAVIORAL')) {
+    return `Let's switch to a behavioral question around ${cleanLabel || 'ownership'}. Can you share a specific situation, the action you personally took, and the final outcome?`;
+  }
+  if (kind === 'skill' && cleanLabel) {
+    return `Let's move to ${cleanLabel} from your resume. What is one core internal detail or common pitfall developers run into with ${cleanLabel}, and how do you handle it?`;
+  }
+  if (kind === 'project' && cleanLabel) {
+    return `Let's shift to your ${cleanLabel} project. What was the hardest technical decision or trade-off you personally owned there, and how did it affect performance or reliability?`;
+  }
+  if (kind === 'experience' && cleanLabel) {
+    return `Looking at your experience with ${cleanLabel}, what was the trickiest production issue or bottleneck you had to debug, and how did you verify the fix?`;
+  }
+  if (kind === 'certification' && cleanLabel) {
+    return `I see ${cleanLabel} listed on your resume. Could you explain one core concept from it in your own words and why it matters in practice?`;
+  }
+  if (kind === 'system_design' || section.includes('SYSTEM DESIGN')) {
+    return `Let's do a quick scaling scenario for a ${targetRole}. If a core API suddenly jumps from 1,000 to 100,000 concurrent users, which bottlenecks would you inspect first and how would you address them?`;
+  }
+  return `Let's move to a fresh topic for a ${targetRole}. Can you describe a challenging technical problem you solved recently, the trade-offs you weighed, and what you would change today?`;
+}
+
 export function buildInterviewerPrompt({
   name = 'Ryan',
   interviewerName,
@@ -115,6 +265,7 @@ export function buildInterviewerPrompt({
   pendingQuestion = 'Tell me about yourself and your recent technical work.',
   followUpCount = 0,
   coveredTopics = [],
+  previousQuestions = [],
   nextTopic = null,
   uncoveredTopics = [],
   introAnswered = false,
@@ -145,6 +296,24 @@ export function buildInterviewerPrompt({
 
   const typeRubric = buildInterviewTypeRubric(normalizedType);
   const diffRubric = buildDifficultyRubric(normalizedDiff);
+
+  const evalAction = judgeEvaluation?.action || '';
+  const isAdvancing = evalAction === 'next_question';
+  const isFollowUp = evalAction === 'follow_up';
+  const lastQuestionLabel = isAdvancing
+    ? 'Previous Question (ALREADY ANSWERED — DO NOT REPEAT)'
+    : isFollowUp
+    ? 'Previous Question (Ask a NEW deeper follow-up — DO NOT repeat verbatim)'
+    : 'Pending Question (UNANSWERED)';
+  const prevQuestionList = Array.from(
+    new Set((Array.isArray(previousQuestions) ? previousQuestions : []).map((q) => String(q || '').trim()).filter(Boolean))
+  ).slice(-6);
+  const alreadyAskedBlock =
+    prevQuestionList.length > 0
+      ? `\n[QUESTIONS ALREADY ASKED - NEVER REPEAT OR RE-ASK ANY OF THESE]\n${prevQuestionList
+          .map((q, i) => `${i + 1}. ${clip(q, 240)}`)
+          .join('\n')}\n[/QUESTIONS ALREADY ASKED]\n`
+      : '';
 
   const nextTopicBlock =
     nextTopic && typeof nextTopic === 'object' && nextTopic.label
@@ -199,12 +368,12 @@ Interview Language: English, simple and professional
 [STATE]
 Elapsed Time: ${resolvedElapsed}
 Current Phase: ${resolvedPhase}
-Pending Question: ${resolvedPending}
+${lastQuestionLabel}: ${resolvedPending}
 Follow-ups Asked On This Question: ${resolvedFollowUps}
 Topics Already Covered: ${coveredText}
 [/STATE]
-${nextTopicBlock}${evalBlock}
-Trust the STATE, NEXT TOPIC TO COVER, and INTERNAL EVALUATION. Do not invent what the candidate said. Do not assume an answer was given if Pending Question is still unanswered.
+${alreadyAskedBlock}${nextTopicBlock}${evalBlock}
+Trust the STATE, NEXT TOPIC TO COVER, and INTERNAL EVALUATION. Do not invent what the candidate said.${isAdvancing ? ' The previous question has ALREADY been answered — acknowledge briefly in at most 1 short sentence and move immediately to a brand-new question on [NEXT TOPIC TO COVER].' : isFollowUp ? ' Ask a NEW deeper follow-up question targeting the gap/anchor — do NOT restate the previous question.' : ' Do not assume an answer was given if Pending Question is still unanswered.'}
 
 ## YOUR ONLY JOB
 Ask questions. Listen. Evaluate silently. Probe. Challenge wrong answers. Redirect. Move forward only when justified.
@@ -245,6 +414,9 @@ Never say "Great answer!", "Good answer!", or "Awesome!" to a vague, textbook, p
 If wrong: challenge politely without revealing the right answer.
 If vague/partial: probe for specifics, internals, trade-offs, or an example from their own work.
 If strong: briefly acknowledge the exact concrete point (using the anchor) and raise the bar.
+
+8. NEVER repeat a question you already asked.
+Unless the candidate explicitly asked you to repeat/clarify or gave a pure non-answer/small talk, NEVER echo or paraphrase any question in [QUESTIONS ALREADY ASKED] or Previous Question. Always move forward with a fresh, complete question ending in a question mark.
 
 ## INTERVIEW FLOW - TIME BASED, NOT QUESTION BASED
 This is a 15-minute interview. Never mention question numbers like Q3/8.
