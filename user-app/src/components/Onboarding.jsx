@@ -7,6 +7,7 @@ import {
   CAREER_STAGES,
 } from '../services/profileService';
 import { ThemeToggle } from '../contexts/ThemeContext';
+import AppAmbientBackground from './AppAmbientBackground';
 import {
   Search,
   Camera,
@@ -121,10 +122,11 @@ const Onboarding = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif]">
+    <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif]">
+      <AppAmbientBackground />
       {/* Background ambient accents */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#D8E8DC]/60 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#E7B65A]/15 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
+      <div className="absolute top-0 right-0 w-96 h-96 bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#E7B65A]/15 dark:bg-[#A63812]/15 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
       {/* Top Header Bar */}
       <header className="max-w-3xl w-full mx-auto flex items-center justify-between z-10 mb-6">

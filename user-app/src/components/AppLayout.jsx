@@ -14,6 +14,7 @@ import HeaderCreditPill from './HeaderCreditPill.jsx';
 import InsufficientCreditsModal from './InsufficientCreditsModal.jsx';
 import AdminCreditInspectorModal from './AdminCreditInspectorModal.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
+import AppAmbientBackground from './AppAmbientBackground.jsx';
 
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -122,10 +123,11 @@ const AppLayout = () => {
   }, [activeSection]);
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif] relative overflow-x-hidden">
+    <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] flex selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif] relative overflow-x-hidden">
+      <AppAmbientBackground />
 
       {/* Mobile Top App Bar (< md) */}
-      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-4 flex items-center justify-between md:hidden">
+      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#11100F]/90 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/[0.16] px-3 sm:px-4 flex items-center justify-between md:hidden">
         <div className="flex items-center gap-2">
           {/* Mobile Menu Hamburger Toggle (Home, Profile, Pricing, Help) */}
           {!['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) && (
@@ -241,7 +243,7 @@ const AppLayout = () => {
       {/* Mobile Bottom Navigation Bar (< md) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-t border-[#DDE3DD] dark:border-white/10 px-1 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#11100F]/90 backdrop-blur-xl border-t border-[#DDE3DD] dark:border-white/[0.16] px-1 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.6)]"
         style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom, 0px))' }}
       >
         {[
@@ -318,7 +320,7 @@ const AppLayout = () => {
       {import.meta.env.DEV && <AdminCreditInspectorModal />}
 
       {/* Loading Animation or Content */}
-      <div className="relative w-full min-w-0 flex-1 pt-14 md:pt-0 pb-24 md:pb-0">
+      <div className="relative z-10 w-full min-w-0 flex-1 pt-14 md:pt-0 pb-24 md:pb-0">
         {!isLoading && !['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) && (
           <SidebarNavigation
             isOpen={sidebarOpen}

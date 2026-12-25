@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Clock, Layers, Plus, Check, Eye, Sparkles, X } from 'lucide-react';
+import { Search, Clock, Layers, Plus, Check, Eye, Sparkles, X, Code2, Briefcase, Star } from 'lucide-react';
 import {
   ROADMAP_CATEGORIES,
   searchTemplates,
@@ -8,9 +8,9 @@ import {
 } from '../../data/roadmapLibrary/index.js';
 
 const DIFFICULTY_STYLES = {
-  beginner: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
-  intermediate: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
-  advanced: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20',
+  beginner: 'bg-[#D8E8DC]/75 text-[#2F6B4F] border-[#2F6B4F]/25 dark:bg-[#FF7028]/15 dark:text-[#FFAD66] dark:border-[#FF7028]/35',
+  intermediate: 'bg-[#E7B65A]/20 text-[#7A5915] border-[#E7B65A]/40 dark:bg-[#FFD078]/15 dark:text-[#FFD078] dark:border-[#FFD078]/35',
+  advanced: 'bg-[#A63812]/10 text-[#8E2F0E] border-[#A63812]/30 dark:bg-[#A63812]/30 dark:text-[#FFBE99] dark:border-[#FF7028]/40',
 };
 
 const RoadmapLibraryView = ({
@@ -62,7 +62,7 @@ const RoadmapLibraryView = ({
               Explore Roadmap Library
             </h2>
             <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
-              {templates.length} curated templates across {ROADMAP_CATEGORIES.length} fields. Using a template creates your own private copy.
+              {templates.length} curated roadmaps across {ROADMAP_CATEGORIES.length} fields, including complete career tracks with practice problems. Using a template creates your own private copy.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -133,17 +133,25 @@ const RoadmapLibraryView = ({
                 className="cursor-pointer flex flex-col justify-between rounded-2xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 p-5 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] hover:border-[#2F6B4F]/45 dark:hover:border-[#FF7028]/45 transition-all"
               >
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]">
                       {tpl.category}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize border ${
-                        DIFFICULTY_STYLES[tpl.difficulty] || DIFFICULTY_STYLES.beginner
-                      }`}
-                    >
-                      {tpl.difficulty}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {tpl.priority && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#E7B65A]/20 text-[#7A5915] dark:bg-[#FFD078]/15 dark:text-[#FFD078] border border-[#E7B65A]/40 dark:border-[#FFD078]/35">
+                          <Star className="w-2.5 h-2.5" />
+                          {tpl.priority}
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize border ${
+                          DIFFICULTY_STYLES[tpl.difficulty] || DIFFICULTY_STYLES.beginner
+                        }`}
+                      >
+                        {tpl.difficulty}
+                      </span>
+                    </div>
                   </div>
                   <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0] leading-snug">
                     {tpl.title}
@@ -151,14 +159,40 @@ const RoadmapLibraryView = ({
                   <p className="text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed line-clamp-3">
                     {tpl.description}
                   </p>
+                  {Array.isArray(tpl.careerRoles) && tpl.careerRoles.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <Briefcase className="w-3 h-3 text-[#667168] dark:text-[#8E8B85] flex-shrink-0" />
+                      {tpl.careerRoles.slice(0, 3).map((role) => (
+                        <span
+                          key={role}
+                          className="px-2 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[10px] font-medium text-[#496354] dark:text-[#C8C3BC]"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                      {tpl.careerRoles.length > 3 && (
+                        <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                          +{tpl.careerRoles.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5 space-y-3">
-                  <div className="flex items-center gap-3 text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
                     <span className="inline-flex items-center gap-1">
                       <Layers className="w-3 h-3" />
-                      {counts.modules}m · {counts.topics}t
+                      {counts.isMainRoadmap
+                        ? `${counts.modules} stages · ${counts.topics}t · ${counts.subtopics} sub`
+                        : `${counts.modules}m · ${counts.topics}t`}
                     </span>
+                    {counts.isMainRoadmap && counts.practiceProblems > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#FF9B32] font-semibold">
+                        <Code2 className="w-3 h-3" />
+                        {counts.practiceProblems} practice
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       ~{counts.estimatedHours}h
@@ -191,7 +225,7 @@ const RoadmapLibraryView = ({
                       }}
                       className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isAdded
-                          ? 'bg-[#D8E8DC]/70 dark:bg-[#14281E] text-[#2F6B4F] dark:text-emerald-300 border border-[#2F6B4F]/25 dark:border-emerald-500/35 cursor-default'
+                          ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/25 dark:border-[#FF7028]/35 cursor-default'
                           : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white hover:opacity-95 disabled:opacity-50'
                       }`}
                     >

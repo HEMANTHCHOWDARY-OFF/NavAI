@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ArrowDown,
   Pencil,
@@ -14,8 +15,15 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  Briefcase,
+  Star,
+  X,
 } from 'lucide-react';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
+import { isPracticeBranchLabel } from '../data/roadmapLibrary/mainRoadmaps/helpers.js';
 import RoadmapFlowCanvas from './roadmap/RoadmapFlowCanvas.jsx';
 import RoadmapMobileTree from './roadmap/RoadmapMobileTree.jsx';
 import RoadmapFooterSections from './roadmap/RoadmapFooterSections.jsx';
@@ -202,7 +210,7 @@ const BranchBox = ({
                 key={item.id}
                 className={`group/sub flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${
                   done
-                    ? 'bg-[#D8E8DC]/55 dark:bg-emerald-950/35 border-[#2F6B4F]/30 dark:border-emerald-700/50'
+                    ? 'bg-[#D8E8DC]/55 dark:bg-[#241913] border-[#2F6B4F]/30 dark:border-[#FF7028]/45'
                     : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40'
                 }`}
               >
@@ -215,7 +223,7 @@ const BranchBox = ({
                     !isEditable ? 'cursor-default opacity-75' : ''
                   } ${
                     done
-                      ? 'bg-[#2F6B4F] dark:bg-emerald-500 border-[#2F6B4F] dark:border-emerald-500 text-white'
+                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] border-[#2F6B4F] dark:border-[#FF7028] text-white'
                       : 'bg-white dark:bg-[#0E0E0E] border-[#C5CFC7] dark:border-white/25 hover:border-[#2F6B4F] dark:hover:border-[#FF7028]'
                   }`}
                 >
@@ -227,7 +235,7 @@ const BranchBox = ({
                   title={item.title}
                   className={`flex-1 min-w-0 text-[11.5px] font-medium leading-snug text-left line-clamp-2 ${
                     done
-                      ? 'line-through text-[#496354] dark:text-emerald-300/80'
+                      ? 'line-through text-[#496354] dark:text-[#FFD078]/75'
                       : 'text-[#17221B] dark:text-[#F5F3F0] group-hover/sub:text-[#2F6B4F] dark:group-hover/sub:text-[#FF9B32]'
                   }`}
                 >
@@ -347,21 +355,37 @@ const RoadmapMain = ({
   const [quickTitle, setQuickTitle] = useState('');
   const [focusNodeId, setFocusNodeId] = useState(null);
   const [selectedCanvasNodeId, setSelectedCanvasNodeId] = useState(null);
+  const [expandedStageKeys, setExpandedStageKeys] = useState(() => new Set());
 
   const searchMatches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q || !graphNodes.length) return [];
     return graphNodes
-      .filter((n) => (n.type === 'topic' || n.type === 'subtopic') && n.title.toLowerCase().includes(q))
-      .slice(0, 8);
+      .filter(
+        (n) =>
+          (n.type === 'topic' || n.type === 'subtopic') &&
+          (String(n.title || '').toLowerCase().includes(q) ||
+            String(n.description || '').toLowerCase().includes(q))
+      )
+      .slice(0, 12);
   }, [graphNodes, searchQuery]);
 
-  const tierBoxes = useMemo(() => {
-    if (!graphNodes.length) return null;
+  const { sectionMode, sectionBoxes, totalPracticeCount, nodeToStageKey } = useMemo(() => {
+    if (!graphNodes.length) {
+      return { sectionMode: null, sectionBoxes: null, totalPracticeCount: 0, nodeToStageKey: new Map() };
+    }
     const sorted = [...graphNodes].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    const hasTiers = sorted.some((n) => n.type === 'label' && !n.parentId && /^tier\s+[123]\b/i.test(String(n.title || '')));
-    if (!hasTiers) return null;
+    const isTierLabel = (n) => n.type === 'label' && !n.parentId && /^tier\s+[123]\b/i.test(String(n.title || ''));
+    const isStageLabel = (n) => n.type === 'label' && !n.parentId && /^stage\s+\d+[a-z]?\b/i.test(String(n.title || ''));
 
+    const hasStages = sorted.some(isStageLabel);
+    const hasTiers = !hasStages && sorted.some(isTierLabel);
+    if (!hasStages && !hasTiers) {
+      const pCount = sorted.filter((n) => n.type === 'subtopic' && isPracticeBranchLabel(n.branchLabel)).length;
+      return { sectionMode: null, sectionBoxes: null, totalPracticeCount: pCount, nodeToStageKey: new Map() };
+    }
+
+    const matcher = hasStages ? isStageLabel : isTierLabel;
     const childrenByParent = new Map();
     for (const n of sorted) {
       if (n.parentId) {
@@ -385,26 +409,138 @@ const RoadmapMain = ({
     };
 
     const boxes = [];
+    const ownerMap = new Map();
+    let practiceTotal = 0;
     let currentBox = null;
     for (const n of sorted) {
       if (n.parentId) continue;
-      if (n.type === 'label' && /^tier\s+[123]\b/i.test(String(n.title || ''))) {
-        currentBox = { heading: n, nodes: [], topicCount: 0, totalHours: 0 };
+      if (matcher(n)) {
+        const titleStr = String(n.title || '');
+        const stageMatch = titleStr.match(/^stage\s+(\d+[a-z]?)\s*[·:\-–—]?\s*(.*)$/i);
+        currentBox = {
+          key: n.id || `section-${boxes.length}`,
+          heading: n,
+          stageCode: stageMatch ? stageMatch[1].toUpperCase() : null,
+          shortTitle: stageMatch ? stageMatch[2] || titleStr : titleStr,
+          nodes: [],
+          topicCount: 0,
+          doneTopics: 0,
+          subtopicCount: 0,
+          doneSubtopics: 0,
+          practiceCount: 0,
+          totalHours: 0,
+        };
         boxes.push(currentBox);
         continue;
       }
       if (!currentBox) {
-        currentBox = { heading: null, nodes: [], topicCount: 0, totalHours: 0 };
+        currentBox = {
+          key: `section-${boxes.length}`,
+          heading: null,
+          stageCode: null,
+          shortTitle: 'Overview',
+          nodes: [],
+          topicCount: 0,
+          doneTopics: 0,
+          subtopicCount: 0,
+          doneSubtopics: 0,
+          practiceCount: 0,
+          totalHours: 0,
+        };
         boxes.push(currentBox);
       }
-      currentBox.nodes.push(n, ...collectDescendants(n.id));
-      if (n.type === 'topic') {
-        currentBox.topicCount += 1;
-        currentBox.totalHours += Number(n.estimatedHours) || 0;
+      const desc = collectDescendants(n.id);
+      const bundle = [n, ...desc];
+      for (const item of bundle) {
+        ownerMap.set(item.id, currentBox.key);
+        if (item.type === 'topic') {
+          currentBox.topicCount += 1;
+          currentBox.totalHours += Number(item.estimatedHours) || 0;
+          if (item.status === 'done') currentBox.doneTopics += 1;
+        } else if (item.type === 'subtopic') {
+          currentBox.subtopicCount += 1;
+          if (item.status === 'done') currentBox.doneSubtopics += 1;
+          if (isPracticeBranchLabel(item.branchLabel)) {
+            currentBox.practiceCount += 1;
+            practiceTotal += 1;
+          }
+        }
       }
+      currentBox.nodes.push(...bundle);
     }
-    return boxes.filter((b) => b.nodes.length > 0);
+    const validBoxes = boxes
+      .filter((b) => b.nodes.length > 0)
+      .map((b) => ({ ...b, totalHours: Math.round(b.totalHours * 10) / 10 }));
+
+    return {
+      sectionMode: hasStages ? 'stage' : 'tier',
+      sectionBoxes: validBoxes,
+      totalPracticeCount: practiceTotal,
+      nodeToStageKey: ownerMap,
+    };
   }, [graphNodes]);
+
+  // Reset expanded stage to the first stage whenever switching roadmaps
+  useEffect(() => {
+    setSearchQuery('');
+    setFocusNodeId(null);
+    setSelectedCanvasNodeId(null);
+    if (sectionMode === 'stage' && sectionBoxes?.length) {
+      setExpandedStageKeys(new Set([sectionBoxes[0].key]));
+    } else {
+      setExpandedStageKeys(new Set());
+    }
+    // Intentionally reset only on roadmap change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roadmap?.id, sectionMode]);
+
+  const stageMatchCounts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const map = new Map();
+    if (!q || sectionMode !== 'stage' || !sectionBoxes) return map;
+    for (const box of sectionBoxes) {
+      const hits = box.nodes.filter(
+        (n) =>
+          (n.type === 'topic' || n.type === 'subtopic') &&
+          (String(n.title || '').toLowerCase().includes(q) ||
+            String(n.description || '').toLowerCase().includes(q))
+      ).length;
+      if (hits > 0) map.set(box.key, hits);
+    }
+    return map;
+  }, [searchQuery, sectionMode, sectionBoxes]);
+
+  const toggleStageExpanded = (stageKey) => {
+    setExpandedStageKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(stageKey)) next.delete(stageKey);
+      else next.add(stageKey);
+      return next;
+    });
+  };
+
+  const jumpToStage = (stageKey, nodeId = null) => {
+    setExpandedStageKeys((prev) => {
+      const next = new Set(prev);
+      next.add(stageKey);
+      return next;
+    });
+    if (nodeId) {
+      setSelectedCanvasNodeId(nodeId);
+      setFocusNodeId(nodeId);
+    }
+    if (typeof document !== 'undefined') {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`roadmap-stage-${stageKey}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
+
+  const allStagesExpanded =
+    sectionMode === 'stage' &&
+    Boolean(sectionBoxes?.length) &&
+    sectionBoxes.every((b) => expandedStageKeys.has(b.key));
 
   const visibleModules = useMemo(() => {
     const base = activeModuleId === 'all' ? tree : tree.filter((m) => m.id === activeModuleId);
@@ -506,7 +642,9 @@ const RoadmapMain = ({
               <ArrowLeft className="w-3 h-3" /> Back
             </button>
             <span className="text-xs text-[#667168] dark:text-[#9A958E] font-medium">
-              {stats.totalModules > 0
+              {sectionMode === 'stage' && sectionBoxes?.length
+                ? `${sectionBoxes.length} Stages · ${stats.doneTopics}/${stats.totalTopics} Topics · ${stats.doneSubtopics || 0}/${stats.totalSubtopics || 0} Subtopics · ${totalPracticeCount} Practice · ~${stats.totalHours}h Est.`
+                : stats.totalModules > 0
                 ? `${stats.totalModules} Modules · ${stats.doneTopics}/${stats.totalTopics} Topics · ~${stats.totalHours}h Est.`
                 : `${stats.doneTopics}/${stats.totalTopics} Topics · ${stats.doneSubtopics || 0}/${stats.totalSubtopics || 0} Subtopics · ~${stats.totalHours}h Est.`}
             </span>
@@ -520,7 +658,7 @@ const RoadmapMain = ({
                 </span>
               )}
               {saveStatus === 'saved' && (
-                <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#FF9B32]">
                   <Check className="w-3 h-3" /> Saved
                 </span>
               )}
@@ -534,7 +672,13 @@ const RoadmapMain = ({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 space-y-2">
+            {roadmap?.priority && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#E7B65A]/20 text-[#7A5915] dark:bg-[#FFD078]/15 dark:text-[#FFD078] border border-[#E7B65A]/40 dark:border-[#FFD078]/35">
+                <Star className="w-2.5 h-2.5" />
+                {roadmap.priority}
+              </span>
+            )}
             <h1
               className={`font-extrabold tracking-tight text-[#17221B] dark:text-[#F5F3F0] break-words ${
                 isCanvas ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
@@ -542,6 +686,11 @@ const RoadmapMain = ({
             >
               {roadmap?.title}
             </h1>
+            {roadmap?.description && sectionMode === 'stage' && (
+              <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed max-w-4xl">
+                {roadmap.description}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
@@ -561,7 +710,7 @@ const RoadmapMain = ({
                 onClick={onAddToMyRoadmaps}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
                   isInMyRoadmaps
-                    ? 'bg-[#D8E8DC]/70 dark:bg-[#14281E] text-[#2F6B4F] dark:text-emerald-300 border border-[#2F6B4F]/25 dark:border-emerald-500/35'
+                    ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/25 dark:border-[#FF7028]/35'
                     : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white shadow-sm hover:opacity-95'
                 }`}
               >
@@ -578,6 +727,42 @@ const RoadmapMain = ({
             )}
           </div>
         </div>
+
+        {/* Career Opportunities & Progress Bar (for Main Career Roadmaps) */}
+        {(sectionMode === 'stage' || (Array.isArray(roadmap?.career_roles) && roadmap.career_roles.length > 0)) && (
+          <div className="pt-4 border-t border-[#DDE3DD]/80 dark:border-white/10 space-y-3">
+            {Array.isArray(roadmap?.career_roles) && roadmap.career_roles.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#667168] dark:text-[#A39E93]">
+                  <Briefcase className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF9B32]" />
+                  Career Opportunities:
+                </span>
+                {roadmap.career_roles.map((role) => (
+                  <span
+                    key={role}
+                    className="px-2.5 py-1 rounded-lg bg-[#D8E8DC]/55 dark:bg-[#241913] border border-[#2F6B4F]/20 dark:border-[#FF7028]/25 text-[11px] font-semibold text-[#17221B] dark:text-[#FFD078]"
+                  >
+                    {role}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {isEditable && stats?.masteryPercent !== undefined && (
+              <div className="flex items-center gap-3">
+                <div className="flex-1 h-2 rounded-full bg-[#EDF1EC] dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] transition-all duration-300"
+                    style={{ width: `${stats.masteryPercent}%` }}
+                  />
+                </div>
+                <span className="text-[11px] font-mono font-bold text-[#2F6B4F] dark:text-[#FF9B32] whitespace-nowrap">
+                  {stats.masteryPercent}% mastery
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Inline Quick-Add Bar (triggered from hover `+ Topic` / `+ Module`) */}
@@ -630,9 +815,279 @@ const RoadmapMain = ({
       {graphNodes.length > 0 && (
         <>
           <div className="hidden lg:block">
-            {tierBoxes ? (
+            {sectionMode === 'stage' && sectionBoxes ? (
+              <div className="space-y-5">
+                {/* Stage Sequence Navigator & Deep Search */}
+                <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 p-5 space-y-4 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#2F6B4F] dark:text-[#FF9B32]">
+                        Complete Learning Sequence · {sectionBoxes.length} Stages
+                      </p>
+                      <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
+                        Click any stage to expand its interactive graph. Every subtopic and practice problem is included.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="relative w-64">
+                        <Search className="w-3.5 h-3.5 text-[#667168] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search topics or problems..."
+                          className="w-full pl-9 pr-7 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#667168] hover:text-[#17221B] dark:hover:text-white"
+                            aria-label="Clear search"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (allStagesExpanded) {
+                            setExpandedStageKeys(new Set([sectionBoxes[0].key]));
+                          } else {
+                            setExpandedStageKeys(new Set(sectionBoxes.map((b) => b.key)));
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 whitespace-nowrap transition-colors"
+                      >
+                        {allStagesExpanded ? 'Collapse All' : 'Expand All'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick jump matches when searching */}
+                  {searchQuery.trim() && (
+                    <div className="rounded-2xl bg-[#F7F8F3] dark:bg-[#141715] border border-[#DDE3DD] dark:border-white/10 p-3 space-y-2">
+                      <p className="text-[10.5px] font-mono font-bold text-[#2F6B4F] dark:text-[#FF9B32]">
+                        {searchMatches.length > 0
+                          ? `Top ${searchMatches.length} matches for "${searchQuery.trim()}"`
+                          : `No matches found for "${searchQuery.trim()}"`}
+                      </p>
+                      {searchMatches.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {searchMatches.map((m) => {
+                            const ownerKey = nodeToStageKey.get(m.id);
+                            const ownerBox = sectionBoxes.find((b) => b.key === ownerKey);
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => {
+                                  if (ownerKey) jumpToStage(ownerKey, m.id);
+                                  onSelectItem(m);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/15 text-[11px] font-medium hover:border-[#2F6B4F]/50 dark:hover:border-[#FF7028]/50 transition-colors"
+                              >
+                                {ownerBox?.stageCode && (
+                                  <span className="font-mono font-bold text-[9.5px] text-[#2F6B4F] dark:text-[#FF9B32]">
+                                    S{ownerBox.stageCode}
+                                  </span>
+                                )}
+                                <span className="truncate max-w-[220px]">{m.title}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Stage pills */}
+                  <div className="flex flex-wrap gap-2">
+                    {sectionBoxes.map((box) => {
+                      const isExpanded = expandedStageKeys.has(box.key);
+                      const matchCount = stageMatchCounts.get(box.key) || 0;
+                      const isComplete = box.topicCount > 0 && box.doneTopics === box.topicCount;
+                      return (
+                        <button
+                          key={`pill-${box.key}`}
+                          type="button"
+                          onClick={() => jumpToStage(box.key)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-all ${
+                            isExpanded
+                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent shadow-sm'
+                              : isComplete
+                              ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border-[#2F6B4F]/30 dark:border-[#FF7028]/35'
+                              : matchCount > 0
+                              ? 'bg-[#FFF7E2] dark:bg-[#2A2010] text-[#92600A] dark:text-[#FFD078] border-[#D99B26]/50'
+                              : 'bg-[#F7F8F3] dark:bg-[#171514] text-[#496354] dark:text-[#C8C3BC] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40'
+                          }`}
+                        >
+                          <span className="font-mono text-[10px] opacity-80">{box.stageCode}</span>
+                          <span className="truncate max-w-[180px]">{box.shortTitle}</span>
+                          {matchCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-amber-500/20 text-amber-800 dark:text-amber-200">
+                              {matchCount}
+                            </span>
+                          )}
+                          {isComplete && <Check className="w-3 h-3 stroke-[3]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Collapsible Stage Accordion Cards */}
+                {sectionBoxes.map((box, idx) => {
+                  const isExpanded = expandedStageKeys.has(box.key);
+                  const title = String(box.heading?.title || `Stage ${idx + 1}`);
+                  const matchCount = stageMatchCounts.get(box.key) || 0;
+                  const stagePct =
+                    box.topicCount > 0 ? Math.round((box.doneTopics / box.topicCount) * 100) : 0;
+                  const isCapstone = /practice problems|capstone|interview/i.test(title);
+                  const prevBox = idx > 0 ? sectionBoxes[idx - 1] : null;
+                  const nextBox = idx < sectionBoxes.length - 1 ? sectionBoxes[idx + 1] : null;
+
+                  return (
+                    <div
+                      key={box.key}
+                      id={`roadmap-stage-${box.key}`}
+                      className={`scroll-mt-24 rounded-3xl overflow-hidden border bg-[#FCFDF9] dark:bg-[#090B0A] shadow-[0_8px_28px_rgba(23,34,27,0.04)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.6)] transition-colors ${
+                        matchCount > 0
+                          ? 'border-[#D99B26]/60 dark:border-[#FFD078]/50'
+                          : isCapstone
+                          ? 'border-[#E7B65A]/45 dark:border-[#FFD078]/35'
+                          : 'border-[#DDE3DD] dark:border-white/10'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleStageExpanded(box.key)}
+                        className="w-full px-6 py-4 bg-[#F7F8F3] dark:bg-[#111413] hover:bg-[#EFF4EE] dark:hover:bg-[#161A18] transition-colors flex flex-wrap items-center justify-between gap-3 text-left"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <span className="mt-1 p-1 rounded-lg bg-white dark:bg-white/10 border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0">
+                            {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`text-[10px] font-mono font-bold uppercase tracking-[0.14em] ${
+                                  isCapstone
+                                    ? 'text-[#7A5915] dark:text-[#FFD078]'
+                                    : 'text-[#2F6B4F] dark:text-[#FF9B32]'
+                                }`}
+                              >
+                                {isCapstone ? 'FINAL STAGE · PRACTICE & CAPSTONES' : `STAGE ${box.stageCode || idx + 1} OF ${sectionBoxes.length}`}
+                              </span>
+                              {matchCount > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30">
+                                  {matchCount} search {matchCount === 1 ? 'match' : 'matches'}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                              {box.shortTitle}
+                            </h3>
+                            {box.heading?.description && (
+                              <p className="mt-0.5 text-xs text-[#667168] dark:text-[#A39E93] max-w-3xl">
+                                {box.heading.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                          <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FFD078] bg-[#E4EEE7]/70 dark:bg-[#241913] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+                            <span>{box.doneTopics}/{box.topicCount} topics</span>
+                            <span>·</span>
+                            <span>{box.subtopicCount} sub</span>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Code2 className="w-3 h-3" /> {box.practiceCount}
+                            </span>
+                            <span>·</span>
+                            <span>~{box.totalHours}h</span>
+                          </div>
+                          {isEditable && stagePct > 0 && (
+                            <span className="px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-bold bg-[#2F6B4F] dark:bg-[#FF7028] text-white">
+                              {stagePct}%
+                            </span>
+                          )}
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="border-t border-[#DDE3DD] dark:border-white/10">
+                          <RoadmapFlowCanvas
+                            roadmapTitle={null}
+                            graphNodes={box.nodes}
+                            selectedNodeId={selectedCanvasNodeId}
+                            focusNodeId={focusNodeId}
+                            isEditable={isEditable}
+                            editMode={canEdit}
+                            embedded
+                            showLegend={idx === 0}
+                            onSelectNode={(node) => {
+                              setSelectedCanvasNodeId(node.id);
+                              if (!canEdit) {
+                                onSelectItem(node);
+                              }
+                            }}
+                            onEditSelectedNode={canEdit ? (node) => onSelectItem(node) : undefined}
+                            onAddGraphTopic={
+                              canEdit
+                                ? (afterTopicId) => {
+                                    if (onAddGraphTopic) onAddGraphTopic(afterTopicId);
+                                  }
+                                : undefined
+                            }
+                            onAddGraphSubtopic={
+                              canEdit
+                                ? (topicId, side) => {
+                                    if (onAddGraphSubtopic) onAddGraphSubtopic(topicId, side);
+                                  }
+                                : undefined
+                            }
+                            onMoveGraphNode={canEdit ? onMoveGraphNode : undefined}
+                            onSwitchGraphSide={canEdit ? onSwitchGraphSide : undefined}
+                            onDeleteGraphNode={canEdit ? onRequestDeleteItem : undefined}
+                            onSetNodeStatus={isEditable ? onSetItemStatus : undefined}
+                          />
+
+                          {(prevBox || nextBox) && (
+                            <div className="px-6 py-3.5 bg-[#F7F8F3] dark:bg-[#111413] border-t border-[#DDE3DD] dark:border-white/10 flex items-center justify-between gap-3">
+                              {prevBox ? (
+                                <button
+                                  type="button"
+                                  onClick={() => jumpToStage(prevBox.key)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold hover:border-[#2F6B4F]/40 transition-colors"
+                                >
+                                  <ArrowLeft className="w-3.5 h-3.5" /> Stage {prevBox.stageCode}: {prevBox.shortTitle}
+                                </button>
+                              ) : (
+                                <span />
+                              )}
+                              {nextBox && (
+                                <button
+                                  type="button"
+                                  onClick={() => jumpToStage(nextBox.key)}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                                >
+                                  Next · Stage {nextBox.stageCode}: {nextBox.shortTitle} <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : sectionBoxes ? (
               <div className="space-y-6">
-                {tierBoxes.map((box, idx) => {
+                {sectionBoxes.map((box, idx) => {
                   const title = String(box.heading?.title || `Roadmap ${idx + 1}`);
                   const isTier1 = /^tier\s*1/i.test(title);
                   const isTier2 = /^tier\s*2/i.test(title);
@@ -649,7 +1104,7 @@ const RoadmapMain = ({
                     >
                       <div className="px-6 py-4 border-b border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#111413] flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-emerald-400">
+                          <p className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#FF9B32]">
                             {pillText}
                           </p>
                           <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
@@ -661,7 +1116,7 @@ const RoadmapMain = ({
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-emerald-300 bg-[#E4EEE7]/70 dark:bg-[#14281E] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-emerald-500/25">
+                        <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FFD078] bg-[#E4EEE7]/70 dark:bg-[#241913] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
                           <span>{box.topicCount} topics</span>
                           <span>·</span>
                           <span>~{box.totalHours}h</span>
@@ -880,7 +1335,7 @@ const RoadmapMain = ({
 
                   const cardStyle =
                     status === 'done'
-                      ? 'bg-[#EAF4ED] dark:bg-emerald-950/35 border-[#2F6B4F]/50 dark:border-emerald-500/60'
+                      ? 'bg-[#EAF4ED] dark:bg-[#241913] border-[#2F6B4F]/50 dark:border-[#FF7028]/55'
                       : status === 'learning'
                       ? 'bg-[#FFFBF0] dark:bg-[#231B10] border-[#E7B65A] dark:border-[#FFD078]/70'
                       : status === 'skipped'
@@ -1024,7 +1479,7 @@ const RoadmapMain = ({
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${
                                       active
                                         ? btn.id === 'done'
-                                          ? 'bg-[#2F6B4F] dark:bg-emerald-500 text-white border-transparent font-semibold'
+                                          ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent font-semibold'
                                           : btn.id === 'learning'
                                           ? 'bg-[#E7B65A]/90 dark:bg-[#FFD078] text-[#17221B] border-transparent font-semibold'
                                           : 'bg-[#17221B] dark:bg-white/20 text-white border-transparent font-semibold'

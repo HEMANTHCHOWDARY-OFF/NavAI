@@ -208,6 +208,11 @@ const Roadmap = () => {
         title: template.title,
         description: template.description || '',
         level: template.difficulty || null,
+        priority: template.priority || null,
+        career_roles: Array.isArray(template.careerRoles) ? template.careerRoles : [],
+        is_main_roadmap: Boolean(template.isMainRoadmap),
+        related: Array.isArray(template.related) ? template.related : [],
+        faq: Array.isArray(template.faq) ? template.faq : [],
         source_template_id: template.id,
         isSamplePreview: true,
         previewTemplate: template,
@@ -1268,7 +1273,20 @@ const Roadmap = () => {
                 const raw = items.find((i) => i.id === item.id) || item;
                 setSelectedItem(raw);
               }}
-              onSelectRelated={() => setViewMode('library')}
+              onSelectRelated={(item) => {
+                const match = templates.find(
+                  (t) =>
+                    (item?.id && t.id === item.id) ||
+                    (item?.slug && t.slug === item.slug) ||
+                    (item?.title && t.title.toLowerCase() === String(item.title).toLowerCase())
+                );
+                if (match) {
+                  openTemplatePreview(match);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  setViewMode('library');
+                }
+              }}
               onSetItemStatus={handleSetItemStatus}
               onAddModule={handleAddModule}
               onAddTopic={handleAddTopic}

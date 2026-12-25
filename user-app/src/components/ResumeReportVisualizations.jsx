@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * ResumeReportVisualizations
@@ -11,6 +12,7 @@ import React, { useState } from 'react';
  * 5. ATS Parser Architecture Health Matrix
  */
 const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
+  const { isDark } = useTheme();
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'demonstrated' | 'partial' | 'missing'
 
@@ -122,7 +124,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
   return (
     <div className="space-y-8 animate-fadeIn font-['Inter',sans-serif]">
       {/* Visual Analytics Hero Intro */}
-      <div className="bg-gradient-to-r from-[#F7F8F3] via-[#FFFFFF] to-[#F2F7F4] p-5 sm:p-6 rounded-2xl border border-[#DDE3DD] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#F7F8F3] via-[#FFFFFF] to-[#F2F7F4] dark:from-[#1B1612] dark:via-[#141312] dark:to-[#1D1510] p-5 sm:p-6 rounded-2xl border border-[#DDE3DD] dark:border-white/[0.16] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2F6B4F] animate-pulse" />
@@ -184,7 +186,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                     cy={center}
                     r={radius}
                     fill="transparent"
-                    stroke="#F0F2EF"
+                    stroke={isDark ? 'rgba(255, 240, 224, 0.12)' : '#F0F2EF'}
                     strokeWidth={strokeWidth}
                   />
 
@@ -255,10 +257,10 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                       onClick={() => setSelectedFilter(selectedFilter === seg.id ? 'all' : seg.id)}
                       className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                         isSelected
-                          ? 'bg-[#F2F7F4] border-[#2F6B4F] shadow-sm'
+                          ? 'bg-[#F2F7F4] dark:bg-[#241A13] border-[#2F6B4F] dark:border-[#FF7028]/55 shadow-sm'
                           : isHovered
-                          ? 'bg-[#F7F8F3] border-[#B7D5C2]'
-                          : 'bg-[#FFFFFF] border-[#DDE3DD] hover:bg-[#F7F8F3]'
+                          ? 'bg-[#F7F8F3] dark:bg-[#23201D] border-[#B7D5C2] dark:border-white/25'
+                          : 'bg-[#FFFFFF] dark:bg-[#1A1816] border-[#DDE3DD] dark:border-white/[0.15] hover:bg-[#F7F8F3] dark:hover:bg-[#23201D]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -321,7 +323,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   <path
                     d="M 35 105 A 85 85 0 0 1 205 105"
                     fill="none"
-                    stroke="#E5E9E5"
+                    stroke={isDark ? 'rgba(255, 240, 224, 0.14)' : '#E5E9E5'}
                     strokeWidth="14"
                     strokeLinecap="round"
                   />
@@ -333,7 +335,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                     stroke="#FCA5A5"
                     strokeWidth="14"
                     strokeDasharray="131 267"
-                    className="opacity-35"
+                    className={isDark ? 'opacity-25' : 'opacity-35'}
                     strokeLinecap="round"
                   />
 
@@ -349,19 +351,19 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                   />
 
                   {/* Center Pivot */}
-                  <circle cx="120" cy="105" r="7" fill="#17221B" />
-                  <circle cx="120" cy="105" r="3.5" fill="#FFFFFF" />
+                  <circle cx="120" cy="105" r="7" fill={isDark ? '#F5F2EE' : '#17221B'} />
+                  <circle cx="120" cy="105" r="3.5" fill={isDark ? '#141312' : '#FFFFFF'} />
 
                   {/* Needle Pointer */}
                   <g transform={`rotate(${scoreAngle - 90}, 120, 105)`} className="transition-transform duration-700 ease-out">
-                    <line x1="120" y1="105" x2="120" y2="34" stroke="#17221B" strokeWidth="2.75" strokeLinecap="round" />
-                    <polygon points="117,38 123,38 120,25" fill="#17221B" />
+                    <line x1="120" y1="105" x2="120" y2="34" stroke={isDark ? '#F5F2EE' : '#17221B'} strokeWidth="2.75" strokeLinecap="round" />
+                    <polygon points="117,38 123,38 120,25" fill={isDark ? '#F5F2EE' : '#17221B'} />
                   </g>
 
                   {/* Ticks & Labels: generous clearance, ZERO overlap with arc */}
-                  <text x="26" y="125" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">0%</text>
-                  <text x="120" y="12" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">50%</text>
-                  <text x="214" y="125" fontSize="9" fill="#667168" fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">100%</text>
+                  <text x="26" y="125" fontSize="9" fill={isDark ? '#B2ABA7' : '#667168'} fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">0%</text>
+                  <text x="120" y="12" fontSize="9" fill={isDark ? '#B2ABA7' : '#667168'} fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">50%</text>
+                  <text x="214" y="125" fontSize="9" fill={isDark ? '#B2ABA7' : '#667168'} fontFamily="Inter, Plus Jakarta Sans, sans-serif" textAnchor="middle">100%</text>
                 </svg>
               </div>
 
@@ -506,7 +508,7 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
             </div>
 
             {/* Keyword Match Stat Card */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#F7F8F3] to-[#F2F7F4] border border-[#DDE3DD] mb-5">
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#F7F8F3] to-[#F2F7F4] dark:from-[#1A1816] dark:to-[#221913] border border-[#DDE3DD] dark:border-white/[0.15] mb-5">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold text-[#667168] uppercase tracking-wider block">
@@ -528,13 +530,13 @@ const ResumeReportVisualizations = ({ report, onSelectTab = null }) => {
                     <path
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                       fill="none"
-                      stroke="#E5E9E5"
+                      stroke={isDark ? 'rgba(255, 240, 224, 0.14)' : '#E5E9E5'}
                       strokeWidth="3.5"
                     />
                     <path
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                       fill="none"
-                      stroke="#2F6B4F"
+                      stroke={isDark ? '#FF7028' : '#2F6B4F'}
                       strokeWidth="3.5"
                       strokeDasharray={`${keywordMatchPct}, 100`}
                     />

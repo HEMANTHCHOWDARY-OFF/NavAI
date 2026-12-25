@@ -2051,10 +2051,11 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#111111] bg-gradient-to-br from-white via-[#FAF9F7] to-[#F3F6F4] dark:bg-none border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.8)] p-6 sm:p-8 lg:p-10"
+          className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#141312] bg-gradient-to-br from-white via-[#FAF9F7] to-[#F3F6F4] dark:from-[#171412] dark:via-[#141312] dark:to-[#1E140E] border border-[#DDE3DD] dark:border-white/[0.18] shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,245,232,0.08)] p-6 sm:p-8 lg:p-10"
         >
           {/* Subtle ambient backdrops */}
-          <div className="absolute top-0 right-1/4 w-64 h-64 bg-[#D8E8DC]/25 dark:bg-[#FF7028]/10 rounded-full blur-3xl pointer-events-none -mt-20" />
+          <div className="absolute top-0 right-1/4 w-64 h-64 bg-[#D8E8DC]/25 dark:bg-[#FF7028]/15 rounded-full blur-3xl pointer-events-none -mt-20" />
+          <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-[#2F6B4F]/5 dark:bg-[#FF9B32]/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 -right-16 w-72 h-72 bg-[#2F6B4F]/5 dark:bg-[#A63812]/15 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
@@ -2142,7 +2143,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               </div>
 
               {/* Playful Bot Controls: Moods & Avatar Shapes */}
-              <div className="relative z-20 flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-2xs">
+              <div className="relative z-20 flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#1E1B19] border border-[#DDE3DD] dark:border-white/[0.18] shadow-2xs">
                 {/* Mood switchers */}
                 <button
                   type="button"
@@ -2210,7 +2211,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               className="group text-left p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 hover:shadow-[0_4px_20px_rgba(47,107,79,0.07)] dark:hover:shadow-[0_4px_20px_rgba(255,112,40,0.15)] transition-all duration-200"
             >
               <div className="flex items-start justify-between mb-3">
-                <div className="w-9 h-9 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D8E8DC] dark:group-hover:bg-[#1E1B19] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-[#F7F8F3] dark:bg-[#211813] border border-[#DDE3DD] dark:border-[#FF7028]/30 text-[#2F6B4F] dark:text-[#FF9B32] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D8E8DC] dark:group-hover:bg-[#FF7028]/20 dark:group-hover:border-[#FF7028]/45 dark:group-hover:text-[#FFD078] transition-colors">
                   {tool.icon}
                 </div>
                 <span className="text-xs text-[#667168] dark:text-[#A39E93] opacity-0 group-hover:opacity-100 transition-opacity font-medium mt-1">

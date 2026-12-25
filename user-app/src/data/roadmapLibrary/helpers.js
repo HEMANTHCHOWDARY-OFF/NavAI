@@ -4,6 +4,7 @@
  */
 
 export const ROADMAP_CATEGORIES = [
+  'Main Roadmaps',
   'Foundations',
   'Languages',
   'Development',

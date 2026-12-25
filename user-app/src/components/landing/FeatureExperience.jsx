@@ -25,10 +25,10 @@ export const FeatureExperience = () => {
   });
 
   const tabs = [
-    { id: 'builder', label: 'ATS Resume Builder', badge: '98/100', icon: FileText },
-    { id: 'screener', label: 'Resume Screener', badge: '92% Match', icon: Target },
-    { id: 'roadmaps', label: 'Career Roadmaps', badge: 'Interactive', icon: GitBranch },
-    { id: 'interview', label: 'Voice AI Interview', badge: 'Live Audio', icon: Mic },
+    { id: 'builder', label: 'ATS Resume Builder', badge: 'PDF & DOCX', icon: FileText },
+    { id: 'screener', label: 'Resume Screener', badge: 'JD Audit', icon: Target },
+    { id: 'roadmaps', label: 'Career Roadmaps', badge: '95 Templates', icon: GitBranch },
+    { id: 'interview', label: 'Voice AI Interview', badge: 'Voice Mock', icon: Mic },
   ];
 
   const toggleRoadmapItem = (key) => {
@@ -44,13 +44,13 @@ export const FeatureExperience = () => {
     setSimulationLog('Running workspace check...');
     setTimeout(() => {
       if (activeTab === 'builder') {
-        setSimulationLog('Enhanced 4 experience bullets with XYZ metrics. ATS parse score: 99/100.');
+        setSimulationLog('Sample check: Summary and bullets refined. Single-column PDF & DOCX export ready.');
       } else if (activeTab === 'screener') {
-        setSimulationLog('Detected 3 missing JD keywords: Kubernetes, gRPC, OpenTelemetry.');
+        setSimulationLog('Sample check: Job Match 78/100, ATS Compatibility 91/100. Missing: AWS / GCP, Kubernetes, CI/CD.');
       } else if (activeTab === 'roadmaps') {
         setSimulationLog(`Roadmap synced: ${completedCount}/${totalCount} milestones completed. Next up: Redis Caching Patterns.`);
       } else if (activeTab === 'interview') {
-        setSimulationLog('Spoken response evaluated: 134 WPM, 0 filler words, clear STAR structure.');
+        setSimulationLog('Sample check: Answer Quality 86/100, Clarity 88/100, Relevance 95/100, Professionalism 100/100.');
       }
       setIsSimulating(false);
     }, 1100);
@@ -187,21 +187,21 @@ export const FeatureExperience = () => {
 
               <div className="mt-8 pt-4 border-t border-[#DDE3DD] dark:border-white/10">
                 <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] block mb-2">
-                  TARGET ROLE
+                  SAMPLE TRACK
                 </span>
                 <div className="p-3 rounded-xl bg-white dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-[11px] space-y-1.5">
                   <div className="font-semibold text-[#17221B] dark:text-[#F5F3F0]">
-                    Staff Full-Stack Engineer
+                    Backend Developer
                   </div>
                   <div className="text-[10px] text-[#667168] dark:text-[#8E8B85]">
-                    Backend & Distributed Systems
+                    API Design &amp; Databases
                   </div>
                   <div className="w-full bg-[#DDE3DD] dark:bg-white/10 h-1.5 rounded-full overflow-hidden mt-2">
-                    <div className="bg-[#2F6B4F] dark:bg-[#FF7028] h-full w-[94%]" />
+                    <div className="bg-[#2F6B4F] dark:bg-[#FF7028] h-full w-[72%]" />
                   </div>
                   <div className="flex justify-between text-[10px] font-mono text-[#2F6B4F] dark:text-[#FF9B32] pt-0.5">
-                    <span>Readiness</span>
-                    <span>94%</span>
+                    <span>Illustrative</span>
+                    <span>72%</span>
                   </div>
                 </div>
               </div>
@@ -223,18 +223,18 @@ export const FeatureExperience = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDE3DD] dark:border-white/10 pb-3">
                       <div>
                         <h3 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">
-                          Executive ATS Resume Draft
+                          Single-Column ATS Resume Draft
                         </h3>
                         <p className="text-xs text-[#667168] dark:text-[#8E8B85]">
-                          Single-column layout built for automated screening parsers
+                          Customizable sections with clean PDF and DOCX export
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-1 rounded-full bg-[#D8E8DC] dark:bg-[#1A1715] text-[#2F6B4F] dark:text-[#FFD078] text-xs font-mono font-semibold">
-                          ATS Score: 98/100
+                          AI Enhancer · 10 cr
                         </span>
                         <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#E8E6E3]">
-                          PDF Ready
+                          PDF &amp; DOCX
                         </span>
                       </div>
                     </div>
@@ -243,52 +243,52 @@ export const FeatureExperience = () => {
                       <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FF7028]">
-                            EXPERIENCE BLOCK
+                            SAMPLE EXPERIENCE
                           </span>
                           <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
-                            Senior Software Engineer
+                            Backend Developer
                           </span>
                         </div>
                         <div className="p-3.5 bg-white dark:bg-[#161616] rounded-xl border border-[#DDE3DD] dark:border-white/10 text-xs space-y-2">
                           <div className="flex items-center justify-between text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0]">
-                            <span>Stripe · Core Infrastructure</span>
+                            <span>Acme Labs · Platform API</span>
                             <span className="text-[#667168] dark:text-[#8E8B85] font-mono text-[10px]">
-                              2022 — Present
+                              2024 — Present
                             </span>
                           </div>
                           <ul className="list-disc list-inside text-[#17221B] dark:text-[#E8E6E3] space-y-1.5 text-[11px] leading-relaxed">
                             <li>
-                              Architected distributed payment routing engine processing{' '}
+                              Designed REST APIs and background jobs in Python, cutting nightly batch runtime by{' '}
                               <span className="font-semibold text-[#2F6B4F] dark:text-[#FF9B32]">
-                                $24M+ daily volume
-                              </span>{' '}
-                              at 99.999% availability.
+                                34%
+                              </span>
+                              .
                             </li>
                             <li>
-                              Led zero-downtime PostgreSQL sharding, reducing p99 latency from{' '}
+                              Optimized PostgreSQL indexes and queries for key endpoints, lowering response latency from{' '}
                               <span className="font-semibold text-[#2F6B4F] dark:text-[#FF9B32]">
-                                480ms to 65ms
+                                420ms to 110ms
                               </span>
                               .
                             </li>
                           </ul>
                         </div>
                         <div className="flex items-center justify-between text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
-                          <span>XYZ Metric Formula</span>
-                          <span className="text-[#2F6B4F] dark:text-[#FF7028]">Active Verbs Verified</span>
+                          <span>Smart section defaults</span>
+                          <span className="text-[#2F6B4F] dark:text-[#FF7028]">Editable headings</span>
                         </div>
                       </div>
 
                       <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 space-y-3 flex flex-col justify-between">
                         <div>
                           <span className="text-[11px] font-mono font-semibold text-[#17221B] dark:text-[#F5F3F0] block mb-2.5">
-                            ATS COMPLIANCE CHECKS
+                            FORMAT HIGHLIGHTS
                           </span>
                           <div className="space-y-2 text-xs">
                             {[
-                              { label: 'Standard Section Headers', status: 'PASSED' },
-                              { label: 'Date Format Consistency', status: 'ISO / PASSED' },
-                              { label: 'Table-Free Single Stream', status: 'PASSED' },
+                              { label: 'Single-Column Linear Layout', status: 'BUILT-IN' },
+                              { label: 'Standard Section Headings', status: 'EDITABLE' },
+                              { label: 'Selectable PDF & DOCX Output', status: 'READY' },
                             ].map((item) => (
                               <div
                                 key={item.label}
@@ -304,7 +304,7 @@ export const FeatureExperience = () => {
                         </div>
 
                         <div className="p-3 rounded-xl bg-[#D8E8DC]/35 dark:bg-[#1A1715] border border-[#2F6B4F]/20 dark:border-white/10 text-[11px] text-[#17221B] dark:text-[#D4CFC9]">
-                          Quantified metrics place this draft in the top tier for Staff & Senior engineering screens.
+                          Reorder sections with drag &amp; drop, toggle optional blocks, or add custom sections anytime.
                         </div>
                       </div>
                     </div>
@@ -327,56 +327,56 @@ export const FeatureExperience = () => {
                           Job Description Diagnostic
                         </h3>
                         <p className="text-xs text-[#667168] dark:text-[#8E8B85]">
-                          Target role: Senior Backend &amp; Distributed Systems Engineer
+                          Sample report comparing a backend resume against a target JD
                         </p>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-mono font-semibold">
-                        92% Match Score
+                        Sample · 78% Job Match
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                       <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block mb-1">
-                          Technical Skills
+                          Job Match
                         </span>
                         <span className="text-2xl font-bold text-[#2F6B4F] dark:text-[#FF7028] font-mono">
-                          95%
+                          78
                         </span>
                         <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
-                          19 of 20 core requirements matched
+                          7 of 10 requirements demonstrated
                         </p>
                       </div>
                       <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block mb-1">
-                          Seniority Fit
+                          ATS Compatibility
                         </span>
                         <span className="text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] font-mono">
-                          90%
+                          91
                         </span>
                         <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
-                          Scope &amp; ownership aligned
+                          Clean single-column extraction
                         </p>
                       </div>
                       <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block mb-1">
-                          Keyword Coverage
+                          Resume Quality
                         </span>
                         <span className="text-2xl font-bold text-[#E7B65A] dark:text-[#FFD078] font-mono">
-                          91%
+                          82
                         </span>
                         <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
-                          3 high-signal terms missing
+                          Actionable rewrite guidance
                         </p>
                       </div>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 space-y-2.5">
                       <span className="text-[11px] font-mono font-semibold text-[#17221B] dark:text-[#F5F3F0] block">
-                        GAP RECOMMENDATIONS
+                        MISSING KEYWORDS (SAMPLE)
                       </span>
                       <div className="flex flex-wrap gap-2">
-                        {['Kubernetes', 'gRPC', 'OpenTelemetry'].map((kw) => (
+                        {['AWS / GCP', 'Kubernetes', 'CI/CD Pipelines'].map((kw) => (
                           <span
                             key={kw}
                             className="px-2.5 py-1 rounded-full bg-white dark:bg-[#161616] border border-[#E7B65A]/60 text-xs font-mono text-[#17221B] dark:text-[#FFD078]"
@@ -386,7 +386,7 @@ export const FeatureExperience = () => {
                         ))}
                       </div>
                       <p className="text-xs text-[#667168] dark:text-[#A39E93] pt-1">
-                        Add your Kubernetes rollout and OpenTelemetry tracing work to Experience Block 01 to lift match score to 97%.
+                        Highlights demonstrated, partially demonstrated, and missing requirements with suggested rewrites.
                       </p>
                     </div>
                   </motion.div>
@@ -423,7 +423,7 @@ export const FeatureExperience = () => {
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#DDE3DD]/80 dark:border-white/10 text-[11px]">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#181818] border border-[#DDE3DD] dark:border-white/10 font-medium text-[#17221B] dark:text-[#F5F3F0]">
-                            Curated Templates
+                            95 Curated Templates
                           </span>
                           <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#181818] border border-[#DDE3DD] dark:border-white/10 font-medium text-[#17221B] dark:text-[#F5F3F0]">
                             AI Custom Generator
@@ -498,7 +498,7 @@ export const FeatureExperience = () => {
                           {/* Right Branch: PRACTICE */}
                           <div className="lg:col-span-4 p-3 rounded-xl bg-white dark:bg-[#161616] border border-[#DDE3DD] dark:border-white/10">
                             <span className="text-[9px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-2">
-                              PRACTICE
+                              PRACTICE &amp; APPLICATION
                             </span>
                             <button
                               type="button"
@@ -564,7 +564,7 @@ export const FeatureExperience = () => {
 
                           <div className="lg:col-span-4 p-3 rounded-xl bg-white dark:bg-[#161616] border border-[#DDE3DD] dark:border-white/10">
                             <span className="text-[9px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-2">
-                              PRACTICE
+                              PRACTICE &amp; APPLICATION
                             </span>
                             <button
                               type="button"
@@ -606,22 +606,22 @@ export const FeatureExperience = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDE3DD] dark:border-white/10 pb-3">
                       <div>
                         <h3 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">
-                          Live Voice Interview Session
+                          Voice Interview Session
                         </h3>
                         <p className="text-xs text-[#667168] dark:text-[#8E8B85]">
-                          Full-duplex spoken mock with real-time follow-ups and STAR evaluation
+                          Technical, Behavioral, or Combined rounds across Low, Medium, and Hard difficulty
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D8E8DC] dark:bg-[#1A1715] text-[#2F6B4F] dark:text-[#FFD078] text-xs font-mono font-semibold">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
-                        280ms Latency
+                        Ryan (UK) · Emma (US)
                       </span>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-mono text-[#2F6B4F] dark:text-[#FF7028] font-semibold">
-                          AI INTERVIEWER · TURN 03
+                          AI INTERVIEWER · SAMPLE TURN
                         </span>
                         <div className="flex items-end gap-1 h-4">
                           {[40, 75, 55, 90, 65, 80, 45, 70].map((h, i) => (
@@ -634,45 +634,59 @@ export const FeatureExperience = () => {
                         </div>
                       </div>
                       <p className="text-sm text-[#17221B] dark:text-[#F5F3F0] leading-relaxed italic">
-                        &ldquo;You mentioned sharding PostgreSQL under live traffic. How did you handle cross-shard transactions and zero-downtime backfill verification?&rdquo;
+                        &ldquo;You mentioned optimizing PostgreSQL queries on your project. What bottleneck did you spot first, and how did you verify the speedup?&rdquo;
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block">
-                          Speaking Pace
+                          Answer Quality
                         </span>
                         <span className="text-xl font-bold text-[#2F6B4F] dark:text-[#FF7028] font-mono">
-                          136 WPM
+                          86
                         </span>
-                        <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
-                          Optimal clarity
+                        <span className="text-[10px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                          50% weight
                         </span>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block">
-                          Filler Words
+                          Clarity
                         </span>
                         <span className="text-xl font-bold text-[#17221B] dark:text-[#F5F3F0] font-mono">
-                          0 detected
+                          88
                         </span>
-                        <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
-                          Clean delivery
+                        <span className="text-[10px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                          15% weight
                         </span>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
                         <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block">
-                          STAR Structure
+                          Relevance
                         </span>
                         <span className="text-xl font-bold text-[#2F6B4F] dark:text-[#FF9B32] font-mono">
-                          9.2 / 10
+                          95
                         </span>
-                        <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
-                          Strong result framing
+                        <span className="text-[10px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                          15% weight
+                        </span>
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10">
+                        <span className="text-[10px] font-mono text-[#667168] dark:text-[#8E8B85] uppercase block">
+                          Professionalism
+                        </span>
+                        <span className="text-xl font-bold text-[#E7B65A] dark:text-[#FFD078] font-mono">
+                          100
+                        </span>
+                        <span className="text-[10px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                          20% weight
                         </span>
                       </div>
                     </div>
+                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                      Behavioral rounds also include a Situation · Task · Action · Result (STAR) breakdown. Sample scores shown above.
+                    </p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -687,7 +701,7 @@ export const FeatureExperience = () => {
                 </div>
                 <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#FF9B32] font-medium whitespace-nowrap">
                   <Check className="w-3.5 h-3.5" />
-                  Synced to your NavAI profile
+                  Illustrative workspace preview
                 </span>
               </div>
             </div>

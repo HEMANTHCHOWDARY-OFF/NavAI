@@ -134,7 +134,7 @@ export const PricingSection = () => {
             <div>
               <strong className="text-[#17221B] dark:text-[#F5F3F0] block">Transparent One-Time Passes</strong>
               <p className="text-[#667168] dark:text-[#A39E93]">
-                UPI, Google Pay, PhonePe, Paytm, and major debit/credit cards accepted. No auto-renewal traps.
+                UPI, debit/credit cards, and netbanking accepted. No auto-renewal traps.
               </p>
             </div>
           </div>

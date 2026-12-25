@@ -43,7 +43,7 @@ const ResumeLengthRecommendation = ({
               Resume Length
             </h2>
             {guideline ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#2F6B4F]/30 text-[#17221B] dark:text-[#D8E8DC] border border-[#2F6B4F]/20 dark:border-[#4ADE80]/20">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#FF7028]/15 text-[#17221B] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
                 {guideline.category}: {recommendedLabel}
               </span>
             ) : (
@@ -105,7 +105,7 @@ const ResumeLengthRecommendation = ({
           className={`mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border ${
             fitStatus === 'exceeds_one_page' || fitStatus === 'exceeds_target'
               ? 'bg-[#FFFBEB] dark:bg-[#2A2210] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
-              : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#D8E8DC]'
+              : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#E5DDD4]'
           }`}
         >
           {fitMessage}
@@ -140,12 +140,12 @@ const ResumeLengthRecommendation = ({
                         key={row.id}
                         className={
                           isActive
-                            ? 'bg-[#D8E8DC]/40 dark:bg-[#2F6B4F]/20 font-medium text-[#17221B] dark:text-[#F5F3F0]'
+                            ? 'bg-[#D8E8DC]/40 dark:bg-[#FF7028]/15 font-medium text-[#17221B] dark:text-[#F5F2EE]'
                             : 'text-[#17221B] dark:text-[#E5E7EB]'
                         }
                       >
                         <td className="py-2 px-3">{row.category}</td>
-                        <td className="py-2 px-3 text-[#2F6B4F] dark:text-[#4ADE80]">
+                        <td className="py-2 px-3 text-[#2F6B4F] dark:text-[#FF9B32]">
                           {row.recommendedLength}
                         </td>
                       </tr>

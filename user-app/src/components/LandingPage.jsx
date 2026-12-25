@@ -89,7 +89,7 @@ export const LandingPage = () => {
 
       {/* Main Continuous Visual Story */}
       <main className="relative z-10 w-full flex flex-col">
-        {/* 00 Hero Section with Career Intelligence Matrix & Spoken Voice AI */}
+        {/* 00 Hero Section with AI Mentor Animation */}
         <Hero onExploreClick={() => handleNavigateSection('intro')} />
 
         {/* 01 Introduction: From blank page to signed offer */}
@@ -101,13 +101,13 @@ export const LandingPage = () => {
         {/* 03 Interactive NavAI Suite (Builder, Screener, Career Roadmaps, Voice Interview) */}
         <FeatureExperience />
 
-        {/* 04 Dual-Core AI Architecture (Groq Voice AI + Gemini Resume Intelligence) */}
+        {/* 04 Structured AI & Deterministic Evaluation Architecture */}
         <AISection />
 
         {/* 05 Candidate + AI Symbiosis with Preparation Balance Slider */}
         <CollaborationSection />
 
-        {/* 06 Candidate Outcomes & Testimonials from Top Tech Loops */}
+        {/* 06 Roadmap Track Coverage & Tangible Deliverables */}
         <SocialProof />
 
         {/* 07 Transparent Pricing (Free ₹0, Starter ₹39, Pro ₹69, Premium ₹99) */}

@@ -8,7 +8,7 @@
 export const NAVAI_FAQS = [
   {
     q: 'What is NavAI and how does it work?',
-    a: 'NavAI is a career preparation platform with three integrated tools: an ATS Resume Builder, an AI Resume Screener, and a Voice AI Interview simulator. You can draft or upload your resume, compare it against a target job description, and rehearse spoken interviews with AI feedback.',
+    a: 'NavAI is a career preparation workspace with four integrated tools: an ATS Resume Builder, an AI Resume Screener, Roadmap Studio (95 curated roadmaps plus AI and custom builders), and a Voice AI Interview simulator. You can draft or upload your resume, compare it against a target job description, follow structured learning paths, and rehearse spoken interviews with AI feedback.',
   },
   {
     q: 'Is NavAI free to use?',
@@ -20,15 +20,15 @@ export const NAVAI_FAQS = [
   },
   {
     q: 'What speech synthesis engine powers the Voice AI Simulator?',
-    a: 'The Voice AI Simulator uses ultra-low latency (~140ms) full-duplex neural speech models with conversational turn-taking, enabling natural interruptions and cadence feedback.',
+    a: 'The Voice AI Simulator uses natural-sounding interviewer voices—Ryan (UK) and Emma (US)—paired with speech recognition, contextual follow-up questions, and structured post-interview feedback.',
   },
   {
     q: 'Can I upload my existing resume?',
     a: 'Yes. You can upload an existing resume in PDF, DOCX, or DOC format in the Resume Screener and AI Interview setup (the AI Interview setup also accepts TXT files). You can also build and export a single-column resume directly inside the Resume Builder.',
   },
   {
-    q: 'How does NavAI guarantee 100% ATS parseability?',
-    a: 'Our Resume Studio generates single-column linear hierarchies using pure semantic text blocks without tables, columns, text boxes, or floating headers. We benchmark all exports against the actual parsing schemas of Workday, Taleo, Greenhouse, and Lever.',
+    q: 'How does the Resume Builder keep exports ATS-friendly?',
+    a: 'NavAI builds single-column linear resumes using selectable text blocks without multi-column grids, nested tables, or floating text boxes, and exports directly to clean PDF and DOCX files with customizable standard headings.',
   },
   {
     q: 'How does AI resume screening work?',
@@ -48,19 +48,19 @@ export const NAVAI_FAQS = [
   },
   {
     q: 'How do credits work?',
-    a: 'Actions across NavAI consume credits based on the tool used: 100 credits for an AI Voice Interview, 50 credits for Resume Screening, and 10 credits per AI enhancement click in the Resume Builder. Free credits reset every 7 days (100 credits), while paid plan credits reset every 24 hours (500 credits) for the duration of your pass.',
+    a: 'Actions across NavAI consume credits based on the tool used: 100 credits for an AI Voice Interview, 50 credits for Resume Screening, and 10 credits per AI enhancement click in the Resume Builder. Roadmap Studio currently costs 0 credits. Free credits reset every 7 days (100 credits), while paid plan credits reset every 24 hours (500 credits) for the duration of your pass.',
   },
   {
     q: 'Can I cancel my subscription?',
-    a: 'Paid plans on NavAI (Starter, Pro, and Premium) are one-time validity passes (12, 30, or 90 days) and do not auto-renew, so you will not be billed recurring charges. Formal cancellation and refund terms for active passes are pending publication—please contact support if you need help with an active pass.',
+    a: 'Paid plans on NavAI (Starter, Pro, and Premium) are one-time validity passes (12, 30, or 90 days) and do not auto-renew, so you will not be billed recurring charges. See our Refund Policy for details on duplicate/failed transactions and current payment handling, or contact support if you need help with an active pass.',
   },
   {
-    q: 'Is my uploaded resume and vocal audio kept private?',
-    a: 'Yes. NavAI adheres strictly to ephemeral client memory boundaries. Documents and audio streams are processed in temporary memory sessions and are never sold or trained on public models.',
+    q: 'How are my uploaded resume and interview data handled?',
+    a: 'Your account details, saved drafts, recent Resume Builder exports (up to 2), completed screening reports, saved roadmaps, and interview transcripts/feedback are stored privately with your account so you can access them later. Raw uploaded files for screening or interviews and raw voice audio are not permanently stored. See our Privacy Policy for details.',
   },
   {
     q: 'Is my personal information secure?',
-    a: 'NavAI uses authenticated sessions and stores account data through Supabase, with single-device session controls for account access. Uploaded resumes and interview sessions are processed to power your workspace tools. A formal Privacy Policy detailing data retention and processing practices is currently pending publication.',
+    a: 'Yes. NavAI protects your account with secure authentication, private account-scoped storage, encrypted connections, and single-device session controls. See our Privacy Policy for more information.',
   },
   {
     q: 'How can I contact the NavAI team?',

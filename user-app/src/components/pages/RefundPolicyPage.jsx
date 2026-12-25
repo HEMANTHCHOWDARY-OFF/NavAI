@@ -51,9 +51,9 @@ export const RefundPolicyPage = () => {
         </h2>
         <p>
           Credits are deducted when you run AI-powered actions (100 credits per AI Interview, 50 per
-          Resume Screening, and 10 per Resume Builder AI enhancement).
-          Unused daily credits do not carry over past their 24-hour reset window (or 7-day window on
-          the Free tier).
+          Resume Screening, 10 per Resume Builder AI enhancement, and 0 credits currently for
+          Roadmap Studio). Unused daily credits do not carry over past their 24-hour reset window
+          (or 7-day window on the Free tier).
         </p>
       </section>
 
@@ -76,10 +76,10 @@ export const RefundPolicyPage = () => {
         <ul className="list-disc pl-5 space-y-2">
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Duplicate or Failed Transactions:</strong>{' '}
-            NavAI uses idempotency keys on checkout requests to prevent duplicate plan activations.
-            Once a live payment gateway is connected, any verified duplicate charge or failed
-            transaction where funds were debited without pass activation will be eligible for
-            reversal or refund.
+            Checkout requests include built-in duplicate-request protection to help prevent
+            accidental double activations. Once a live payment gateway is connected, any verified
+            duplicate charge or failed transaction where funds were debited without pass activation
+            will be eligible for reversal or refund.
           </li>
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Active Pass Refund Requests:</strong>{' '}

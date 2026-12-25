@@ -8,8 +8,10 @@ import { SECURITY_TEMPLATES } from './security.js';
 import { SPECIALIZED_TEMPLATES } from './specialized.js';
 import { DESIGN_AND_QUALITY_TEMPLATES } from './designAndQuality.js';
 import { SAP_TEMPLATES } from './sap.js';
+import { MAIN_ROADMAP_TEMPLATES } from './mainRoadmaps/index.js';
+import { isPracticeBranchLabel } from './mainRoadmaps/helpers.js';
 
-export { ROADMAP_CATEGORIES, DIFFICULTIES };
+export { ROADMAP_CATEGORIES, DIFFICULTIES, MAIN_ROADMAP_TEMPLATES };
 
 const CATEGORY_DEPTH_MODULES = {
   Foundations: (name) => [
@@ -173,6 +175,7 @@ function enrichTemplate(template) {
 }
 
 export const ROADMAP_LIBRARY_TEMPLATES = [
+  ...MAIN_ROADMAP_TEMPLATES,
   ...FOUNDATIONS_TEMPLATES,
   ...LANGUAGES_TEMPLATES,
   ...DEVELOPMENT_TEMPLATES,
@@ -202,7 +205,9 @@ export function searchTemplates(templates, query = '', category = 'All') {
       t.title,
       t.shortTitle,
       t.category,
+      t.priority,
       t.description,
+      ...(t.careerRoles || []),
       ...(t.tags || []),
       ...(t.modules || []).flatMap((m) => [
         m.title,
@@ -220,18 +225,26 @@ export function computeTemplateCounts(template) {
   const modules = template?.modules || [];
   let topics = 0;
   let subtopics = 0;
+  let practiceProblems = 0;
   let hours = 0;
   for (const m of modules) {
     for (const tp of m.topics || []) {
       topics += 1;
       hours += Number(tp.estimatedHours) || 0;
-      subtopics += (tp.subtopics || []).length;
+      for (const s of tp.subtopics || []) {
+        subtopics += 1;
+        if (isPracticeBranchLabel(s.branchLabel || s.branch_label)) {
+          practiceProblems += 1;
+        }
+      }
     }
   }
   return {
     modules: modules.length,
     topics,
     subtopics,
-    estimatedHours: hours || Number(template?.estimatedHours) || 0,
+    practiceProblems,
+    isMainRoadmap: Boolean(template?.isMainRoadmap),
+    estimatedHours: Math.round((hours || Number(template?.estimatedHours) || 0) * 10) / 10,
   };
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FolderKanban, BookOpen, Sparkles, Plus } from 'lucide-react';
 import { useSidebar } from '../contexts/SidebarContext.jsx';
+import { ROADMAP_CATEGORIES } from '../data/roadmapLibrary/index.js';
 
 const RoadmapSidebar = ({
   isOpen,
@@ -130,7 +131,7 @@ const RoadmapSidebar = ({
                   <div>
                     <h4 className="font-semibold text-[#17221B] dark:text-[#F5F3F0] text-xs">Explore Roadmaps</h4>
                     <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-relaxed">
-                      Browse curated paths across 8 fields or preview any graph.
+                      Browse curated paths across {ROADMAP_CATEGORIES.length} fields or preview any graph.
                     </p>
                   </div>
                 </div>

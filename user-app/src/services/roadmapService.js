@@ -904,6 +904,17 @@ export async function createRoadmapFromTemplate(userId, template, overrides = {}
     description: overrides.description ?? template.description ?? '',
     goal: overrides.goal || null,
     level: overrides.level || template.difficulty || null,
+    priority: overrides.priority || template.priority || null,
+    career_roles: Array.isArray(overrides.careerRoles ?? template.careerRoles)
+      ? overrides.careerRoles ?? template.careerRoles
+      : [],
+    is_main_roadmap: Boolean(overrides.isMainRoadmap ?? template.isMainRoadmap),
+    related: Array.isArray(overrides.related ?? template.related)
+      ? overrides.related ?? template.related
+      : [],
+    faq: Array.isArray(overrides.faq ?? template.faq)
+      ? overrides.faq ?? template.faq
+      : [],
     weekly_hours: overrides.weeklyHours ? Number(overrides.weeklyHours) : null,
     target_deadline: overrides.targetDeadline || null,
     is_archived: false,
@@ -1135,6 +1146,9 @@ export async function duplicateRoadmap(userId, sourceRoadmapId) {
     description: src.description || '',
     goal: src.goal || null,
     level: src.level || null,
+    priority: src.priority || null,
+    career_roles: Array.isArray(src.career_roles) ? src.career_roles : [],
+    is_main_roadmap: Boolean(src.is_main_roadmap),
     weekly_hours: src.weekly_hours || null,
     target_deadline: src.target_deadline || null,
     builder_mode: src.builder_mode || 'auto',

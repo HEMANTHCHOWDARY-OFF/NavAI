@@ -9,7 +9,7 @@ export const PhilosophySection = () => {
       title: 'Craft',
       subtitle: 'ATS Resume Builder',
       description:
-        'Turn raw project notes into quantified XYZ impact bullets and clean, single-column PDFs that parse reliably across Workday, Greenhouse, and Lever.',
+        'Create clean, single-column resumes with customizable sections, AI summary and bullet enhancements, and ready-to-send PDF and DOCX exports.',
       icon: FileText,
     },
     {
@@ -17,23 +17,23 @@ export const PhilosophySection = () => {
       title: 'Diagnose',
       subtitle: 'JD Resume Screener',
       description:
-        'Benchmark your resume against any target job description to surface missing keywords, seniority alignment, and concrete edits before you apply.',
+        'Upload your resume alongside a target job description to get Job Match, ATS Compatibility, and Resume Quality scores plus missing keywords and rewrite tips.',
       icon: Target,
     },
     {
       number: '03',
       title: 'Map',
-      subtitle: 'Interactive Roadmaps',
+      subtitle: 'Roadmap Studio',
       description:
-        'Follow curated role templates or generate a custom skill tree with core concepts, hands-on practice tracks, and topic-by-topic progress.',
+        'Choose from 95 curated templates across 10 fields, generate a custom path with AI, or build a visual tree split into Core Concepts and Practice & Application.',
       icon: GitBranch,
     },
     {
       number: '04',
       title: 'Rehearse',
-      subtitle: 'Voice AI Interviewer',
+      subtitle: 'Voice AI Interview',
       description:
-        'Speak aloud with a low-latency AI interviewer and receive turn-by-turn feedback on pacing, filler words, technical depth, and STAR structure.',
+        'Practice Technical, Behavioral, or Combined interviews aloud with Ryan or Emma, then review deterministic scoring on Answer Quality, Clarity, Relevance, Professionalism, and STAR.',
       icon: Mic,
     },
   ];

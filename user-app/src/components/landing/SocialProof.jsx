@@ -1,35 +1,43 @@
 import React from 'react';
 
 export const SocialProof = () => {
-  const hiringTargets = [
-    { name: 'STRIPE', role: 'Staff Systems' },
-    { name: 'AMAZON', role: 'Bar Raiser Loop' },
-    { name: 'GOOGLE', role: 'L5/L6 Engineering' },
-    { name: 'CLOUDFLARE', role: 'Edge & Systems' },
-    { name: 'MICROSOFT', role: 'Principal Architect' },
+  const roadmapTracks = [
+    { name: 'MAIN ROADMAPS', detail: '20 role tracks' },
+    { name: 'LANGUAGES', detail: '13 tracks' },
+    { name: 'FOUNDATIONS', detail: '12 tracks' },
+    { name: 'DEVELOPMENT', detail: '9 tracks' },
+    { name: 'DATA & AI', detail: '9 tracks' },
+    { name: 'INFRASTRUCTURE', detail: '8 tracks' },
+    { name: 'SPECIALIZED', detail: '8 tracks' },
+    { name: 'SAP', detail: '6 tracks' },
+    { name: 'SECURITY', detail: '5 tracks' },
+    { name: 'DESIGN & QUALITY', detail: '5 tracks' },
   ];
 
-  const candidateStories = [
+  const deliverables = [
     {
-      outcome: 'Cleared final Staff loop',
+      tag: 'PDF & DOCX exports',
+      title: 'Single-column ATS resumes',
       statement:
-        'The Voice AI interview drill felt genuinely sharp. It probed my answers on distributed caching and pushed me into tighter STAR structure.',
-      author: 'Raghav Sharma',
-      role: 'Staff Infrastructure Engineer',
+        'Start from student or experienced defaults, reorder or add custom sections, refine your summary and bullets with AI, and export clean PDF or DOCX files.',
+      module: 'Resume Builder',
+      meta: '10 credits per AI enhance',
     },
     {
-      outcome: '6% → 35% callback rate',
+      tag: '3-score audit',
+      title: 'Evidence-backed JD screening',
       statement:
-        'Running my resume through the Screener against 6 Staff roles immediately flagged 4 critical cloud keywords and metrics I had left out.',
-      author: 'Ananya Reddy',
-      role: 'Lead Frontend Engineer',
+        'Upload your resume alongside a target job description to inspect Job Match, ATS Compatibility, and Resume Quality scores, missing keywords, and concrete rewrite tips.',
+      module: 'Resume Screener',
+      meta: '50 credits per screening',
     },
     {
-      outcome: 'ATS-ready in 15 minutes',
+      tag: 'Weighted rubric report',
+      title: 'Structured interview feedback',
       statement:
-        'My resume parsed cleanly in Workday without scrambling dates. Paired with the backend roadmap and voice drills, the prep loop finally clicked.',
-      author: 'David Chen',
-      role: 'Senior Solutions Architect',
+        'Rehearse Technical, Behavioral, or Combined interviews aloud with Ryan or Emma and review Answer Quality, Clarity, Relevance, Professionalism, and STAR notes.',
+      module: 'Voice AI Interview',
+      meta: '100 credits per session',
     },
   ];
 
@@ -47,56 +55,59 @@ export const SocialProof = () => {
               Outcomes
             </span>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] leading-[1.05]">
-              Proven in top-tier{' '}
+              What you walk away{' '}
               <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal">
-                interview loops.
+                ready with.
               </span>
             </h2>
           </div>
           <p className="text-sm sm:text-base text-[#667168] dark:text-[#A39E93] max-w-md leading-relaxed">
-            Built for engineers, product builders, and technical leaders preparing for high-bar hiring loops.
+            95 curated roadmaps across 10 categories, paired with concrete outputs from every tool in the workspace.
           </p>
         </div>
 
-        {/* Clean Monochrome Target Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#DDE3DD] dark:border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-[#DDE3DD] dark:divide-white/10 mb-12">
-          {hiringTargets.map((target) => (
+        {/* Clean 10-Category Roadmap Library Strip (sums strictly to 95) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#DDE3DD] dark:border-white/10 divide-y sm:divide-y-0 divide-[#DDE3DD] dark:divide-white/10 mb-12">
+          {roadmapTracks.map((track) => (
             <div
-              key={target.name}
-              className="py-5 px-4 flex flex-col items-center justify-center text-center"
+              key={track.name}
+              className="py-5 px-4 flex flex-col items-center justify-center text-center border-b lg:border-b-0 odd:border-r lg:odd:border-r-0 lg:border-r border-[#DDE3DD] dark:border-white/10 lg:[&:nth-child(5n)]:border-r-0 lg:[&:nth-child(-n+5)]:border-b"
             >
-              <span className="font-mono font-bold tracking-widest text-[#17221B] dark:text-[#F5F3F0] text-xs sm:text-sm">
-                {target.name}
+              <span className="font-mono font-bold tracking-widest text-[#17221B] dark:text-[#F5F3F0] text-[11px] sm:text-xs">
+                {track.name}
               </span>
               <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
-                {target.role}
+                {track.detail}
               </span>
             </div>
           ))}
         </div>
 
-        {/* Candidate Outcome Cards */}
+        {/* Tangible Deliverable Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {candidateStories.map((story) => (
+          {deliverables.map((item) => (
             <div
-              key={story.author}
+              key={item.module}
               className="p-7 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between hover:border-[#2F6B4F]/45 dark:hover:border-[#FF7028]/45 transition-colors duration-200 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none"
             >
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 dark:bg-[#1A1715] text-[#2F6B4F] dark:text-[#FFD078] mb-5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
-                  {story.outcome}
+                  {item.tag}
                 </span>
-                <p className="text-sm sm:text-[15px] text-[#17221B] dark:text-[#E8E6E3] leading-relaxed font-normal mb-7">
-                  &ldquo;{story.statement}&rdquo;
+                <h3 className="text-base sm:text-lg font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight mb-2.5">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed mb-7">
+                  {item.statement}
                 </p>
               </div>
-              <div className="border-t border-[#DDE3DD] dark:border-white/10 pt-4">
-                <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block">
-                  {story.author}
+              <div className="border-t border-[#DDE3DD] dark:border-white/10 pt-4 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                  {item.module}
                 </span>
-                <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
-                  {story.role}
+                <span className="text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                  {item.meta}
                 </span>
               </div>
             </div>

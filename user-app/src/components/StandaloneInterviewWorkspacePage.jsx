@@ -15,6 +15,7 @@ import { PERSONA_SPECIFICATIONS, analyzeResume } from '../utils/interviewQuestio
 import { stopInterviewSpeech } from '../utils/interviewVoiceSynthesis.js';
 import InsufficientCreditsModal from './InsufficientCreditsModal.jsx';
 import HeaderCreditPill from './HeaderCreditPill.jsx';
+import AppAmbientBackground from './AppAmbientBackground.jsx';
 
 /**
  * StandaloneInterviewWorkspacePage
@@ -356,10 +357,11 @@ const StandaloneInterviewWorkspacePage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] flex flex-col selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30">
+    <div className="app-shell min-h-screen bg-[#F7F8F3] dark:bg-[#070709] text-[#17221B] dark:text-[#F5F2EE] font-['Inter',sans-serif] flex flex-col selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 relative overflow-x-hidden">
+      <AppAmbientBackground />
       
       {/* Minimal Standalone Header: Brand Mark, Status & Theme Changer */}
-      <header className="w-full bg-[#FFFFFF]/90 dark:bg-[#111111]/90 backdrop-blur-md border-b border-[#DDE3DD] dark:border-white/10 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sticky top-0 z-40 transition-colors">
+      <header className="w-full bg-[#FFFFFF]/90 dark:bg-[#121110]/90 backdrop-blur-md border-b border-[#DDE3DD] dark:border-white/[0.16] px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sticky top-0 z-40 transition-colors">
         
         {/* Left: NavAI Logo & Live Session Indicator */}
         <div className="flex items-center space-x-3 min-w-0">
@@ -410,7 +412,7 @@ const StandaloneInterviewWorkspacePage = () => {
       </header>
 
       {/* Main Workspace Area: Pure Interview & Report Content */}
-      <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto flex flex-col justify-center">
+      <main className="relative z-10 flex-1 p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto flex flex-col justify-center">
         
         {/* Step 1: Pre-Interview Readiness Check or Auto-launching Loading State */}
         {currentStep === 1 && (

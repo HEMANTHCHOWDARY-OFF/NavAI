@@ -579,20 +579,20 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 title="Load previously entered data"
                 className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs md:text-sm transition-all duration-200 cursor-pointer shadow-sm border ${
                   loadedSuccess
-                    ? 'bg-[#E8F5E9] dark:bg-[#1B3320] text-[#2F6B4F] dark:text-[#4ADE80] border-[#2F6B4F]/40 dark:border-[#4ADE80]/40 shadow-[#2F6B4F]/10'
-                    : 'bg-[#FFFFFF] dark:bg-[#121212] hover:bg-[#F2F6F3] dark:hover:bg-[#1C1C1C] text-[#2F6B4F] dark:text-[#D8E8DC] border-[#2F6B4F]/30 dark:border-white/15 hover:border-[#2F6B4F]/60 shadow-[0_2px_8px_rgba(23,34,27,0.04)] active:scale-[0.98]'
+                    ? 'bg-[#E8F5E9] dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border-[#2F6B4F]/40 dark:border-[#FF7028]/45 shadow-[#2F6B4F]/10'
+                    : 'bg-[#FFFFFF] dark:bg-[#191716] hover:bg-[#F2F6F3] dark:hover:bg-[#24201D] text-[#2F6B4F] dark:text-[#F5F2EE] border-[#2F6B4F]/30 dark:border-white/20 hover:border-[#2F6B4F]/60 shadow-[0_2px_8px_rgba(23,34,27,0.04)] active:scale-[0.98]'
                 }`}
               >
                 {loadedSuccess ? (
                   <>
-                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
                     </svg>
                     <span className="font-semibold">Data loaded!</span>
                   </>
                 ) : (
                   <>
-                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                     <span>Load previous data</span>
@@ -1549,7 +1549,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                   lengthRecommendation.fitStatus === 'exceeds_one_page' ||
                   lengthRecommendation.fitStatus === 'exceeds_target'
                     ? 'bg-[#FFFBEB] dark:bg-[#2A2210] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
-                    : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#D8E8DC]'
+                    : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#E5DDD4]'
                 }`}
               >
                 {lengthRecommendation.fitMessage}

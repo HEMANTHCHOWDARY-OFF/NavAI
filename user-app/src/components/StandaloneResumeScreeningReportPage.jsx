@@ -7,6 +7,8 @@ import { getScreeningReport } from '../services/screeningReportService';
 import ResumeScreeningReport from './ResumeScreeningReport';
 import ApplicationDecisionGuide from './ApplicationDecisionGuide';
 import ResumeScreeningReportPDF from './ResumeScreeningReportPDF';
+import AppAmbientBackground from './AppAmbientBackground';
+import { ThemeToggle } from '../contexts/ThemeContext';
 
 const StandaloneResumeScreeningReportPage = () => {
   const { reportId } = useParams();
@@ -84,8 +86,9 @@ const StandaloneResumeScreeningReportPage = () => {
   // 1. Loading State
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col items-center justify-center p-6 font-['Inter',sans-serif]">
-        <div className="text-center max-w-sm mx-auto">
+      <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col items-center justify-center p-6 font-['Inter',sans-serif] relative overflow-x-hidden">
+        <AppAmbientBackground />
+        <div className="text-center max-w-sm mx-auto relative z-10">
           <div className="w-14 h-14 bg-[#D8E8DC] rounded-2xl border border-[#2F6B4F]/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
             <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.5" strokeLinejoin="round" />
@@ -107,8 +110,9 @@ const StandaloneResumeScreeningReportPage = () => {
     const isUnauthorized = errorType === 'unauthorized';
 
     return (
-      <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col items-center justify-center p-6 font-['Inter',sans-serif]">
-        <div className="bg-white rounded-3xl p-8 sm:p-10 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.04)] max-w-md w-full text-center">
+      <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col items-center justify-center p-6 font-['Inter',sans-serif] relative overflow-x-hidden">
+        <AppAmbientBackground />
+        <div className="relative z-10 bg-white rounded-3xl p-8 sm:p-10 border border-[#DDE3DD] shadow-[0_4px_24px_rgba(23,34,27,0.04)] max-w-md w-full text-center">
           <div className={`w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-4 ${
             isUnauthorized ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'
           }`}>
@@ -165,7 +169,8 @@ const StandaloneResumeScreeningReportPage = () => {
     : null;
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] text-[#17221B] font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
+    <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B] relative overflow-x-hidden">
+      <AppAmbientBackground />
       {/* Clean Print Stylesheet - Suppresses browser headers, URLs, and localhost */}
       <style>{`
         @media print {
@@ -202,7 +207,7 @@ const StandaloneResumeScreeningReportPage = () => {
       `}</style>
 
       {/* Top Standalone Header Bar */}
-      <header className="no-print sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#DDE3DD]">
+      <header className="no-print sticky top-0 z-40 bg-white/90 dark:bg-[#121110]/90 backdrop-blur-md border-b border-[#DDE3DD] dark:border-white/[0.16]">
         <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
           {/* Brand & Context */}
           <div className="flex items-center gap-3">
@@ -226,6 +231,7 @@ const StandaloneResumeScreeningReportPage = () => {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <button
               type="button"
               onClick={handleBackToScreener}
@@ -252,7 +258,7 @@ const StandaloneResumeScreeningReportPage = () => {
       </header>
 
       {/* Main Report Container - Displays the Complete Interactive Verified Report on Screen */}
-      <main id="screening-report-content" className="max-w-6xl mx-auto p-4 sm:p-6 md:p-10 print-container">
+      <main id="screening-report-content" className="relative z-10 max-w-6xl mx-auto p-4 sm:p-6 md:p-10 print-container">
         {/* Document Header */}
         <div className="pb-5 mb-6 border-b border-[#DDE3DD] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">

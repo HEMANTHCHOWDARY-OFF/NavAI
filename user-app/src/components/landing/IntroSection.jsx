@@ -7,21 +7,21 @@ export const IntroSection = () => {
 
   const metrics = [
     {
-      value: '3.6×',
-      label: 'More interview callbacks',
-      detail: 'Quantified XYZ bullet framing',
+      value: '4',
+      label: 'Focused tools',
+      detail: 'Builder, Screener, Roadmaps, Interview',
       accent: 'text-[#2F6B4F] dark:text-[#FF7028]',
     },
     {
-      value: '<300ms',
-      label: 'Voice turn latency',
-      detail: 'Natural spoken mock interviews',
+      value: '95',
+      label: 'Curated roadmaps',
+      detail: '10 categories plus AI & custom trees',
       accent: 'text-[#17221B] dark:text-[#F5F3F0]',
     },
     {
-      value: '98.4%',
-      label: 'ATS parse accuracy',
-      detail: 'Workday, Greenhouse & Lever',
+      value: '₹0',
+      label: 'Free to start',
+      detail: '100 credits reset every 7 days',
       accent: 'text-[#2F6B4F] dark:text-[#FF9B32]',
     },
   ];
@@ -61,7 +61,7 @@ export const IntroSection = () => {
             className="lg:col-span-6 flex flex-col gap-8"
           >
             <p className="text-base sm:text-lg text-[#667168] dark:text-[#A39E93] leading-relaxed font-normal">
-              Landing engineering, product, and leadership roles shouldn&apos;t rely on guesswork. NavAI brings ATS resume building, job description screening, structured learning roadmaps, and real-time voice interviews into one calm workspace.
+              Preparing for engineering, data, product, or design roles shouldn&apos;t mean juggling disconnected tools. NavAI brings ATS resume building, job description screening, 95 curated learning roadmaps, and spoken AI mock interviews into one calm workspace.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[#DDE3DD] dark:border-white/10">

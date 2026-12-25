@@ -43,24 +43,24 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         data-cursor="CREDITS"
-        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F7F8F3] hover:bg-[#D8E8DC]/60 border border-[#DDE3DD] transition-all text-xs group"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F7F8F3] dark:bg-[#1E1C1A] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#292522] border border-[#DDE3DD] dark:border-white/[0.18] transition-all text-xs group"
         title="View NavAI Credit Balance & Reset Timer"
       >
         {/* Diamond / Sparkle Icon */}
-        <div className="w-4 h-4 rounded-full bg-[#D8E8DC] text-[#2F6B4F] flex items-center justify-center text-[10px] font-bold group-hover:scale-110 transition-transform">
+        <div className="w-4 h-4 rounded-full bg-[#D8E8DC] dark:bg-[#FF7028]/20 text-[#2F6B4F] dark:text-[#FF9B32] flex items-center justify-center text-[10px] font-bold group-hover:scale-110 transition-transform">
           ✦
         </div>
 
         {/* Balance Display */}
-        <span className="font-mono font-bold text-[#17221B] text-[11px] tracking-tight">
+        <span className="font-mono font-bold text-[#17221B] dark:text-[#F5F2EE] text-[11px] tracking-tight">
           {isBalanceReady ? (
             <>
               {credits}
-              <span className="text-[#667168] font-normal">/{creditLimit}</span>
+              <span className="text-[#667168] dark:text-[#A39B93] font-normal">/{creditLimit}</span>
             </>
           ) : isError ? (
             <span
-              className="text-rose-600"
+              className="text-rose-600 dark:text-rose-400"
               title={creditError?.message || 'Failed to sync credits from server'}
             >
               Sync error
@@ -73,8 +73,8 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
         {/* Tier Badge */}
         <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full font-bold ${
           planType === 'FREE'
-            ? 'bg-[#E5E9E5] text-[#4A554E]'
-            : 'bg-[#2F6B4F] text-white shadow-xs'
+            ? 'bg-[#E5E9E5] dark:bg-white/10 text-[#4A554E] dark:text-[#D1C9C0]'
+            : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white shadow-xs'
         }`}>
           {planDetails.name.split(' ')[0]}
         </span>
@@ -82,7 +82,7 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
 
       {/* Floating Dropdown Card */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-72 bg-[#FFFFFF] rounded-2xl shadow-[0_16px_40px_rgba(23,34,27,0.12)] border border-[#DDE3DD] p-4 z-50 text-xs text-[#17221B] animate-fadeIn">
+        <div className="absolute right-0 mt-2 w-72 bg-[#FFFFFF] dark:bg-[#171514] rounded-2xl shadow-[0_16px_40px_rgba(23,34,27,0.12)] dark:shadow-[0_22px_54px_rgba(0,0,0,0.8)] border border-[#DDE3DD] dark:border-white/[0.18] p-4 z-50 text-xs text-[#17221B] dark:text-[#F5F2EE] animate-fadeIn">
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-[#DDE3DD] mb-3">
             <div>
@@ -122,14 +122,14 @@ export const HeaderCreditPill = ({ onNavigateToPricing }) => {
                 </button>
               </div>
             )}
-            <div className="w-full h-2 rounded-full bg-[#E5E9E5] overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-[#E5E9E5] dark:bg-white/10 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
                   percentage > 50
-                    ? 'bg-[#2F6B4F]'
+                    ? 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32]'
                     : percentage > 20
-                    ? 'bg-amber-500'
-                    : 'bg-rose-500'
+                    ? 'bg-amber-500 dark:bg-amber-400'
+                    : 'bg-rose-500 dark:bg-rose-400'
                 }`}
                 style={{ width: `${percentage}%` }}
               />

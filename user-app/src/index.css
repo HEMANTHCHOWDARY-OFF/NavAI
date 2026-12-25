@@ -36,33 +36,35 @@
 }
 
 html.dark {
-  /* Cinematic Dark Theme */
-  --bg-main: #050505;
-  --bg-secondary: #0A0A0A;
-  --surface-elevated: #111111;
-  --surface-secondary: #171514;
-  --surface-tertiary: #1E1B19;
-  --text-primary: #F5F3F0;
-  --text-secondary: #B2ADA7;
-  --text-muted: #79736D;
+  /* Cinematic Dark Theme — Layered Obsidian with Warm-Ivory Hairlines */
+  --bg-main: #070709;
+  --bg-secondary: #0D0C0C;
+  --surface-elevated: #141312;
+  --surface-secondary: #1B1917;
+  --surface-tertiary: #221F1D;
+  --surface-input: #211E1C;
+  --text-primary: #F5F2EE;
+  --text-secondary: #C2BBB2;
+  --text-muted: #938B82;
   --accent-primary: #FF7028;
   --accent-secondary: #FF9B32;
   --accent-amber: #FF7028;
   --accent-gold: #FFD078;
   --accent-warm-deep: #A63812;
-  --border-main: rgba(255, 255, 255, 0.10);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --glow-warm: 0 0 35px rgba(255, 112, 40, 0.28);
+  --border-main: rgba(255, 240, 224, 0.16);
+  --border-subtle: rgba(255, 240, 224, 0.11);
+  --border-strong: rgba(255, 240, 224, 0.24);
+  --glow-warm: 0 0 35px rgba(255, 112, 40, 0.24);
 
   /* Legacy remapped for dark */
-  --color-bg-primary: #050505;
-  --color-text-main: #F5F3F0;
-  --color-text-secondary: #B2ADA7;
+  --color-bg-primary: #070709;
+  --color-text-main: #F5F2EE;
+  --color-text-secondary: #C2BBB2;
   --color-accent-primary: #FF7028;
-  --color-accent-sage: #171514;
+  --color-accent-sage: #221914;
   --color-accent-gold: #FFD078;
-  --color-border-subtle: rgba(255, 255, 255, 0.10);
-  --color-card-surface: #111111;
+  --color-border-subtle: rgba(255, 240, 224, 0.16);
+  --color-card-surface: #141312;
 }
 
 /* Base HTML & Body */
@@ -79,8 +81,8 @@ body {
 
 html.dark,
 html.dark body {
-  background-color: #050505 !important;
-  color: #F5F3F0 !important;
+  background-color: #070709 !important;
+  color: #F5F2EE !important;
   color-scheme: dark;
 }
 
@@ -93,20 +95,20 @@ html.dark body {
   background: #FAF9F7;
 }
 html.dark ::-webkit-scrollbar-track {
-  background: #050505 !important;
+  background: #070709 !important;
 }
 ::-webkit-scrollbar-thumb {
   background: #DDE3DD;
   border-radius: 4px;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 240, 224, 0.20) !important;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #2F6B4F;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #FF7028 !important;
+  background: rgba(255, 130, 56, 0.72) !important;
 }
 
 /* Text Selection */
@@ -240,254 +242,580 @@ html:not(.dark) .bg-gray-800 {
 }
 
 /* ==========================================================================
-   CINEMATIC DARK THEME OVERRIDES (Comprehensive, Universal Wildcards)
+   CINEMATIC DARK THEME OVERRIDES (Exact-token selectors — zero substring collisions)
    ========================================================================== */
 
-/* Main Deep Canvas Background (#050505) - All variations of #F7F8F3 & #FAF9F7 including /60, /30, /80 */
-html.dark [class*="bg-[#F7F8F3]"],
-html.dark [class*="bg-[#FAF9F7]"],
+/* Main Deep Canvas Background (#070709) */
+html.dark [class~="bg-[#F7F8F3]"],
+html.dark [class~="bg-[#FAF9F7]"],
 html.dark .bg-slate-950,
 html.dark .bg-gray-950,
 html.dark .bg-neutral-950,
 html.dark .bg-\[\#070A0F\],
 html.dark .landing-root {
-  background-color: #050505 !important;
+  background-color: #070709 !important;
 }
 
-/* Secondary Background (#0A0A0A) - Panels, sidebars, secondary workspaces */
-html.dark [class*="bg-[#F0F1EC]"],
-html.dark [class*="bg-[#E5E9E5]"],
-html.dark .bg-gray-50,
-html.dark .bg-gray-100,
-html.dark .bg-slate-50,
-html.dark .bg-slate-100 {
-  background-color: #0A0A0A !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+/* Post-auth workspace: let AppAmbientBackground show through <main> */
+html.dark .app-shell {
+  background-color: #070709 !important;
+  color: #F5F2EE !important;
+}
+html.dark .app-shell main[class~="bg-[#F7F8F3]"],
+html.dark .app-shell main[class~="dark:bg-[#050505]"],
+html.dark .app-shell main[class~="bg-[#FAF9F7]"] {
+  background-color: transparent !important;
 }
 
-/* Elevated Surfaces & Cards (#111111) - All variations of white (excluding resume paper) */
-html.dark [class*="bg-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
-html.dark [class*="bg-white"]:not(.resume-paper):not(.resume-paper *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
-html.dark [class*="from-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *),
-html.dark [class*="from-white"]:not(.resume-paper):not(.resume-paper *),
-html.dark [class*="bg-[#0D131F]"],
+/* Secondary Surface / Inset Wells (#1B1917 inside cards, #0D0C0C outside) */
+html.dark [class~="bg-[#F0F1EC]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#F0F2EF]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#E5E9E5]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#E5EAE5]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#F4F6F4]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-gray-50:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-gray-100:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-slate-50:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-slate-100:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-zinc-100:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .bg-stone-100:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: #1C1A18 !important;
+}
+
+/* Nested bg-[#F7F8F3] boxes, wells, tiles, chips & buttons inside post-auth pages */
+html.dark .app-shell :not(main):not(.app-shell)[class~="bg-[#F7F8F3]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#F7F8F3]/70"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#F7F8F3]/60"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#F7F8F3]/50"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#F7F8F3]/40"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#F7F8F3]/30"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="bg-[#FAF9F7]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: #1C1A18 !important;
+}
+
+/* Elevated Cards & Primary Containers (warm dark charcoal lifted above canvas) */
+html.dark [class~="bg-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
+html.dark [class~="bg-white"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):not([style*="minHeight: 1020px"]):not([style*="minHeight: 1020px"] *):not([style*="min-height: 1020px"]):not([style*="min-height: 1020px"] *),
+html.dark [class~="bg-[#0D131F]"],
 html.dark .bg-slate-900,
 html.dark .bg-gray-900 {
-  background-color: #111111 !important;
-  border-color: rgba(255, 255, 255, 0.10) !important;
+  background-color: #131211 !important;
 }
 
-html.dark [class*="from-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *),
-html.dark [class*="from-white"]:not(.resume-paper):not(.resume-paper *) {
-  background-image: none !important;
+/* Subtle top inner sheen & depth on post-auth primary cards */
+html.dark .app-shell :is(div, section, form, article)[class~="bg-[#FFFFFF]"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):is([class~="rounded-2xl"], [class~="rounded-3xl"], [class~="md:rounded-3xl"]),
+html.dark .app-shell :is(div, section, form, article)[class~="bg-white"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):is([class~="rounded-2xl"], [class~="rounded-3xl"], [class~="md:rounded-3xl"]),
+html.dark .app-shell :is(div, section, form, article)[class~="dark:bg-[#111111]"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):is([class~="rounded-2xl"], [class~="rounded-3xl"], [class~="md:rounded-3xl"]),
+html.dark .app-shell :is(div, section, form, article)[class~="dark:bg-[#0E0E0E]"]:not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *):is([class~="rounded-2xl"], [class~="rounded-3xl"], [class~="md:rounded-3xl"]) {
+  background-color: #141312 !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 245, 232, 0.06) !important;
 }
 
-/* Secondary Surfaces, Pills, Badges (#171514) - All variations of #D8E8DC */
-html.dark [class*="bg-[#D8E8DC]"],
-html.dark [class*="bg-[#111827]"],
+/* Nested bordered boxes inside a primary card step up cleanly (#1A1816) */
+html.dark .app-shell [class~="border"][class~="border-gray-200"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: #1A1816 !important;
+  border-color: rgba(255, 240, 224, 0.18) !important;
+}
+
+/* Neutral light gradient overrides (only when no explicit dark gradient is set) */
+html.dark [class~="from-[#FFFFFF]"]:not([class*="dark:from-"]):not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="from-white"]:not([class*="dark:from-"]):not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="from-[#F7F8F3]"]:not([class*="dark:from-"]):not(.resume-paper):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-image: linear-gradient(135deg, #1B1714 0%, #141312 60%, #191410 100%) !important;
+}
+
+/* Post-auth hover states for buttons/rows that used light-mode hover utilities */
+html.dark .app-shell :is(button, a, div, label, tr)[class~="hover:bg-[#F7F8F3]"]:hover:not(.resume-paper *),
+html.dark .app-shell :is(button, a, div, label, tr)[class~="hover:bg-[#F7F8F3]/60"]:hover:not(.resume-paper *),
+html.dark .app-shell :is(button, a, div, label, tr)[class~="hover:bg-gray-50"]:hover:not(.resume-paper *),
+html.dark .app-shell :is(button, a, div, label, tr)[class~="hover:bg-[#E5E9E5]"]:hover:not(.resume-paper *),
+html.dark .app-shell :is(button, a, div, label, tr)[class~="hover:bg-[#F2F6F3]"]:hover:not(.resume-paper *) {
+  background-color: #262320 !important;
+}
+html.dark .app-shell :is(button, a, div, label)[class~="hover:bg-[#D8E8DC]/40"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:bg-[#D8E8DC]/50"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:bg-[#D8E8DC]/60"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:bg-[#c2dec8]"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:bg-[#cce0d1]"]:hover {
+  background-color: rgba(255, 112, 40, 0.20) !important;
+}
+html.dark .app-shell :is(button, a)[class~="hover:bg-rose-50"]:hover,
+html.dark .app-shell :is(button, a)[class~="hover:bg-rose-100"]:hover {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+}
+
+/* Post-auth hover text states for light-mode hover utilities */
+html.dark .app-shell [class~="hover:text-[#17221B]"]:hover:not(.resume-paper *),
+html.dark .app-shell [class~="hover:text-gray-900"]:hover:not(.resume-paper *) {
+  color: #FFFFFF !important;
+}
+html.dark .app-shell [class~="hover:text-[#2F6B4F]"]:hover:not(.resume-paper *),
+html.dark .app-shell [class~="hover:text-[#25563e]"]:hover:not(.resume-paper *) {
+  color: #FFAD66 !important;
+}
+html.dark .app-shell [class~="hover:text-rose-800"]:hover:not(.resume-paper *),
+html.dark .app-shell [class~="hover:text-red-700"]:hover:not(.resume-paper *),
+html.dark .app-shell [class~="hover:text-rose-700"]:hover:not(.resume-paper *) {
+  color: #FECDD3 !important;
+}
+html.dark .app-shell [class~="hover:text-rose-500"]:hover:not(.resume-paper *) {
+  color: #FB7185 !important;
+}
+
+/* Soft Brand Tints (#D8E8DC): Sage green in Light Mode -> Warm amber-obsidian in Dark Mode */
+html.dark [class~="bg-[#D8E8DC]"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/70"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/60"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/55"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/50"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/45"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/40"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#D8E8DC]/30"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#E8F5E9]"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#eaf4ef]"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(255, 112, 40, 0.14) !important;
+  color: #FFD078 !important;
+}
+
+/* Dark slate legacy containers */
+html.dark [class~="bg-[#111827]"],
 html.dark .bg-slate-800,
 html.dark .bg-gray-800 {
-  background-color: #171514 !important;
-  border-color: rgba(255, 112, 40, 0.22) !important;
-  color: #FFD078 !important;
+  background-color: #1C1A18 !important;
+  border-color: rgba(255, 240, 224, 0.18) !important;
+  color: #F5F2EE !important;
+}
+
+/* Semantic Status Pills & Alerts in Dark Mode (breaks monochrome black/white/orange) */
+html.dark [class~="bg-emerald-50"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-emerald-100"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.36) !important;
+  color: #6EE7B7 !important;
+}
+html.dark [class~="bg-blue-50"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  border-color: rgba(96, 165, 250, 0.36) !important;
+  color: #93C5FD !important;
+}
+html.dark [class~="bg-amber-50"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-amber-100"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-[#FFFBEB]"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #FDE68A !important;
+}
+html.dark [class~="bg-rose-50"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="bg-rose-100"]:not([class*="dark:bg-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+  border-color: rgba(251, 113, 133, 0.38) !important;
+  color: #FDA4AF !important;
+}
+html.dark [class~="text-emerald-700"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-emerald-800"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-emerald-600"]:not([class*="dark:text-"]):not(.resume-paper *) {
+  color: #6EE7B7 !important;
+}
+html.dark [class~="text-blue-700"]:not([class*="dark:text-"]):not(.resume-paper *) {
+  color: #93C5FD !important;
+}
+html.dark [class~="text-amber-700"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-amber-800"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-[#5C4310]"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-[#7A5915]"]:not([class*="dark:text-"]):not(.resume-paper *) {
+  color: #FDE68A !important;
+}
+html.dark [class~="text-rose-700"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-rose-800"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-rose-600"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-red-500"]:not([class*="dark:text-"]):not(.resume-paper *) {
+  color: #FDA4AF !important;
+}
+html.dark [class~="text-zinc-700"]:not([class*="dark:text-"]):not(.resume-paper *),
+html.dark [class~="text-stone-600"]:not([class*="dark:text-"]):not(.resume-paper *) {
+  color: #D4CEC6 !important;
+}
+html.dark [class~="border-emerald-200"]:not([class*="dark:border-"]) {
+  border-color: rgba(52, 211, 153, 0.36) !important;
+}
+html.dark [class~="border-blue-200"]:not([class*="dark:border-"]) {
+  border-color: rgba(96, 165, 250, 0.36) !important;
+}
+html.dark [class~="border-amber-200"]:not([class*="dark:border-"]) {
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+html.dark [class~="border-rose-200"]:not([class*="dark:border-"]),
+html.dark [class~="border-rose-300"]:not([class*="dark:border-"]) {
+  border-color: rgba(251, 113, 133, 0.40) !important;
 }
 
 /* Final CTA Section & Big Emerald Banners (#2F6B4F) */
-html.dark section[class*="bg-[#2F6B4F]"],
-html.dark section[class*="bg-[#2F6B4F]"]:hover,
+html.dark section[class~="bg-[#2F6B4F]"],
+html.dark section[class~="bg-[#2F6B4F]"]:hover,
 html.dark .final-cta-section,
 html.dark .final-cta-section:hover {
   background: radial-gradient(circle at 50% 90%, rgba(255, 112, 40, 0.28) 0%, rgba(166, 56, 18, 0.22) 35%, #0A0A0A 75%) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-top: 1px solid rgba(255, 240, 224, 0.14) !important;
   box-shadow: none !important;
 }
-html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#3d8363]"],
-html.dark section[class*="bg-[#2F6B4F]"] [class*="bg-[#1b4331]"] {
+html.dark section[class~="bg-[#2F6B4F]"] [class~="bg-[#3d8363]"],
+html.dark section[class~="bg-[#2F6B4F]"] [class~="bg-[#1b4331]"] {
   background-color: rgba(255, 112, 40, 0.15) !important;
 }
-html.dark section[class*="bg-[#2F6B4F]"] [class*="text-[#D8E8DC]"] {
+html.dark section[class~="bg-[#2F6B4F]"] [class~="text-[#D8E8DC]"] {
   color: #B2ADA7 !important;
 }
-html.dark section[class*="bg-[#2F6B4F]"] span[class*="text-[#D8E8DC]"] {
+html.dark section[class~="bg-[#2F6B4F]"] span[class~="text-[#D8E8DC]"] {
   color: #FFD078 !important;
 }
-html.dark section[class*="bg-[#2F6B4F]"] button[class*="bg-[#F7F8F3]"] {
+html.dark section[class~="bg-[#2F6B4F]"] button[class~="bg-[#F7F8F3]"] {
   background: linear-gradient(135deg, #FF7028 0%, #FF9B32 100%) !important;
   color: #FFFFFF !important;
   box-shadow: 0 8px 30px rgba(255, 112, 40, 0.35) !important;
 }
 
 /* Primary Accent Buttons & Active Highlights (#FF7028 -> #FF9B32) */
-html.dark button[class*="bg-[#2F6B4F]"],
-html.dark button[class*="bg-[#25563e]"],
-html.dark button[class*="bg-[#23533c]"],
-html.dark a[class*="bg-[#2F6B4F]"],
-html.dark [class*="bg-[#2F6B4F]"][class*="text-white"],
-html.dark [class*="bg-[#00F5A0]"],
-html.dark [class*="bg-primary-blue"] {
+html.dark button[class~="bg-[#2F6B4F]"],
+html.dark button[class~="bg-[#25563e]"],
+html.dark button[class~="bg-[#23533c]"],
+html.dark a[class~="bg-[#2F6B4F]"],
+html.dark [class~="bg-[#2F6B4F]"][class~="text-white"],
+html.dark [class~="bg-[#00F5A0]"],
+html.dark [class~="bg-primary-blue"] {
   background: linear-gradient(135deg, #FF7028 0%, #FF9B32 100%) !important;
   color: #FFFFFF !important;
-  border-color: rgba(255, 208, 120, 0.25) !important;
-  box-shadow: 0 4px 18px rgba(255, 112, 40, 0.3) !important;
+  border-color: rgba(255, 208, 120, 0.30) !important;
+  box-shadow: 0 4px 18px rgba(255, 112, 40, 0.28) !important;
 }
 
-html.dark button[class*="bg-[#2F6B4F]"]:hover,
-html.dark button[class*="bg-[#25563e]"]:hover,
-html.dark button[class*="bg-[#23533c]"]:hover,
-html.dark a[class*="bg-[#2F6B4F]"]:hover {
-  background: linear-gradient(135deg, #FF9B32 0%, #FF7028 100%) !important;
-  box-shadow: 0 6px 26px rgba(255, 112, 40, 0.45) !important;
+html.dark button[class~="bg-[#2F6B4F]"]:hover,
+html.dark button[class~="bg-[#25563e]"]:hover,
+html.dark button[class~="bg-[#23533c]"]:hover,
+html.dark a[class~="bg-[#2F6B4F]"]:hover {
+  background: linear-gradient(135deg, #FF8B2E 0%, #FF6B22 100%) !important;
+  box-shadow: 0 6px 24px rgba(255, 112, 40, 0.42) !important;
+}
+
+/* Dark neutral secondary CTAs (e.g. non-popular pricing buttons) */
+html.dark .app-shell button[class~="bg-[#17221B]"] {
+  background-color: #24211F !important;
+  border: 1px solid rgba(255, 240, 224, 0.22) !important;
+  color: #F5F2EE !important;
+}
+html.dark .app-shell button[class~="bg-[#17221B]"]:hover {
+  background: linear-gradient(135deg, #FF7028 0%, #FF9B32 100%) !important;
+  border-color: rgba(255, 208, 120, 0.32) !important;
+}
+
+/* Progress bars using bg-[#2F6B4F] (not buttons) follow dark mode orange-amber palette */
+html.dark div[class~="bg-[#2F6B4F]"]:not([class~="text-white"]):not([class*="dark:bg-"]) {
+  background: linear-gradient(90deg, #FF7028 0%, #FF9B32 100%) !important;
 }
 
 /* Accent Badges with soft opacity */
-html.dark [class*="bg-[#00F5A0]"][class*="/"],
-html.dark [class*="bg-[#2DD4BF]"][class*="/"],
-html.dark [class*="bg-[#2F6B4F]"][class*="/"] {
-  background-color: rgba(255, 112, 40, 0.12) !important;
-  color: #FF9B32 !important;
-  border-color: rgba(255, 112, 40, 0.25) !important;
+html.dark [class~="bg-[#00F5A0]/10"],
+html.dark [class~="bg-[#00F5A0]/20"],
+html.dark [class~="bg-[#2DD4BF]/10"],
+html.dark [class~="bg-[#2F6B4F]/10"]:not([class*="dark:bg-"]),
+html.dark [class~="bg-[#2F6B4F]/15"]:not([class*="dark:bg-"]),
+html.dark [class~="bg-[#2F6B4F]/20"]:not([class*="dark:bg-"]) {
+  background-color: rgba(255, 112, 40, 0.14) !important;
+  color: #FFAD66 !important;
+  border-color: rgba(255, 130, 56, 0.34) !important;
 }
 
-/* Primary Text (#F5F3F0) */
-html.dark [class*="text-[#17221B]"]:not(.resume-paper *),
-html.dark [class*="text-[#111111]"]:not(.resume-paper *),
-html.dark .text-slate-900:not(.resume-paper *),
-html.dark .text-gray-900:not(.resume-paper *),
-html.dark .text-gray-800:not(.resume-paper *),
-html.dark .text-black:not(.resume-paper *) {
-  color: #F5F3F0 !important;
+/* Primary Text (#F5F2EE) */
+html.dark [class~="text-[#17221B]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#14221A]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#111111]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-slate-900:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-900:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-800:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-black:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  color: #F5F2EE !important;
 }
 
-/* Secondary Text (#B2ADA7) */
-html.dark [class*="text-[#667168]"]:not(.resume-paper *),
-html.dark [class*="text-[#4A554E]"]:not(.resume-paper *),
-html.dark .text-slate-600:not(.resume-paper *),
-html.dark .text-gray-600:not(.resume-paper *),
-html.dark .text-slate-500:not(.resume-paper *),
-html.dark .text-gray-500:not(.resume-paper *) {
-  color: #B2ADA7 !important;
+/* Secondary Text (#C2BBB2) */
+html.dark [class~="text-[#667168]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#4A554E]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#3E4F44]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#5C6E62]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#496354]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-slate-600:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-600:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-700:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-slate-500:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-500:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  color: #C2BBB2 !important;
 }
 
-/* Muted Text (#79736D) */
-html.dark [class*="text-[#8C968E]"]:not(.resume-paper *),
-html.dark .text-slate-400:not(.resume-paper *),
-html.dark .text-gray-400:not(.resume-paper *) {
-  color: #79736D !important;
+/* Muted Text (#938B82 — readable on dark charcoal) */
+html.dark [class~="text-[#8C968E]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="text-[#9BA89E]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-slate-400:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .text-gray-400:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  color: #938B82 !important;
 }
 
-/* Accent Text (#FF7028 & #FF9B32) */
-html.dark [class*="text-[#2F6B4F]"]:not(button):not(a),
+/* Accent Text follows the UI palette: Forest Green in Light Mode -> Warm Orange/Amber in Dark Mode */
+html.dark [class~="text-[#2F6B4F]"]:not(button):not(a):not([class*="dark:text-"]):not(.resume-paper *):not(#navai-dedicated-pdf-export *),
 html.dark .text-\[\#00F5A0\],
 html.dark .text-\[\#2DD4BF\],
 html.dark .text-primary-blue {
-  color: #FF7028 !important;
+  color: #FF9B32 !important;
+}
+html.dark .app-shell button[class~="text-[#2F6B4F]"]:not([class*="dark:text-"]):not([class~="bg-[#2F6B4F]"]):not([class~="bg-[#D8E8DC]"]),
+html.dark .app-shell label[class~="text-[#2F6B4F]"]:not([class*="dark:text-"]) {
+  color: #FF9B32 !important;
+}
+html.dark .app-shell [class~="bg-[#D8E8DC]"] > svg,
+html.dark .app-shell header span[class~="text-[#2F6B4F]"],
+html.dark .app-shell aside h3[class~="text-[#2F6B4F]"] {
+  color: #FF8C42 !important;
 }
 
-html.dark a[class*="text-[#2F6B4F]"]:hover,
-html.dark button[class*="text-[#2F6B4F]"]:hover {
+html.dark a[class~="text-[#2F6B4F]"]:hover,
+html.dark button[class~="text-[#2F6B4F]"]:hover {
   color: #FF9B32 !important;
 }
 
 /* Golden Highlight Text (#FFD078) */
-html.dark [class*="text-[#E7B65A]"],
+html.dark [class~="text-[#E7B65A]"],
 html.dark .text-amber-500,
 html.dark .text-amber-400 {
   color: #FFD078 !important;
 }
 
-/* Borders & Separators - All variations of #DDE3DD */
-html.dark [class*="border-[#DDE3DD]"],
-html.dark .border-gray-200,
-html.dark .border-slate-200,
-html.dark .border-slate-800,
-html.dark .border-gray-800,
-html.dark .border-gray-700 {
-  border-color: rgba(255, 255, 255, 0.10) !important;
+/* ==========================================================================
+   CRISP VISIBLE BORDERS, OUTLINES & DIVIDERS (fixes invisible 6% white bug!)
+   ========================================================================== */
+
+/* Standard structural borders */
+html.dark [class~="border-[#DDE3DD]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#E2E7E2]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#E0E5E0]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#EEF2EE]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#D6E0D8]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#D8E2DA]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#CFE0D3]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-gray-200:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-slate-200:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-zinc-200:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-stone-200:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-neutral-200:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-slate-800:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-gray-800:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-gray-700:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.17) !important;
 }
 
-html.dark [class*="border-[#DDE3DD]"][class*="/"] {
-  border-color: rgba(255, 255, 255, 0.06) !important;
+/* Stronger control & input borders (border-gray-300, slate-300, etc.) */
+html.dark .border-gray-300:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-slate-300:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-zinc-300:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .border-stone-300:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#C5CFC7]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#B7C4B9]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#B7D5C2]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.24) !important;
 }
 
-html.dark [class*="border-[#2F6B4F]"],
+/* Softened border opacities — lifted so they NEVER disappear */
+html.dark [class~="border-[#DDE3DD]/80"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#DDE3DD]/70"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#DDE3DD]/60"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#DDE3DD]/50"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark [class~="border-[#DDE3DD]/40"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.14) !important;
+}
+
+/* Boost existing faint dark:border-white/10 across ALL post-auth components */
+html.dark .app-shell [class~="dark:border-white/10"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="border-white/10"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.16) !important;
+}
+html.dark .app-shell [class~="dark:border-white/15"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="border-white/15"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.22) !important;
+}
+html.dark .app-shell [class~="dark:border-white/20"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *),
+html.dark .app-shell [class~="border-white/20"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.26) !important;
+}
+html.dark .app-shell [class~="dark:border-white/25"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.30) !important;
+}
+
+/* Dashed dropzones & dividers stay clearly outlined */
+html.dark .app-shell [class~="border-dashed"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  border-color: rgba(255, 240, 224, 0.28) !important;
+}
+
+/* Table row & accordion divide-y separators */
+html.dark [class~="divide-[#DDE3DD]"] > :not([hidden]) ~ :not([hidden]),
+html.dark [class~="divide-[#DDE3DD]/70"] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .app-shell [class~="dark:divide-white/10"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 240, 224, 0.14) !important;
+}
+
+/* Accent borders (exact tokens — Forest Green in Light Mode -> Warm Orange/Amber in Dark Mode) */
+html.dark [class~="border-[#2F6B4F]"]:not([class*="dark:border-"]),
 html.dark .border-\[\#00F5A0\] {
-  border-color: rgba(255, 112, 40, 0.35) !important;
+  border-color: rgba(255, 130, 56, 0.58) !important;
+}
+html.dark [class~="border-[#2F6B4F]/40"]:not([class*="dark:border-"]),
+html.dark [class~="border-[#2F6B4F]/35"]:not([class*="dark:border-"]),
+html.dark [class~="border-[#2F6B4F]/30"]:not([class*="dark:border-"]),
+html.dark [class~="border-[#2F6B4F]/25"]:not([class*="dark:border-"]),
+html.dark [class~="border-[#2F6B4F]/20"]:not([class*="dark:border-"]) {
+  border-color: rgba(255, 130, 56, 0.36) !important;
+}
+
+/* Crisp warm hover outline lift on interactive cards/buttons */
+html.dark .app-shell :is(button, a, div, label)[class~="hover:border-[#2F6B4F]/40"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:border-[#2F6B4F]/50"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:border-[#2F6B4F]/60"]:hover,
+html.dark .app-shell :is(button, a, div, label)[class~="hover:border-[#2F6B4F]"]:hover {
+  border-color: rgba(255, 130, 56, 0.48) !important;
 }
 
 /* Subtle separator dots & window controls */
-html.dark [class*="bg-[#DDE3DD]"] {
-  background-color: rgba(255, 255, 255, 0.15) !important;
+html.dark [class~="bg-[#DDE3DD]"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  background-color: rgba(255, 240, 224, 0.22) !important;
 }
 
 /* Header & Floating Navigation */
-html.dark header nav,
-html.dark [class*="bg-[#FFFFFF]/95"],
-html.dark [class*="bg-[#F7F8F3]/85"] {
-  background-color: rgba(14, 14, 14, 0.90) !important;
-  border-color: rgba(255, 255, 255, 0.10) !important;
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75), 0 0 20px rgba(255, 112, 40, 0.08) !important;
+html.dark .app-shell header nav,
+html.dark [class~="bg-[#FFFFFF]/95"],
+html.dark [class~="bg-[#F7F8F3]/85"] {
+  background-color: rgba(19, 18, 17, 0.90) !important;
+  border-color: rgba(255, 240, 224, 0.18) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 245, 232, 0.08), 0 0 24px rgba(255, 112, 40, 0.07) !important;
   backdrop-filter: blur(20px) !important;
 }
 
 /* Sidebars & Asides */
 html.dark aside {
-  background-color: #0A0A0A !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 4px 0 30px rgba(0, 0, 0, 0.7) !important;
+  background-color: rgba(13, 12, 12, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  border-color: rgba(255, 240, 224, 0.16) !important;
+  box-shadow: 4px 0 32px rgba(0, 0, 0, 0.68) !important;
 }
 
 /* Modals & Dialogs */
 html.dark [role="dialog"],
 html.dark .modal-content,
-html.dark [class*="shadow-[0_20px_50px"] {
-  background-color: #111111 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(255, 112, 40, 0.10) !important;
+html.dark [class*="shadow-[0_20px_50px"]:not(.resume-paper):not(#navai-dedicated-pdf-export) {
+  background-color: #161413 !important;
+  border-color: rgba(255, 240, 224, 0.20) !important;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 245, 232, 0.08), 0 0 30px rgba(255, 112, 40, 0.08) !important;
 }
 
-/* Form Inputs, Textareas, Selects */
-html.dark input[type="text"],
-html.dark input[type="email"],
-html.dark input[type="password"],
-html.dark input[type="tel"],
-html.dark input[type="number"],
-html.dark textarea,
-html.dark select {
-  background-color: #0E0E0E !important;
-  color: #F5F3F0 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+/* Form Inputs, Textareas, Selects (Auth pages keep sleek recessed look; workspace controls are lifted with crisp outlines!) */
+html.dark input:not([type]):not(.resume-paper *),
+html.dark input[type="text"]:not(.resume-paper *),
+html.dark input[type="email"]:not(.resume-paper *),
+html.dark input[type="password"]:not(.resume-paper *),
+html.dark input[type="tel"]:not(.resume-paper *),
+html.dark input[type="number"]:not(.resume-paper *),
+html.dark input[type="url"]:not(.resume-paper *),
+html.dark input[type="search"]:not(.resume-paper *),
+html.dark input[type="date"]:not(.resume-paper *),
+html.dark textarea:not(.resume-paper *),
+html.dark select:not(.resume-paper *) {
+  background-color: #141312 !important;
+  color: #F5F2EE !important;
+  border-color: rgba(255, 240, 224, 0.20) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+
+html.dark .app-shell input:not([type]):not(.resume-paper *),
+html.dark .app-shell input[type="text"]:not(.resume-paper *),
+html.dark .app-shell input[type="email"]:not(.resume-paper *),
+html.dark .app-shell input[type="password"]:not(.resume-paper *),
+html.dark .app-shell input[type="tel"]:not(.resume-paper *),
+html.dark .app-shell input[type="number"]:not(.resume-paper *),
+html.dark .app-shell input[type="url"]:not(.resume-paper *),
+html.dark .app-shell input[type="search"]:not(.resume-paper *),
+html.dark .app-shell input[type="date"]:not(.resume-paper *),
+html.dark .app-shell textarea:not(.resume-paper *),
+html.dark .app-shell select:not(.resume-paper *) {
+  background-color: #211E1C !important;
+  color: #F5F2EE !important;
+  border-color: rgba(255, 240, 224, 0.25) !important;
+}
+
+html.dark .app-shell input:not([type]):hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="text"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="email"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="password"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="tel"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="number"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="url"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="search"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell input[type="date"]:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell textarea:hover:not(:focus):not(.resume-paper *),
+html.dark .app-shell select:hover:not(:focus):not(.resume-paper *) {
+  border-color: rgba(255, 168, 102, 0.48) !important;
+  background-color: #25221F !important;
 }
 
 /* Browser autofill styling override (removes blue autofill box) */
 html.dark input:-webkit-autofill,
-html.dark input:-webkit-autofill:hover, 
-html.dark input:-webkit-autofill:focus, 
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
 html.dark input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px #0E0E0E inset !important;
-  -webkit-text-fill-color: #F5F3F0 !important;
-  caret-color: #F5F3F0 !important;
+  -webkit-box-shadow: 0 0 0 30px #1C1A18 inset !important;
+  -webkit-text-fill-color: #F5F2EE !important;
+  caret-color: #F5F2EE !important;
 }
 
-html.dark input[type="text"]:focus,
-html.dark input[type="email"]:focus,
-html.dark input[type="password"]:focus,
-html.dark input[type="tel"]:focus,
-html.dark input[type="number"]:focus,
-html.dark textarea:focus,
-html.dark select:focus {
+html.dark input:not([type]):focus:not(.resume-paper *),
+html.dark input[type="text"]:focus:not(.resume-paper *),
+html.dark input[type="email"]:focus:not(.resume-paper *),
+html.dark input[type="password"]:focus:not(.resume-paper *),
+html.dark input[type="tel"]:focus:not(.resume-paper *),
+html.dark input[type="number"]:focus:not(.resume-paper *),
+html.dark input[type="url"]:focus:not(.resume-paper *),
+html.dark input[type="search"]:focus:not(.resume-paper *),
+html.dark input[type="date"]:focus:not(.resume-paper *),
+html.dark textarea:focus:not(.resume-paper *),
+html.dark select:focus:not(.resume-paper *) {
   border-color: #FF7028 !important;
-  box-shadow: 0 0 0 1.5px #FF7028, 0 0 18px rgba(255, 112, 40, 0.25) !important;
+  box-shadow: 0 0 0 2px rgba(255, 112, 40, 0.28), 0 0 18px rgba(255, 112, 40, 0.16) !important;
   outline: none !important;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #79736D !important;
+  color: #9A928A !important;
 }
 
 html.dark select option {
-  background-color: #111111 !important;
-  color: #F5F3F0 !important;
+  background-color: #1A1816 !important;
+  color: #F5F2EE !important;
+}
+
+/* Collapsible <details> section headers in Resume Builder */
+html.dark .app-shell details {
+  border-radius: 1rem;
+}
+html.dark .app-shell details > summary {
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background-color: #1C1A18;
+  border: 1px solid rgba(255, 240, 224, 0.16);
+  color: #F5F2EE;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+html.dark .app-shell details > summary:hover {
+  border-color: rgba(255, 155, 50, 0.42);
+  background-color: #23201D;
+}
+html.dark .app-shell details[open] > summary {
+  border-color: rgba(255, 130, 56, 0.36);
 }
 
 /* Range input accent in dark mode */
@@ -501,32 +829,32 @@ html.dark .interview-speaking-glow {
 }
 
 /* Brand Origami SVG Updates for Dark Mode */
-html.dark svg path[stroke="#17221B"] {
-  stroke: #F5F3F0 !important;
+html.dark svg path[stroke="#17221B"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
+  stroke: #F5F2EE !important;
 }
-html.dark svg path[stroke="#2F6B4F"] {
+html.dark svg path[stroke="#2F6B4F"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   stroke: #FF7028 !important;
 }
-html.dark svg polygon[fill="#FFFFFF"] {
+html.dark svg polygon[fill="#FFFFFF"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   fill: transparent !important;
 }
-html.dark svg polygon[fill="#2F6B4F"] {
+html.dark svg polygon[fill="#2F6B4F"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   fill: #FF7028 !important;
   fill-opacity: 0.22 !important;
 }
-html.dark svg polygon[fill="#D8E8DC"] {
+html.dark svg polygon[fill="#D8E8DC"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   fill: #A63812 !important;
   fill-opacity: 0.35 !important;
 }
-html.dark svg circle[fill="#E7B65A"] {
+html.dark svg circle[fill="#E7B65A"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   fill: #FFD078 !important;
 }
-html.dark svg line[stroke="#2F6B4F"] {
+html.dark svg line[stroke="#2F6B4F"]:not(.resume-paper *):not(#navai-dedicated-pdf-export *) {
   stroke: #FF7028 !important;
 }
 html.dark svg line[stroke="#DDE3DD"],
 html.dark svg.stroke-\[\#DDE3DD\] {
-  stroke: rgba(255, 255, 255, 0.12) !important;
+  stroke: rgba(255, 240, 224, 0.18) !important;
 }
 
 /* High-Contrast White Text Rules */
@@ -556,7 +884,9 @@ html.dark .glow-card {
    white with black ink text for ATS export fidelity
    ========================================================================== */
 .resume-paper,
-#resume-preview-document {
+#resume-preview-document,
+#navai-dedicated-pdf-export {
   background-color: #ffffff !important;
   color: #111111 !important;
 }
+

@@ -9,46 +9,46 @@ export const AISection = () => {
     {
       id: 'resume',
       title: 'Resume Intelligence',
-      engine: 'Structured Generation',
-      label: 'Quantified XYZ Bullet Synthesis',
+      engine: 'AI Enhancer',
+      label: 'Summary & Bullet Refinement',
       icon: FileText,
       description:
-        'Rewrites passive project notes into high-impact XYZ achievements (Accomplished X, measured by Y, by doing Z) with role-relevant keywords and deterministic single-column PDF export.',
-      metric: '99.2% ATS parse rate',
-      tools: ['XYZ Formula Synthesizer', 'Keyword Density Mapper', 'Deterministic PDF Export'],
+        'Refines your summary and experience bullets with AI (10 credits per enhancement) inside a customizable single-column builder—with drag-and-drop section ordering and clean PDF and DOCX exports.',
+      metric: 'PDF & DOCX export',
+      tools: ['AI Summary & Bullets', 'Custom Section Order', 'Single-Column Layout'],
     },
     {
       id: 'screening',
       title: 'Screening Diagnostics',
-      engine: 'Neural JD Matching',
-      label: 'Gap & Seniority Calibration',
+      engine: 'Evidence-Based Audit',
+      label: 'Job Match & ATS Audit',
       icon: Target,
       description:
-        'Audits your resume against any target job description. Surfaces missing technical requirements, calculates skill overlap, and flags seniority mismatches before you apply.',
-      metric: '0–100% Hireability Index',
-      tools: ['Keyword Gap Extractor', 'Competency Evaluator', 'Seniority Calibrator'],
+        'Compares your uploaded resume against any pasted job description to compute Job Match, ATS Compatibility, and Resume Quality scores—flagging demonstrated vs. missing skills, keywords, and suggested rewrites.',
+      metric: '3 core scores',
+      tools: ['Job Match Score', 'ATS & Quality Audit', 'Missing Keyword Gaps'],
     },
     {
       id: 'roadmap',
       title: 'Roadmap Synthesis',
-      engine: 'Curriculum Graph',
-      label: 'Role-Specific Learning Trees',
+      engine: 'Roadmap Studio',
+      label: 'Curated & AI Learning Trees',
       icon: GitBranch,
       description:
-        'Generates structured, branch-based learning roadmaps tailored to your target role—splitting every milestone into core concepts, hands-on practice tasks, and progress checkpoints.',
-      metric: 'Curated + AI Custom Trees',
-      tools: ['Spine & Branch Canvas', 'Core Concept Breakdown', 'Milestone Progress Sync'],
+        'Explore 95 curated roadmaps across 10 fields, generate tailored roadmaps with AI, or craft your own visual canvas—splitting topics into Core Concepts and Practice & Application with progress tracking.',
+      metric: '95 templates · 10 fields',
+      tools: ['Spine & Branch Canvas', 'Core & Practice Split', 'AI Custom Generator'],
     },
     {
       id: 'voice',
       title: 'Voice & Evaluation',
-      engine: 'Low-Latency Audio',
-      label: 'Full-Duplex Mock Interviews',
+      engine: 'Neural TTS + Rubric',
+      label: 'Spoken Mock Interviews',
       icon: Mic,
       description:
-        'Conducts spoken technical and behavioral mock interviews with sub-second response turns, then scores your pacing (WPM), filler words, and STAR story structure.',
-      metric: '<300ms speech latency',
-      tools: ['Neural Speech-to-Text', 'Adaptive Follow-Ups', 'STAR & Pacing Rubric'],
+        'Runs Technical, Behavioral, or Combined interviews using Ryan (UK) or Emma (US) voices with adaptive follow-ups, then scores Answer Quality, Clarity, Relevance, Professionalism, and STAR.',
+      metric: '4 weighted criteria',
+      tools: ['Ryan (UK) & Emma (US)', 'Adaptive Follow-Ups', 'Deterministic + STAR'],
     },
   ];
 
@@ -74,7 +74,7 @@ export const AISection = () => {
             </span>
           </h2>
           <p className="mt-4 text-sm sm:text-base text-[#667168] dark:text-[#A39E93] leading-relaxed">
-            Low-latency voice processing pairs with structured reasoning for resumes, job screening, and personalized skill roadmaps.
+            Structured AI assistance pairs with deterministic checks across resume building, job description screening, roadmaps, and mock interviews.
           </p>
         </div>
 

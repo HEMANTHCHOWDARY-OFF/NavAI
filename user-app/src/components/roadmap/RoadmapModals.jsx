@@ -509,10 +509,10 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                   </div>
                   {/* Progressive Pass 2 Batch Status */}
                   {batches.length > 0 && (
-                    <div className="rounded-2xl bg-[#D8E8DC]/45 dark:bg-[#14281E] border border-[#2F6B4F]/25 dark:border-emerald-500/25 p-3 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#17221B] dark:text-emerald-200">
+                    <div className="rounded-2xl bg-[#D8E8DC]/45 dark:bg-[#241913] border border-[#2F6B4F]/25 dark:border-[#FF7028]/30 p-3 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#17221B] dark:text-[#FFD078]">
                         <span className="inline-flex items-center gap-1.5">
-                          {isExpanding && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2F6B4F] dark:text-emerald-400" />}
+                          {isExpanding && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2F6B4F] dark:text-[#FF9B32]" />}
                           {isExpanding
                             ? `Expanding subtopics (${doneBatches}/${batches.length} batches)...`
                             : `Expanded ${preview.topics.length} topics · ${totalSubtopicsCount} subtopics`}
@@ -521,7 +521,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                       </div>
                       <div className="h-1.5 rounded-full bg-white/70 dark:bg-white/10 overflow-hidden">
                         <div
-                          className="h-full bg-[#2F6B4F] dark:bg-emerald-500 transition-all duration-300"
+                          className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] transition-all duration-300"
                           style={{ width: `${Math.round((doneBatches / Math.max(1, batches.length)) * 100)}%` }}
                         />
                       </div>
@@ -555,7 +555,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                             onChange={(e) => updateTopicTitle(ti, e.target.value)}
                             className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-xs font-bold"
                           />
-                          <span className="text-[10px] font-mono text-[#2F6B4F] dark:text-emerald-400 whitespace-nowrap">
+                          <span className="text-[10px] font-mono text-[#2F6B4F] dark:text-[#FF9B32] whitespace-nowrap">
                             {tp.subtopics?.length || 0} sub
                           </span>
                           <button
@@ -760,7 +760,7 @@ export const AIEnhanceModal = ({ open, onClose, roadmap, tree = [], onAcceptSugg
                         </h4>
                       </div>
                       {state === 'accepted' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 text-[#2F6B4F] dark:bg-[#FF7028]/15 dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-[10px] font-bold">
                           <Check className="w-3 h-3" /> Added
                         </span>
                       ) : state === 'rejected' ? (
@@ -1146,7 +1146,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                         status === st
                           ? st === 'done'
-                            ? 'bg-[#2F6B4F] dark:bg-emerald-600 text-white border-transparent'
+                            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
                             : st === 'learning'
                             ? 'bg-[#E7B65A] text-[#17221B] border-transparent'
                             : st === 'skipped'

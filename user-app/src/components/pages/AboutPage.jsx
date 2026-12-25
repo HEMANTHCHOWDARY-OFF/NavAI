@@ -9,7 +9,7 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
     <InfoPageLayout
       eyebrow="About NavAI"
       title={isMission ? 'Our Mission' : 'About NavAI'}
-      subtitle="An independently developed career preparation platform focused on practical resume tools and interview readiness."
+      subtitle="An independently developed career preparation platform bringing resume tools, roadmaps, and mock interviews into one workspace."
       lastUpdated="December 2026"
     >
       <section className="space-y-3">
@@ -19,22 +19,30 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
         <p>
           NavAI is an independently developed software platform built to help job seekers and students
           organize their career preparation in one workspace. Rather than splitting resume drafting,
-          job-description checks, and interview practice across disconnected tools, NavAI brings four
-          core workflows together:
+          job-description checks, learning roadmaps, and interview practice across disconnected tools,
+          NavAI brings four core workflows together:
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">ATS Resume Builder:</strong>{' '}
-            Structured, single-column resume creation with live preview and PDF/DOCX export.
+            Structured, single-column resume creation with customizable sections, AI summary and
+            bullet enhancement, live preview, and PDF/DOCX export.
           </li>
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Resume Screener:</strong>{' '}
-            Comparison of your resume against a target job description to surface keyword gaps and
-            structural feedback.
+            Comparison of your resume against a target job description to compute Job Match, ATS
+            Compatibility, and Resume Quality scores alongside missing keywords and rewrite tips.
+          </li>
+          <li>
+            <strong className="text-[#17221B] dark:text-[#F5F3F0]">Roadmap Studio:</strong>{' '}
+            95 curated roadmaps across 10 categories, an AI roadmap generator, and a custom visual
+            tree builder split into Core Concepts and Practice &amp; Application with progress tracking.
           </li>
           <li>
             <strong className="text-[#17221B] dark:text-[#F5F3F0]">Voice AI Interview:</strong>{' '}
-            Conversational mock interview sessions with spoken turn-taking and post-session feedback.
+            Technical, Behavioral, or Combined mock interview sessions using Ryan (UK) or Emma (US)
+            voices, adaptive follow-ups, and deterministic rubric evaluation (plus STAR breakdown
+            for behavioral rounds).
           </li>
         </ul>
       </section>

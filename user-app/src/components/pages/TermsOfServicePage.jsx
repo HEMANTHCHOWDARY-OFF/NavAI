@@ -25,8 +25,9 @@ export const TermsOfServicePage = () => {
         </h2>
         <p>
           NavAI provides software tools for career preparation, including an ATS Resume Builder,
-          Resume Screener, and Voice AI Interview simulator. By creating an
-          account or using the platform, you agree to these Terms of Service and our{' '}
+          Resume Screener, Roadmap Studio (95 curated templates, AI generation, and custom builder),
+          and Voice AI Interview simulator. By creating an account or using the platform, you agree
+          to these Terms of Service and our{' '}
           <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
             Privacy Policy
           </Link>
@@ -90,8 +91,8 @@ export const TermsOfServicePage = () => {
           days, and paid one-time passes (Starter ₹39 for 12 days, Pro ₹69 for 30 days, Premium ₹99
           for 90 days) provide 500 credits every 24 hours for the pass duration with no automatic
           renewal. Feature usage deducts credits as displayed in the application (100 credits per
-          AI Interview, 50 per Resume Screening, and 10 per Resume
-          Builder AI enhancement). See the{' '}
+          AI Interview, 50 per Resume Screening, 10 per Resume Builder AI enhancement, and 0 credits
+          currently for Roadmap Studio). See the{' '}
           <Link to="/refund-policy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
             Refund Policy
           </Link>{' '}

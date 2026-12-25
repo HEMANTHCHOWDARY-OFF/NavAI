@@ -209,10 +209,10 @@ const PreInterviewReadiness = ({
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Difficulty</span>
               <span className={`text-xs font-bold mt-0.5 block truncate ${
                 difficulty === 'Low' || difficulty === 'Easy'
-                  ? 'text-emerald-700 dark:text-emerald-400'
+                  ? 'text-[#2F6B4F] dark:text-[#FFAD66]'
                   : difficulty === 'Hard'
-                  ? 'text-purple-700 dark:text-purple-400'
-                  : 'text-amber-700 dark:text-[#FFD078]'
+                  ? 'text-[#A63812] dark:text-[#FF7028]'
+                  : 'text-[#7A5915] dark:text-[#FFD078]'
               }`}>
                 {difficulty}
               </span>

@@ -498,8 +498,8 @@ const ResumeScreenerMain = () => {
           transition={{ duration: 0.4, delay: 0.18 }}
           className={`rounded-2xl md:rounded-3xl p-4 sm:p-7 border shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4 transition-all ${
           hasResults 
-            ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] border-[#B7D5C2]' 
-            : 'bg-[#FFFFFF] border-[#DDE3DD]'
+            ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] dark:from-[#1E1611] dark:to-[#151413] border-[#B7D5C2] dark:border-[#FF7028]/40' 
+            : 'bg-[#FFFFFF] dark:bg-[#141312] border-[#DDE3DD] dark:border-white/[0.16]'
         }`}>
           <div className="flex items-center gap-3.5 w-full md:w-auto flex-1 min-w-0">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-colors flex-shrink-0 ${
@@ -588,7 +588,7 @@ const ResumeScreenerMain = () => {
                   className={`px-7 py-3 rounded-xl text-xs font-semibold tracking-tight transition-all flex items-center justify-center gap-2 shadow-sm ${
                     isReadyToAnalyze && !loading
                       ? 'bg-[#2F6B4F] hover:bg-[#25563e] text-white shadow-[0_4px_16px_rgba(47,107,79,0.25)] cursor-pointer'
-                      : 'bg-[#E5E9E5] text-[#9BA89E] cursor-not-allowed'
+                      : 'bg-[#E5E9E5] dark:bg-[#23201E] text-[#9BA89E] dark:text-[#8E867E] border border-transparent dark:border-white/15 cursor-not-allowed'
                   }`}
                 >
                   {loading ? (
