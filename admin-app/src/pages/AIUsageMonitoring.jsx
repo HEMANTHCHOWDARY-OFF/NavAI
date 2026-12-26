@@ -29,23 +29,23 @@ export const AIUsageMonitoring = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-[#DDE3DD] dark:border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
             AI Provider Usage & Telemetry Monitoring
           </h2>
-          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
+          <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mt-0.5">
             Observability across NavAI inference endpoints: Primary Neural Engine, Screening Engine, and Voice Engine.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#F2F0ED] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
+        <div className="flex items-center gap-1 p-1 bg-[#F2F0ED] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
           {ALLOWED_TIME_RANGES.map((range) => (
             <button
               key={range}
               onClick={() => setTimeRange(range)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
                 timeRange === range
-                  ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm font-semibold'
-                  : 'text-[#66615C] dark:text-[#B2ADA7] hover:text-[#171615] dark:hover:text-[#F5F3F0]'
+                  ? 'bg-[#2F6B4F] dark:bg-[#E5E3E1] text-white dark:text-[#060606] shadow-sm font-semibold'
+                  : 'text-[#66615C] dark:text-[#B5B3B0] hover:text-[#171615] dark:hover:text-[#F0EEEC]'
               }`}
             >
               {range === 'today' ? 'Today' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : range === '90d' ? '90 Days' : 'All'}
@@ -91,9 +91,9 @@ export const AIUsageMonitoring = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Provider Breakdown */}
-        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
-          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-4 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
+        <div className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC] mb-4 flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#2F6B4F] dark:text-[#F0584D]" />
             <span>Active AI Provider Distribution</span>
           </h3>
 
@@ -107,13 +107,13 @@ export const AIUsageMonitoring = () => {
               const displayLabel = labelMap[provider.toLowerCase()] || provider;
               return (
               <div key={provider}>
-                <div className="flex justify-between font-medium mb-1 capitalize text-[#171615] dark:text-[#F5F3F0]">
+                <div className="flex justify-between font-medium mb-1 capitalize text-[#171615] dark:text-[#F0EEEC]">
                   <span>{displayLabel}</span>
                   <span className="font-mono">{count} calls</span>
                 </div>
-                <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
+                <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#17171A] overflow-hidden">
                   <div
-                    className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full"
+                    className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] rounded-full"
                     style={{
                       width: `${Math.min(100, Math.max(5, (count / Math.max(1, metrics?.totalRequests || 1)) * 100))}%`,
                     }}
@@ -126,17 +126,17 @@ export const AIUsageMonitoring = () => {
         </div>
 
         {/* Diagnostic Instrumentation Guide */}
-        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-2 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC] mb-2 flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-500" />
               <span>Model Routing & Cost Compliance</span>
             </h3>
-            <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mb-4 leading-relaxed">
+            <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mb-4 leading-relaxed">
               NavAI utilizes multi-tier neural inference engines alongside dedicated real-time voice processing pipelines.
             </p>
 
-            <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs space-y-1.5 text-[#66615C] dark:text-[#B2ADA7]">
+            <div className="p-3 rounded-lg bg-[#FAF9F7] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs space-y-1.5 text-[#66615C] dark:text-[#B5B3B0]">
               <p>• <strong>Cost Policy:</strong> Zero synthetic currency calculations. Costs reflect strictly logged telemetry.</p>
               <p>• <strong>Privacy Policy:</strong> Full candidate prompt inputs and completed interview audio are never logged in plain text.</p>
               <p>• <strong>Failover:</strong> Automatic fallback to secondary inference nodes if quota limits are reached.</p>

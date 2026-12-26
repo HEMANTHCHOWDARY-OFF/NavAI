@@ -158,17 +158,17 @@ const PreInterviewReadiness = ({
       <button
         type="button"
         onClick={handleBackToConfig}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6E62] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] mb-4 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6E62] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] mb-4 transition-colors"
       >
         <span>← Back to Configuration</span>
       </button>
 
       {/* Main Shorter Readiness Card */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-sm dark:shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
+      <div className="bg-white dark:bg-[#101012] rounded-2xl p-6 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-sm dark:shadow-[0_4px_24px_rgba(0,0,0,0.5)]">
         
         {/* Header Section (PRE-INTERVIEW READINESS // removed) */}
         <div className="border-b border-[#EEF2EE] dark:border-white/10 pb-4 mb-5">
-          <h1 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
             You're Almost Ready for Your Interview
           </h1>
           <p className="text-xs sm:text-sm text-[#5C6E62] dark:text-[#8E9B91] mt-1">
@@ -177,67 +177,67 @@ const PreInterviewReadiness = ({
         </div>
 
         {/* Selected Configuration Summary Strip */}
-        <div className="bg-[#F7F8F3] dark:bg-[#171514] rounded-xl p-4 border border-[#E2E7E2] dark:border-white/10 mb-5">
+        <div className="bg-[#F7F8F3] dark:bg-[#17171A] rounded-xl p-4 border border-[#E2E7E2] dark:border-white/10 mb-5">
           <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#17221B] dark:text-[#F5F3F0]">
+            <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#17221B] dark:text-[#F0EEEC]">
               Selected Configuration
             </span>
-            <span className="text-[10px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] bg-[#EBF3ED] dark:bg-[#231712] px-2 py-0.5 rounded-full border border-[#CCE5D5] dark:border-[#FF7028]/30">
+            <span className="text-[10px] font-semibold text-[#2F6B4F] dark:text-[#F47167] bg-[#EBF3ED] dark:bg-[#221615] px-2 py-0.5 rounded-full border border-[#CCE5D5] dark:border-[#F0584D]/30">
               Verified & Ready
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {/* Track */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Round</span>
-              <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
+              <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 block truncate">
                 {interviewType}
               </span>
             </div>
 
             {/* Time-Based Session Format */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Format</span>
-              <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
+              <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 block truncate">
                 15 Min Live
               </span>
             </div>
 
             {/* Difficulty */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Difficulty</span>
               <span className={`text-xs font-bold mt-0.5 block truncate ${
                 difficulty === 'Low' || difficulty === 'Easy'
-                  ? 'text-[#2F6B4F] dark:text-[#FFAD66]'
+                  ? 'text-[#2F6B4F] dark:text-[#FF9188]'
                   : difficulty === 'Hard'
-                  ? 'text-[#A63812] dark:text-[#FF7028]'
-                  : 'text-[#7A5915] dark:text-[#FFD078]'
+                  ? 'text-[#C45C53] dark:text-[#F0584D]'
+                  : 'text-[#7A5915] dark:text-[#E5E3E1]'
               }`}>
                 {difficulty}
               </span>
             </div>
 
             {/* Voice & Accent */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Interviewer</span>
-              <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
+              <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 block truncate">
                 {voiceProfile.flag || '🇬🇧'} {voiceProfile.displayName || (voiceType === 'ava' || voiceType === 'emma' || voiceType === 'female' ? 'Ava' : 'Ryan')}
               </span>
             </div>
 
             {/* Resume Uploaded */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Resume</span>
-              <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate" title={resumeFileName || 'General'}>
+              <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 block truncate" title={resumeFileName || 'General'}>
                 {resumeFileName ? resumeFileName : 'General (No Resume)'}
               </span>
             </div>
 
             {/* Spoken Audio */}
-            <div className="bg-white dark:bg-[#111111] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
+            <div className="bg-white dark:bg-[#101012] p-2.5 rounded-lg border border-[#DDE3DD] dark:border-white/10">
               <span className="text-[10px] text-[#667168] dark:text-[#8E9B91] block">Audio Mode</span>
-              <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 block truncate">
+              <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 block truncate">
                 {voiceSupport !== false ? '🎙 Voice-to-Voice' : '💬 Text-Only'}
               </span>
             </div>
@@ -246,7 +246,7 @@ const PreInterviewReadiness = ({
 
         {/* Essential Interview Tips (Compact 2x2 Grid) */}
         <div className="mb-6">
-          <h2 className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#17221B] dark:text-[#F5F3F0] mb-3">
+          <h2 className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#17221B] dark:text-[#F0EEEC] mb-3">
             Essential Interview Tips
           </h2>
 
@@ -254,16 +254,16 @@ const PreInterviewReadiness = ({
             {CORE_PREPARATION_TIPS.map((tip) => (
               <div
                 key={tip.id}
-                className="p-3.5 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 hover:dark:border-[#FF7028]/40 transition-colors flex items-start gap-3"
+                className="p-3.5 rounded-xl bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 hover:dark:border-[#F0584D]/40 transition-colors flex items-start gap-3"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#EBF3ED] dark:bg-[#231712] text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-[#EBF3ED] dark:bg-[#221615] text-[#2F6B4F] dark:text-[#F0584D] flex items-center justify-center shrink-0 mt-0.5">
                   {tip.icon}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] flex items-center gap-1.5">
                     <span>{tip.id}.</span> {tip.title}
                   </h3>
-                  <p className="text-[11px] text-[#5C6E62] dark:text-[#B2ADA7] mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-[#5C6E62] dark:text-[#B5B3B0] mt-0.5 leading-relaxed">
                     {tip.desc}
                   </p>
                 </div>
@@ -278,7 +278,7 @@ const PreInterviewReadiness = ({
             type="button"
             onClick={handleBackToConfig}
             disabled={isLoading}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:bg-[#F7F8F3] hover:dark:bg-[#1E1B19] transition-all text-center cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 hover:bg-[#F7F8F3] hover:dark:bg-[#1D1D21] transition-all text-center cursor-pointer"
           >
             ← Go Back to Options
           </button>
@@ -289,8 +289,8 @@ const PreInterviewReadiness = ({
             disabled={isLoading || isRequestingPermissions}
             className={`w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-xs sm:text-sm tracking-tight flex items-center justify-center gap-2 transition-all cursor-pointer ${
               isLoading || isRequestingPermissions
-                ? 'bg-[#DDE3DD] dark:bg-[#1E1B19] text-[#667168] dark:text-[#8E9B91] cursor-wait'
-                : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white hover:bg-[#25563e] dark:hover:opacity-95 shadow-sm dark:shadow-[0_4px_16px_rgba(255,112,40,0.3)] hover:scale-[1.01]'
+                ? 'bg-[#DDE3DD] dark:bg-[#1D1D21] text-[#667168] dark:text-[#8E9B91] cursor-wait'
+                : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white hover:bg-[#25563e] dark:hover:opacity-95 shadow-sm dark:shadow-[0_4px_16px_rgba(236,76,69,0.3)] hover:scale-[1.01]'
             }`}
           >
             {isRequestingPermissions ? (

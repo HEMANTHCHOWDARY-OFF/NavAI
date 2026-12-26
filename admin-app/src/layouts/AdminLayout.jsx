@@ -31,10 +31,10 @@ export const AdminLayout = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#050505] flex items-center justify-center font-sans transition-colors">
+      <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#060606] flex items-center justify-center font-sans transition-colors">
         <div className="flex flex-col items-center">
-          <div className="w-10 h-10 border-2 border-[#2F6B4F] dark:border-[#FF7028] border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs font-mono text-[#66615C] dark:text-[#B2ADA7]">
+          <div className="w-10 h-10 border-2 border-[#2F6B4F] dark:border-[#F0584D] border-t-transparent rounded-full animate-spin mb-3" />
+          <p className="text-xs font-mono text-[#66615C] dark:text-[#B5B3B0]">
             Verifying Mission Control Authorization...
           </p>
         </div>
@@ -51,7 +51,7 @@ export const AdminLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#050505] text-[#171615] dark:text-[#F5F3F0] flex flex-col font-sans selection:bg-[#D8E8DC] selection:text-[#17221B] dark:selection:bg-[#FF7028]/35 dark:selection:text-white transition-colors">
+    <div className="min-h-screen bg-[#FAF9F7] dark:bg-transparent text-[#171615] dark:text-[#F0EEEC] flex flex-col font-sans selection:bg-[#D8E8DC] selection:text-[#17221B] dark:selection:bg-[#F0584D]/35 dark:selection:text-white transition-colors">
       <AdminSidebar
         isCollapsed={isCollapsed}
         toggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}

@@ -18,7 +18,7 @@ export const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', d
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
-          className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 space-y-4"
+          className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 space-y-4"
         >
           <div className="flex items-start gap-3">
             {danger && (
@@ -27,8 +27,8 @@ export const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', d
               </div>
             )}
             <div>
-              <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0]">{title}</h3>
-              <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-1 leading-relaxed">{message}</p>
+              <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC]">{title}</h3>
+              <p className="text-xs text-[#667168] dark:text-[#A8A6A3] mt-1 leading-relaxed">{message}</p>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -43,7 +43,7 @@ export const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', d
               type="button"
               onClick={onConfirm}
               className={`px-4 py-2 rounded-xl text-xs font-semibold text-white ${
-                danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#2F6B4F] dark:bg-[#FF7028]'
+                danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#2F6B4F] dark:bg-[#DC443C]'
               }`}
             >
               {confirmLabel}
@@ -82,12 +82,12 @@ export const CreateBlankModal = ({ open, onClose, onCreate, isBusy = false }) =>
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 space-y-4"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 space-y-4"
           >
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0]">New Blank Roadmap</h3>
-                <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
+                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC]">New Blank Roadmap</h3>
+                <p className="text-xs text-[#667168] dark:text-[#A8A6A3] mt-0.5">
                   Start from an empty canvas and add modules, topics, or import from templates.
                 </p>
               </div>
@@ -103,7 +103,7 @@ export const CreateBlankModal = ({ open, onClose, onCreate, isBusy = false }) =>
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Backend Engineer 2027 Plan"
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                 />
               </div>
               <div>
@@ -113,7 +113,7 @@ export const CreateBlankModal = ({ open, onClose, onCreate, isBusy = false }) =>
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What do you want to achieve?"
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                 />
               </div>
               <div>
@@ -121,7 +121,7 @@ export const CreateBlankModal = ({ open, onClose, onCreate, isBusy = false }) =>
                 <select
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize focus:outline-none"
                 >
                   {DIFFICULTIES.map((d) => (
                     <option key={d} value={d}>{d}</option>
@@ -135,7 +135,7 @@ export const CreateBlankModal = ({ open, onClose, onCreate, isBusy = false }) =>
                 <button
                   type="submit"
                   disabled={isBusy || !title.trim()}
-                  className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold disabled:opacity-50"
                 >
                   {isBusy ? 'Creating...' : 'Create Roadmap'}
                 </button>
@@ -425,15 +425,15 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
+            className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
           >
             <div className="p-6 border-b border-[#DDE3DD] dark:border-white/10 flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" />
-                  <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0]">Create Roadmap with AI</h3>
+                  <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167]" />
+                  <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC]">Create Roadmap with AI</h3>
                 </div>
-                <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
+                <p className="text-xs text-[#667168] dark:text-[#A8A6A3] mt-0.5">
                   Cost: {cost > 0 ? `${cost} credits (charged only on success)` : '0 credits (credit charging currently disabled)'}
                 </p>
               </div>
@@ -452,7 +452,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                       value={goal}
                       onChange={(e) => setGoal(e.target.value)}
                       placeholder="e.g., Become a Cloud DevOps Engineer using Docker & Kubernetes"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -461,7 +461,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                       <select
                         value={level}
                         onChange={(e) => setLevel(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize"
+                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize"
                       >
                         {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
                       </select>
@@ -474,7 +474,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                         max={80}
                         value={weeklyHours}
                         onChange={(e) => setWeeklyHours(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                       />
                     </div>
                     <div>
@@ -483,7 +483,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                         type="date"
                         value={targetDeadline}
                         onChange={(e) => setTargetDeadline(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                       />
                     </div>
                   </div>
@@ -495,7 +495,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                     <input
                       value={preview.title}
                       onChange={(e) => setPreview((p) => ({ ...p, title: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-sm font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-sm font-bold"
                     />
                   </div>
                   <div>
@@ -504,15 +504,15 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                       rows={2}
                       value={preview.description || ''}
                       onChange={(e) => setPreview((p) => ({ ...p, description: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                     />
                   </div>
                   {/* Progressive Pass 2 Batch Status */}
                   {batches.length > 0 && (
-                    <div className="rounded-2xl bg-[#D8E8DC]/45 dark:bg-[#241913] border border-[#2F6B4F]/25 dark:border-[#FF7028]/30 p-3 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#17221B] dark:text-[#FFD078]">
+                    <div className="rounded-2xl bg-[#D8E8DC]/45 dark:bg-[#231615] border border-[#2F6B4F]/25 dark:border-[#F0584D]/30 p-3 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#17221B] dark:text-[#E5E3E1]">
                         <span className="inline-flex items-center gap-1.5">
-                          {isExpanding && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2F6B4F] dark:text-[#FF9B32]" />}
+                          {isExpanding && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2F6B4F] dark:text-[#F47167]" />}
                           {isExpanding
                             ? `Expanding subtopics (${doneBatches}/${batches.length} batches)...`
                             : `Expanded ${preview.topics.length} topics · ${totalSubtopicsCount} subtopics`}
@@ -521,7 +521,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                       </div>
                       <div className="h-1.5 rounded-full bg-white/70 dark:bg-white/10 overflow-hidden">
                         <div
-                          className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] transition-all duration-300"
+                          className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] transition-all duration-300"
                           style={{ width: `${Math.round((doneBatches / Math.max(1, batches.length)) * 100)}%` }}
                         />
                       </div>
@@ -543,19 +543,19 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                   )}
 
                   <div className="space-y-2.5">
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32] font-bold">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167] font-bold">
                       Topics ({preview.topics.length}) · Subtopics ({totalSubtopicsCount})
                     </p>
                     {preview.topics.map((tp, ti) => (
-                      <div key={tp.id || ti} className="rounded-2xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 p-3 space-y-2">
+                      <div key={tp.id || ti} className="rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 p-3 space-y-2">
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-mono text-[#667168] w-5">{ti + 1}.</span>
                           <input
                             value={tp.title}
                             onChange={(e) => updateTopicTitle(ti, e.target.value)}
-                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-xs font-bold"
+                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-xs font-bold"
                           />
-                          <span className="text-[10px] font-mono text-[#2F6B4F] dark:text-[#FF9B32] whitespace-nowrap">
+                          <span className="text-[10px] font-mono text-[#2F6B4F] dark:text-[#F47167] whitespace-nowrap">
                             {tp.subtopics?.length || 0} sub
                           </span>
                           <button
@@ -572,7 +572,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                             {tp.subtopics.map((s, si) => (
                               <span
                                 key={si}
-                                className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-[10px] text-[#667168] dark:text-[#A39E93]"
+                                className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-[10px] text-[#667168] dark:text-[#A8A6A3]"
                               >
                                 {s.group ? `${s.group}: ` : ''}{s.title}
                               </span>
@@ -592,7 +592,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
               )}
             </div>
 
-            <div className="p-4 border-t border-[#DDE3DD] dark:border-white/10 flex items-center justify-between gap-2 bg-[#F7F8F3]/60 dark:bg-[#141414]">
+            <div className="p-4 border-t border-[#DDE3DD] dark:border-white/10 flex items-center justify-between gap-2 bg-[#F7F8F3]/60 dark:bg-[#131316]">
               {preview ? (
                 <>
                   <button
@@ -606,7 +606,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                     type="button"
                     disabled={isSaving || !preview.topics?.length}
                     onClick={handleSave}
-                    className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white text-xs font-semibold disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white text-xs font-semibold disabled:opacity-50"
                   >
                     {isSaving ? 'Saving...' : isExpanding ? 'Save Progress Now' : 'Save Roadmap'}
                   </button>
@@ -620,7 +620,7 @@ export const AICreateRoadmapModal = ({ open, onClose, onSaveBlueprint }) => {
                     type="submit"
                     form="ai-create-form"
                     disabled={isGenerating || !goal.trim()}
-                    className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white text-xs font-semibold disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white text-xs font-semibold disabled:opacity-50"
                   >
                     {isGenerating ? 'Generating Preview...' : 'Generate Preview'}
                   </button>
@@ -698,15 +698,15 @@ export const AIEnhanceModal = ({ open, onClose, roadmap, tree = [], onAcceptSugg
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
+            className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
           >
             <div className="p-6 border-b border-[#DDE3DD] dark:border-white/10 flex items-start justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" />
+                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167]" />
                   AI Enhance Suggestions
                 </h3>
-                <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
+                <p className="text-xs text-[#667168] dark:text-[#A8A6A3] mt-0.5">
                   Review each suggestion individually. Your existing edits and notes are never overwritten. ·{' '}
                   {cost > 0 ? `${cost} credits` : '0 credits (disabled)'}
                 </p>
@@ -722,12 +722,12 @@ export const AIEnhanceModal = ({ open, onClose, roadmap, tree = [], onAcceptSugg
                   value={focus}
                   onChange={(e) => setFocus(e.target.value)}
                   placeholder="Optional focus (e.g., add testing, security, real projects)..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                 />
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+                  className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
                 >
                   {isLoading ? 'Analyzing...' : 'Get Suggestions'}
                 </button>
@@ -746,21 +746,21 @@ export const AIEnhanceModal = ({ open, onClose, roadmap, tree = [], onAcceptSugg
                     key={sug.id || idx}
                     className={`rounded-2xl border p-4 space-y-2 transition-opacity ${
                       state === 'rejected'
-                        ? 'opacity-45 bg-[#F7F8F3] dark:bg-[#121212] border-[#DDE3DD] dark:border-white/10'
-                        : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10'
+                        ? 'opacity-45 bg-[#F7F8F3] dark:bg-[#101012] border-[#DDE3DD] dark:border-white/10'
+                        : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[#2F6B4F] dark:text-[#FF9B32]">
+                        <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[#2F6B4F] dark:text-[#F47167]">
                           {sug.kind === 'add_module' ? 'Add Module' : `Add Topic → ${sug.targetModuleTitle || 'Module'}`}
                         </span>
-                        <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5">
+                        <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5">
                           {sug.payload?.title}
                         </h4>
                       </div>
                       {state === 'accepted' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 text-[#2F6B4F] dark:bg-[#FF7028]/15 dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 text-[#2F6B4F] dark:bg-[#F0584D]/15 dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 text-[10px] font-bold">
                           <Check className="w-3 h-3" /> Added
                         </span>
                       ) : state === 'rejected' ? (
@@ -770,23 +770,23 @@ export const AIEnhanceModal = ({ open, onClose, roadmap, tree = [], onAcceptSugg
                           <button
                             type="button"
                             onClick={() => handleAccept(sug)}
-                            className="px-2.5 py-1 rounded-lg bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-[11px] font-semibold"
+                            className="px-2.5 py-1 rounded-lg bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-[11px] font-semibold"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => setHandled((h) => ({ ...h, [sug.id]: 'rejected' }))}
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/15 text-[11px] font-medium text-[#667168]"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/15 text-[11px] font-medium text-[#667168]"
                           >
                             Reject
                           </button>
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-[#667168] dark:text-[#A39E93]">{sug.reason}</p>
+                    <p className="text-xs text-[#667168] dark:text-[#A8A6A3]">{sug.reason}</p>
                     {sug.payload?.description && (
-                      <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] italic">{sug.payload.description}</p>
+                      <p className="text-[11px] text-[#667168] dark:text-[#969491] italic">{sug.payload.description}</p>
                     )}
                   </div>
                 );
@@ -822,14 +822,14 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
+            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-2xl overflow-hidden"
           >
             <div className="p-5 border-b border-[#DDE3DD] dark:border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC]">
                   Import from Other Templates
                 </h3>
-                <p className="text-xs text-[#667168] dark:text-[#A39E93]">
+                <p className="text-xs text-[#667168] dark:text-[#A8A6A3]">
                   Add a whole module or a single topic into your current roadmap.
                 </p>
               </div>
@@ -838,7 +838,7 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
               </button>
             </div>
 
-            <div className="p-4 border-b border-[#DDE3DD] dark:border-white/10 space-y-2.5 bg-[#F7F8F3]/50 dark:bg-[#141414]">
+            <div className="p-4 border-b border-[#DDE3DD] dark:border-white/10 space-y-2.5 bg-[#F7F8F3]/50 dark:bg-[#131316]">
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="w-3.5 h-3.5 text-[#667168] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -846,13 +846,13 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search templates..."
-                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                   />
                 </div>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                 >
                   <option value="All">All categories</option>
                   {ROADMAP_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -860,11 +860,11 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
               </div>
               {modules.length > 0 && (
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-[#667168] dark:text-[#A39E93]">Target module for topics:</span>
+                  <span className="text-[#667168] dark:text-[#A8A6A3]">Target module for topics:</span>
                   <select
                     value={targetModuleId}
                     onChange={(e) => setTargetModuleId(e.target.value)}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                   >
                     {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
                   </select>
@@ -878,32 +878,32 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
                   <button
                     type="button"
                     onClick={() => setSelectedTpl(null)}
-                    className="text-xs font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:underline"
+                    className="text-xs font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:underline"
                   >
                     ← Back to template list
                   </button>
-                  <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">{selectedTpl.title}</h4>
+                  <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F0EEEC]">{selectedTpl.title}</h4>
                   {(selectedTpl.modules || []).map((m, mi) => (
-                    <div key={mi} className="rounded-2xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 p-3.5 space-y-2">
+                    <div key={mi} className="rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 p-3.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0]">{m.title}</span>
+                        <span className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC]">{m.title}</span>
                         <button
                           type="button"
                           onClick={() => onImportModule(selectedTpl.id, m)}
-                          className="px-2.5 py-1 rounded-lg bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-[11px] font-semibold"
+                          className="px-2.5 py-1 rounded-lg bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-[11px] font-semibold"
                         >
                           + Import Module
                         </button>
                       </div>
                       <div className="space-y-1.5">
                         {(m.topics || []).map((tp, ti) => (
-                          <div key={ti} className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#0E0E0E] px-2.5 py-1.5 border border-[#DDE3DD] dark:border-white/10">
+                          <div key={ti} className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#0E0E10] px-2.5 py-1.5 border border-[#DDE3DD] dark:border-white/10">
                             <span className="text-[11.5px] font-medium truncate">{tp.title}</span>
                             <button
                               type="button"
                               disabled={!targetModuleId}
                               onClick={() => onImportTopic(selectedTpl.id, targetModuleId, tp)}
-                              className="px-2 py-0.5 rounded bg-[#D8E8DC]/70 dark:bg-white/10 text-[#2F6B4F] dark:text-[#FF9B32] text-[10px] font-bold disabled:opacity-40 whitespace-nowrap"
+                              className="px-2 py-0.5 rounded bg-[#D8E8DC]/70 dark:bg-white/10 text-[#2F6B4F] dark:text-[#F47167] text-[10px] font-bold disabled:opacity-40 whitespace-nowrap"
                             >
                               + Topic
                             </button>
@@ -920,11 +920,11 @@ export const ImportFromTemplateModal = ({ open, onClose, templates = [], modules
                       key={t.id}
                       type="button"
                       onClick={() => setSelectedTpl(t)}
-                      className="text-left rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 p-3 hover:border-[#2F6B4F]/50 dark:hover:border-[#FF7028]/50 transition-colors"
+                      className="text-left rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 p-3 hover:border-[#2F6B4F]/50 dark:hover:border-[#F0584D]/50 transition-colors"
                     >
-                      <span className="text-[10px] font-mono uppercase text-[#2F6B4F] dark:text-[#FF9B32] font-bold">{t.category}</span>
-                      <p className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5">{t.title}</p>
-                      <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5">{(t.modules || []).length} modules</p>
+                      <span className="text-[10px] font-mono uppercase text-[#2F6B4F] dark:text-[#F47167] font-bold">{t.category}</span>
+                      <p className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5">{t.title}</p>
+                      <p className="text-[11px] text-[#667168] dark:text-[#969491] mt-0.5">{(t.modules || []).length} modules</p>
                     </button>
                   ))}
                 </div>
@@ -1011,14 +1011,14 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-            className="relative w-full max-w-md bg-white dark:bg-[#0E0E0E] border-l border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 overflow-y-auto flex flex-col gap-4"
+            className="relative w-full max-w-md bg-white dark:bg-[#0E0E10] border-l border-[#DDE3DD] dark:border-white/10 shadow-2xl p-6 overflow-y-auto flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32] font-bold">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167] font-bold">
                   {item.item_type || item.type}
                 </span>
-                <h2 className="text-lg font-bold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 leading-snug">
+                <h2 className="text-lg font-bold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 leading-snug">
                   {readOnly ? 'Details' : 'Edit Details'}
                 </h2>
               </div>
@@ -1034,28 +1034,28 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
             {readOnly ? (
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-base font-bold text-[#17221B] dark:text-[#F5F3F0] leading-snug">
+                  <h3 className="text-base font-bold text-[#17221B] dark:text-[#F0EEEC] leading-snug">
                     {title}
                   </h3>
                   {description && (
-                    <p className="mt-1.5 text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed whitespace-pre-wrap">
+                    <p className="mt-1.5 text-xs text-[#667168] dark:text-[#A8A6A3] leading-relaxed whitespace-pre-wrap">
                       {description}
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 font-semibold capitalize">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 font-semibold capitalize">
                     {difficulty}
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 font-mono">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 font-mono">
                     ~{hours || 0}h
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 font-semibold">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 font-semibold">
                     {STATUS_LABELS[status] || 'Not started'}
                   </span>
                   {badge && (
-                    <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 font-medium">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 font-medium">
                       {BADGE_OPTIONS.find((b) => b.id === badge)?.label || badge}
                     </span>
                   )}
@@ -1064,7 +1064,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                 {notes && (
                   <div className="space-y-1 pt-2 border-t border-[#DDE3DD] dark:border-white/10">
                     <span className="block text-xs font-semibold">Notes</span>
-                    <p className="text-xs text-[#667168] dark:text-[#A39E93] whitespace-pre-wrap leading-relaxed">
+                    <p className="text-xs text-[#667168] dark:text-[#A8A6A3] whitespace-pre-wrap leading-relaxed">
                       {notes}
                     </p>
                   </div>
@@ -1079,7 +1079,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#2F6B4F] dark:text-[#FF9B32] hover:underline truncate"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#2F6B4F] dark:text-[#F47167] hover:underline truncate"
                       >
                         <ExternalLink className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">{res.title || res.url}</span>
@@ -1096,7 +1096,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold"
                 />
               </div>
               <div>
@@ -1105,7 +1105,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1114,7 +1114,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                   <select
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize"
                   >
                     {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
@@ -1127,7 +1127,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                     step="0.5"
                     value={hours}
                     onChange={(e) => setHours(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                   />
                 </div>
               </div>
@@ -1146,13 +1146,13 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                         status === st
                           ? st === 'done'
-                            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
+                            ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
                             : st === 'learning'
                             ? 'bg-[#E7B65A] text-[#17221B] border-transparent'
                             : st === 'skipped'
                             ? 'bg-[#17221B] dark:bg-white/25 text-white border-transparent'
                             : 'bg-[#2F6B4F]/15 dark:bg-white/15 text-[#17221B] dark:text-white border-[#2F6B4F]/30'
-                          : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#C8C3BC]'
+                          : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#C8C3BC]'
                       }`}
                     >
                       {STATUS_LABELS[st]}
@@ -1166,7 +1166,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                 <select
                   value={badge}
                   onChange={(e) => setBadge(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                 >
                   {BADGE_OPTIONS.map((b) => (
                     <option key={b.id || 'none'} value={b.id}>{b.label}</option>
@@ -1181,19 +1181,19 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Write takeaways, reminders, or questions..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                 />
               </div>
 
               <div className="space-y-2 pt-2 border-t border-[#DDE3DD] dark:border-white/10">
                 <label className="block text-xs font-semibold">Resource Links</label>
                 {resources.map((res, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10">
+                  <div key={idx} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10">
                     <a
                       href={res.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-[#2F6B4F] dark:text-[#FF9B32] hover:underline truncate inline-flex items-center gap-1"
+                      className="text-xs text-[#2F6B4F] dark:text-[#F47167] hover:underline truncate inline-flex items-center gap-1"
                     >
                       <ExternalLink className="w-3 h-3 flex-shrink-0" />
                       <span className="truncate">{res.title || res.url}</span>
@@ -1212,14 +1212,14 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
                     value={newResTitle}
                     onChange={(e) => setNewResTitle(e.target.value)}
                     placeholder="Link title (e.g., MDN Docs)"
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                   />
                   <div className="flex gap-1.5">
                     <input
                       value={newResUrl}
                       onChange={(e) => setNewResUrl(e.target.value)}
                       placeholder="https://..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs"
                     />
                     <button
                       type="button"
@@ -1245,7 +1245,7 @@ export const ItemDetailDrawer = ({ item, readOnly = false, onClose, onSave, onQu
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold hover:opacity-95"
+                className="px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold hover:opacity-95"
               >
                 Save Changes
               </button>

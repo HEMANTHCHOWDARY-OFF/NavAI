@@ -20,18 +20,18 @@ export const FAQPage = () => {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpenIndex((prev) => (prev === idx ? null : idx))}
-                className="w-full flex items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left hover:bg-[#FAF9F7]/60 dark:hover:bg-white/[0.02] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028]"
+                className="w-full flex items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left hover:bg-[#FAF9F7]/60 dark:hover:bg-white/[0.02] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D]"
               >
-                <span className="text-sm sm:text-base font-medium text-[#17221B] dark:text-[#F5F3F0]">
+                <span className="text-sm sm:text-base font-medium text-[#17221B] dark:text-[#F0EEEC]">
                   {item.q}
                 </span>
-                <span className="text-xs font-mono text-[#667168] dark:text-[#B2ADA7] flex-shrink-0">
+                <span className="text-xs font-mono text-[#667168] dark:text-[#B5B3B0] flex-shrink-0">
                   {isOpen ? '−' : '+'}
                 </span>
               </button>
               {isOpen && (
                 <div className="px-5 sm:px-6 pb-5">
-                  <p className="text-sm text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
+                  <p className="text-sm text-[#667168] dark:text-[#B5B3B0] leading-relaxed">
                     {item.a}
                   </p>
                 </div>

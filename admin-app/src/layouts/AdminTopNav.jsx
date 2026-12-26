@@ -49,23 +49,23 @@ export const AdminTopNav = ({ openMobile }) => {
   }, [location.pathname]);
 
   return (
-    <header className="h-16 bg-[#FFFFFF]/95 dark:bg-[#0A0A0A]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 transition-colors shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
+    <header className="h-16 bg-[#FFFFFF]/95 dark:bg-[#09090B]/95 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/10 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 transition-colors shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
       {/* Left: Mobile Menu + Breadcrumb */}
       <div className="flex items-center gap-2.5 min-w-0">
         {openMobile && (
           <button
             onClick={openMobile}
-            className="md:hidden p-2 rounded-xl text-[#2F6B4F] dark:text-[#FF7028] bg-[#F7F8F3] dark:bg-white/5 hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 border border-[#DDE3DD] dark:border-white/10 transition-colors"
+            className="md:hidden p-2 rounded-xl text-[#2F6B4F] dark:text-[#F0584D] bg-[#F7F8F3] dark:bg-white/5 hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 border border-[#DDE3DD] dark:border-white/10 transition-colors"
             aria-label="Open navigation menu"
           >
             <Menu className="w-4 h-4" />
           </button>
         )}
-        <span className="hidden sm:inline text-xs font-semibold text-[#858079] dark:text-[#79736D] uppercase tracking-wider">
+        <span className="hidden sm:inline text-xs font-semibold text-[#858079] dark:text-[#8A8885] uppercase tracking-wider">
           NavAI Admin
         </span>
-        <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
-        <h1 className="text-sm font-bold text-[#171615] dark:text-[#F5F3F0] truncate">
+        <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
+        <h1 className="text-sm font-bold text-[#171615] dark:text-[#F0EEEC] truncate">
           {currentTitle}
         </h1>
       </div>
@@ -76,21 +76,21 @@ export const AdminTopNav = ({ openMobile }) => {
         <div
           className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-medium ${
             workerOnline === false
-              ? 'bg-amber-50 dark:bg-[#171514] text-amber-800 dark:text-[#FFD078] border-amber-200 dark:border-[#FF7028]/30'
+              ? 'bg-amber-50 dark:bg-[#17171A] text-amber-800 dark:text-[#E5E3E1] border-amber-200 dark:border-[#F0584D]/30'
               : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
           }`}
         >
           <span
             className={`w-2 h-2 rounded-full animate-pulse ${
-              workerOnline === false ? 'bg-amber-500 dark:bg-[#FF7028]' : 'bg-emerald-500'
+              workerOnline === false ? 'bg-amber-500 dark:bg-[#DC443C]' : 'bg-emerald-500'
             }`}
           />
           <span>{workerOnline === false ? 'Direct Supabase Mode' : 'Worker API Active'}</span>
         </div>
 
         {/* Security Tier Indicator */}
-        <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D8E8DC]/60 dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-[11px] font-medium">
-          <Shield className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF7028]" />
+        <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D8E8DC]/60 dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 text-[11px] font-medium">
+          <Shield className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#F0584D]" />
           <span>RLS & Token Guard</span>
         </div>
 

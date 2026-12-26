@@ -18,7 +18,7 @@ const AIInterviewEvaluation = ({
 
   if (!evaluationData) {
     return (
-      <div className="p-12 text-center text-sm text-[#667168] dark:text-[#B2ADA7]">
+      <div className="p-12 text-center text-sm text-[#667168] dark:text-[#B5B3B0]">
         Loading evaluation report...
       </div>
     );
@@ -67,9 +67,9 @@ const AIInterviewEvaluation = ({
   };
 
   const getVerdictTone = (score) => {
-    if (score == null) return 'text-[#667168] dark:text-[#B2ADA7] bg-[#F7F8F3] dark:bg-[#1A1A1A] border-[#DDE3DD] dark:border-white/10';
+    if (score == null) return 'text-[#667168] dark:text-[#B5B3B0] bg-[#F7F8F3] dark:bg-[#1C1C20] border-[#DDE3DD] dark:border-white/10';
     if (score >= 80) return 'text-[#2F6B4F] dark:text-emerald-400 bg-[#2F6B4F]/10 dark:bg-emerald-950/40 border-[#2F6B4F]/25 dark:border-emerald-800/50';
-    if (score >= 65) return 'text-[#2F6B4F] dark:text-[#FF7028] bg-[#2F6B4F]/10 dark:bg-[#FF7028]/10 border-[#2F6B4F]/25 dark:border-[#FF7028]/30';
+    if (score >= 65) return 'text-[#2F6B4F] dark:text-[#F0584D] bg-[#2F6B4F]/10 dark:bg-[#F0584D]/10 border-[#2F6B4F]/25 dark:border-[#F0584D]/30';
     if (score >= 50) return 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40';
     return 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40';
   };
@@ -88,18 +88,18 @@ const AIInterviewEvaluation = ({
       transition={{ duration: 0.35 }}
       className="w-full max-w-4xl mx-auto py-4"
     >
-      <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-3xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_12px_40px_rgba(23,34,27,0.06)] dark:shadow-none overflow-hidden">
+      <div className="bg-[#FFFFFF] dark:bg-[#101012] rounded-3xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_12px_40px_rgba(23,34,27,0.06)] dark:shadow-none overflow-hidden">
         {/* Signature subtle top accent */}
-        <div className="h-1 w-full bg-gradient-to-r from-[#2F6B4F] via-[#4A8B6B] to-[#D8E8DC] dark:from-[#FF7028] dark:via-[#FF914D] dark:to-[#262626]" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#2F6B4F] via-[#4A8B6B] to-[#D8E8DC] dark:from-[#E5E3E1] dark:via-[#F0584D] dark:to-[#2C2C30]" />
 
         <div className="p-6 sm:p-10 space-y-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#DDE3DD] dark:border-white/10">
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#FF7028]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#F0584D]">
                 {round} Interview • {difficulty} Level
               </p>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
                 Performance Assessment
               </h1>
               <p className="text-sm text-[#667168] dark:text-[#9CA3AF]">
@@ -111,7 +111,7 @@ const AIInterviewEvaluation = ({
               <button
                 type="button"
                 onClick={handlePrintReport}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F] dark:hover:border-[#FF7028] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8F3] dark:bg-[#1C1C20] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC] hover:border-[#2F6B4F] dark:hover:border-[#F0584D] transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Report</span>
@@ -119,7 +119,7 @@ const AIInterviewEvaluation = ({
               <button
                 type="button"
                 onClick={onRestartInterview}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#DC443C] text-white hover:bg-[#25563e] dark:hover:bg-[#C83B34] transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Retake</span>
@@ -140,13 +140,13 @@ const AIInterviewEvaluation = ({
 
           {/* Executive Score & Summary */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-            <div className="md:col-span-4 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between">
+            <div className="md:col-span-4 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between">
               <div>
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
                   Overall Score
                 </span>
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                  <span className="text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] tabular-nums">
                     {overallScore != null ? overallScore : '—'}
                   </span>
                   {overallScore != null && (
@@ -160,14 +160,14 @@ const AIInterviewEvaluation = ({
                   {displayVerdict}
                 </span>
                 {trend && (
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]">
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B5B3B0]">
                     {formatLabel(trend)}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="md:col-span-8 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between space-y-5">
+            <div className="md:col-span-8 p-6 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between space-y-5">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
@@ -188,19 +188,19 @@ const AIInterviewEvaluation = ({
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#DDE3DD] dark:border-white/10">
                 <div>
                   <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Duration</span>
-                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC] tabular-nums">
                     ~{Math.round(durationMinutes)} min
                   </span>
                 </div>
                 <div>
                   <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Questions Answered</span>
-                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC] tabular-nums">
                     {displayAnswered}{plannedQuestionsCount ? ` of ${plannedQuestionsCount}` : ''}
                   </span>
                 </div>
                 <div>
                   <span className="text-[11px] text-[#667168] dark:text-[#9CA3AF] block">Evidence</span>
-                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                  <span className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                     {evidenceLevel ? formatLabel(evidenceLevel) : 'Recorded'}
                   </span>
                 </div>
@@ -218,10 +218,10 @@ const AIInterviewEvaluation = ({
                 {criteriaBreakdown.map((crit, idx) => (
                   <div
                     key={crit.key || idx}
-                    className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
+                    className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                      <span className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                         {crit.name}
                         {crit.weight ? (
                           <span className="ml-1.5 text-xs font-normal text-[#667168] dark:text-[#9CA3AF]">
@@ -229,18 +229,18 @@ const AIInterviewEvaluation = ({
                           </span>
                         ) : null}
                       </span>
-                      <span className="text-sm font-semibold text-[#2F6B4F] dark:text-[#FF7028] tabular-nums">
+                      <span className="text-sm font-semibold text-[#2F6B4F] dark:text-[#F0584D] tabular-nums">
                         {crit.score}%
                       </span>
                     </div>
                     <div className="w-full h-1.5 bg-[#EAECE8] dark:bg-white/10 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
+                        className="h-full bg-[#2F6B4F] dark:bg-[#DC443C] rounded-full transition-all duration-500"
                         style={{ width: `${crit.score}%` }}
                       />
                     </div>
                     {crit.feedback && (
-                      <p className="text-xs text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
+                      <p className="text-xs text-[#667168] dark:text-[#B5B3B0] leading-relaxed">
                         {crit.feedback}
                       </p>
                     )}
@@ -267,19 +267,19 @@ const AIInterviewEvaluation = ({
                   return (
                     <div
                       key={item.key}
-                      className="p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2"
+                      className="p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                        <span className="text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                           {item.label}
                         </span>
-                        <span className="text-xs font-semibold text-[#2F6B4F] dark:text-[#FF7028] tabular-nums">
+                        <span className="text-xs font-semibold text-[#2F6B4F] dark:text-[#F0584D] tabular-nums">
                           {val}%
                         </span>
                       </div>
                       <div className="w-full h-1.5 bg-[#EAECE8] dark:bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
+                          className="h-full bg-[#2F6B4F] dark:bg-[#DC443C] rounded-full transition-all duration-500"
                           style={{ width: `${val}%` }}
                         />
                       </div>
@@ -297,28 +297,28 @@ const AIInterviewEvaluation = ({
           {(stats?.strongestTurn || stats?.weakestTurn || nextInterviewFocus) && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {stats?.strongestTurn && (
-                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-[#2F6B4F] dark:text-emerald-400">
                     Strongest Turn ({stats.strongestTurn.score}%)
                   </span>
-                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] line-clamp-2 leading-relaxed">
+                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F0EEEC] line-clamp-2 leading-relaxed">
                     {stats.strongestTurn.question}
                   </p>
                 </div>
               )}
               {stats?.weakestTurn && (
-                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1">
                   <span className="text-[11px] font-medium uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF]">
                     Lowest Turn ({stats.weakestTurn.score}%)
                   </span>
-                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] line-clamp-2 leading-relaxed">
+                  <p className="text-xs font-medium text-[#17221B] dark:text-[#F0EEEC] line-clamp-2 leading-relaxed">
                     {stats.weakestTurn.question}
                   </p>
                 </div>
               )}
               {nextInterviewFocus && (
-                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-1">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF7028]">
+                <div className="p-4 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#2F6B4F] dark:text-[#F0584D]">
                     Next Interview Focus
                   </span>
                   <p className="text-xs text-[#17221B] dark:text-[#E5E7EB] leading-relaxed">
@@ -331,11 +331,11 @@ const AIInterviewEvaluation = ({
 
           {/* Diagnostic Findings */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
-              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                 What Went Well
               </h2>
-              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B5B3B0]">
                 {whatWentWell.length > 0 ? (
                   whatWentWell.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
@@ -349,11 +349,11 @@ const AIInterviewEvaluation = ({
               </ul>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
-              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                 Missing Concepts
               </h2>
-              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B5B3B0]">
                 {missingOrIncompleteConcepts.length > 0 ? (
                   missingOrIncompleteConcepts.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
@@ -367,11 +367,11 @@ const AIInterviewEvaluation = ({
               </ul>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
-              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                 Areas to Improve
               </h2>
-              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7]">
+              <ul className="space-y-2 text-xs text-[#4B5563] dark:text-[#B5B3B0]">
                 {areasForImprovement.length > 0 ? (
                   areasForImprovement.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
@@ -385,11 +385,11 @@ const AIInterviewEvaluation = ({
               </ul>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-3">
-              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+            <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-3">
+              <h2 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                 Recommendations
               </h2>
-              <ol className="space-y-2 text-xs text-[#4B5563] dark:text-[#B2ADA7] list-decimal list-inside">
+              <ol className="space-y-2 text-xs text-[#4B5563] dark:text-[#B5B3B0] list-decimal list-inside">
                 {actionableRecommendations.map((item, idx) => (
                   <li key={idx} className="leading-relaxed">
                     {item}
@@ -401,7 +401,7 @@ const AIInterviewEvaluation = ({
 
           {/* Practice Topics */}
           {suggestedPracticeTopics.length > 0 && (
-            <div className="p-5 rounded-2xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 space-y-2.5">
+            <div className="p-5 rounded-2xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-2.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667168] dark:text-[#9CA3AF] block">
                 Suggested Practice Topics
               </span>
@@ -409,7 +409,7 @@ const AIInterviewEvaluation = ({
                 {suggestedPracticeTopics.map((topic, idx) => (
                   <span
                     key={idx}
-                    className="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0]"
+                    className="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC]"
                   >
                     {topic}
                   </span>
@@ -424,9 +424,9 @@ const AIInterviewEvaluation = ({
               <button
                 type="button"
                 onClick={() => setShowFullTranscript(!showFullTranscript)}
-                className="w-full px-5 py-3.5 bg-[#F7F8F3] dark:bg-[#171717] hover:bg-[#EFEFEA] dark:hover:bg-[#1F1F1F] transition-colors flex items-center justify-between text-left cursor-pointer"
+                className="w-full px-5 py-3.5 bg-[#F7F8F3] dark:bg-[#17171A] hover:bg-[#EFEFEA] dark:hover:bg-[#1F1F1F] transition-colors flex items-center justify-between text-left cursor-pointer"
               >
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#17221B] dark:text-[#F5F3F0]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#17221B] dark:text-[#F0EEEC]">
                   Turn-by-Turn Review ({turnReview.length})
                 </span>
                 <span className="text-xs font-medium text-[#667168] dark:text-[#9CA3AF] inline-flex items-center gap-1">
@@ -445,26 +445,26 @@ const AIInterviewEvaluation = ({
               </button>
 
               {showFullTranscript && (
-                <div className="p-5 space-y-5 bg-white dark:bg-[#111111] divide-y divide-[#DDE3DD] dark:divide-white/10">
+                <div className="p-5 space-y-5 bg-white dark:bg-[#101012] divide-y divide-[#DDE3DD] dark:divide-white/10">
                   {turnReview.map((t, idx) => (
                     <div key={idx} className={idx > 0 ? 'pt-5 space-y-2.5' : 'space-y-2.5'}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-0.5 max-w-2xl">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF7028]">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F0584D]">
                             Turn {t.turn || idx + 1}
                           </span>
-                          <p className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                          <p className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                             {t.question}
                           </p>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
                           {t.behavior && (
-                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]">
+                            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1C1C20] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B5B3B0]">
                               {formatLabel(t.behavior)}
                             </span>
                           )}
                           {typeof t.score === 'number' && (
-                            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1A1A1A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] tabular-nums">
+                            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#1C1C20] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC] tabular-nums">
                               {t.score <= 10 ? `${t.score}/10` : `${t.score}%`}
                             </span>
                           )}
@@ -472,7 +472,7 @@ const AIInterviewEvaluation = ({
                       </div>
 
                       {(t.answerExcerpt || t.candidateAnswerSummary) && (
-                        <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171717] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
+                        <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
                           <span className="text-[11px] font-medium text-[#667168] dark:text-[#9CA3AF] block mb-1">
                             Your Response
                           </span>
@@ -481,15 +481,15 @@ const AIInterviewEvaluation = ({
                       )}
 
                       {(t.interviewerNote || t.critique) && (
-                        <p className="text-xs text-[#4B5563] dark:text-[#B2ADA7] leading-relaxed">
-                          <strong className="font-semibold text-[#17221B] dark:text-[#F5F3F0]">Interviewer Note: </strong>
+                        <p className="text-xs text-[#4B5563] dark:text-[#B5B3B0] leading-relaxed">
+                          <strong className="font-semibold text-[#17221B] dark:text-[#F0EEEC]">Interviewer Note: </strong>
                           {t.interviewerNote || t.critique}
                         </p>
                       )}
 
                       {t.betterAnswerOutline && (
-                        <p className="text-xs text-[#4B5563] dark:text-[#B2ADA7] leading-relaxed">
-                          <strong className="font-semibold text-[#17221B] dark:text-[#F5F3F0]">Stronger Answer Outline: </strong>
+                        <p className="text-xs text-[#4B5563] dark:text-[#B5B3B0] leading-relaxed">
+                          <strong className="font-semibold text-[#17221B] dark:text-[#F0EEEC]">Stronger Answer Outline: </strong>
                           {t.betterAnswerOutline}
                         </p>
                       )}
@@ -509,7 +509,7 @@ const AIInterviewEvaluation = ({
               <button
                 type="button"
                 onClick={onReturnToOverview}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
@@ -517,7 +517,7 @@ const AIInterviewEvaluation = ({
               <button
                 type="button"
                 onClick={onRestartInterview}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#FF7028] text-white hover:bg-[#25563e] dark:hover:bg-[#E55B17] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2F6B4F] dark:bg-[#DC443C] text-white hover:bg-[#25563e] dark:hover:bg-[#C83B34] transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Retake Interview</span>

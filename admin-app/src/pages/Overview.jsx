@@ -50,24 +50,24 @@ export const Overview = () => {
       {/* Page Header + Time Range Filter */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-[#DDE3DD] dark:border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
             Platform Mission Control Overview
           </h2>
-          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
+          <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mt-0.5">
             Real-time telemetry and aggregate system metrics across NavAI services.
           </p>
         </div>
 
         {/* Date Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
           {ALLOWED_TIME_RANGES.map((range) => (
             <button
               key={range}
               onClick={() => setTimeRange(range)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
                 timeRange === range
-                  ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm font-semibold'
-                  : 'text-[#66615C] dark:text-[#B2ADA7] hover:text-[#171615] dark:hover:text-[#F5F3F0]'
+                  ? 'bg-[#2F6B4F] dark:bg-[#E5E3E1] text-white dark:text-[#060606] shadow-sm font-semibold'
+                  : 'text-[#66615C] dark:text-[#B5B3B0] hover:text-[#171615] dark:hover:text-[#F0EEEC]'
               }`}
             >
               {range === 'today'
@@ -164,28 +164,28 @@ export const Overview = () => {
       {/* Quick Launchpad & Feature Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Activity Summary */}
-        <div className="lg:col-span-2 bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-6 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
+        <div className="lg:col-span-2 bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-6 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0]">
+              <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC]">
                 Feature Workload Distribution
               </h3>
-              <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
+              <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mt-0.5">
                 Relative throughput across core AI services in selected period
               </p>
             </div>
-            <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
+            <Sparkles className="w-4 h-4 text-[#2F6B4F] dark:text-[#F0584D]" />
           </div>
 
           <div className="space-y-4 pt-2">
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F5F3F0]">
+              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F0EEEC]">
                 <span>Resume Screenings</span>
-                <span className="text-[#66615C] dark:text-[#B2ADA7]">{kpis?.totalScreenings || 0} calls</span>
+                <span className="text-[#66615C] dark:text-[#B5B3B0]">{kpis?.totalScreenings || 0} calls</span>
               </div>
-              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#17171A] overflow-hidden">
                 <div
-                  className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full transition-all duration-500"
+                  className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min(100, Math.max(5, ((kpis?.totalScreenings || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
                   }}
@@ -194,13 +194,13 @@ export const Overview = () => {
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F5F3F0]">
+              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F0EEEC]">
                 <span>AI Mock Interview Sessions</span>
-                <span className="text-[#66615C] dark:text-[#B2ADA7]">{kpis?.totalInterviews || 0} sessions</span>
+                <span className="text-[#66615C] dark:text-[#B5B3B0]">{kpis?.totalInterviews || 0} sessions</span>
               </div>
-              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#17171A] overflow-hidden">
                 <div
-                  className="h-full bg-[#E7B65A] dark:bg-[#FFD078] rounded-full transition-all duration-500"
+                  className="h-full bg-[#E7B65A] dark:bg-[#E5E3E1] rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min(100, Math.max(5, ((kpis?.totalInterviews || 0) / Math.max(1, (kpis?.totalScreenings || 0) + (kpis?.totalInterviews || 0) + (kpis?.totalResumes || 0))) * 100))}%`,
                   }}
@@ -209,11 +209,11 @@ export const Overview = () => {
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F5F3F0]">
+              <div className="flex justify-between text-xs font-medium mb-1.5 text-[#171615] dark:text-[#F0EEEC]">
                 <span>Resume Builder Creations</span>
-                <span className="text-[#66615C] dark:text-[#B2ADA7]">{kpis?.totalResumes || 0} files</span>
+                <span className="text-[#66615C] dark:text-[#B5B3B0]">{kpis?.totalResumes || 0} files</span>
               </div>
-              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#F2F0ED] dark:bg-[#17171A] overflow-hidden">
                 <div
                   className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-500"
                   style={{
@@ -226,65 +226,65 @@ export const Overview = () => {
         </div>
 
         {/* Right Col: Mission Control Quick Actions */}
-        <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-6 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none flex flex-col justify-between">
+        <div className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-6 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-1">
+            <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC] mb-1">
               Operations Quick Links
             </h3>
-            <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mb-4">
+            <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mb-4">
               Immediate access to high-priority management consoles
             </p>
 
             <div className="space-y-2">
               <Link
                 to="/users"
-                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#171514] text-xs font-medium text-[#171615] dark:text-[#F5F3F0] transition-colors"
+                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] text-xs font-medium text-[#171615] dark:text-[#F0EEEC] transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
+                  <Users className="w-4 h-4 text-[#2F6B4F] dark:text-[#F0584D]" />
                   <span>Inspect Platform Users</span>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
               </Link>
 
               <Link
                 to="/audit-logs"
-                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#171514] text-xs font-medium text-[#171615] dark:text-[#F5F3F0] transition-colors"
+                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] text-xs font-medium text-[#171615] dark:text-[#F0EEEC] transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-[#2F6B4F] dark:text-[#FFD078]" />
+                  <ShieldAlert className="w-4 h-4 text-[#2F6B4F] dark:text-[#E5E3E1]" />
                   <span>Audit Security Ledger</span>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
               </Link>
 
               <Link
                 to="/ai-monitoring"
-                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#171514] text-xs font-medium text-[#171615] dark:text-[#F5F3F0] transition-colors"
+                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] text-xs font-medium text-[#171615] dark:text-[#F0EEEC] transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>AI Latency & Models</span>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
               </Link>
 
               <Link
                 to="/settings"
-                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#171514] text-xs font-medium text-[#171615] dark:text-[#F5F3F0] transition-colors"
+                className="flex items-center justify-between p-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] text-xs font-medium text-[#171615] dark:text-[#F0EEEC] transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#E7B65A] dark:text-[#FF9B32]" />
+                  <Clock className="w-4 h-4 text-[#E7B65A] dark:text-[#F47167]" />
                   <span>System Maintenance Flags</span>
                 </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
               </Link>
             </div>
           </div>
 
-          <div className="pt-4 mt-4 border-t border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#858079] dark:text-[#79736D] flex items-center justify-between">
+          <div className="pt-4 mt-4 border-t border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#858079] dark:text-[#8A8885] flex items-center justify-between">
             <span>Server Time:</span>
-            <span className="font-mono text-[#66615C] dark:text-[#B2ADA7]">
+            <span className="font-mono text-[#66615C] dark:text-[#B5B3B0]">
               {kpis?.serverTimestamp ? new Date(kpis.serverTimestamp).toLocaleTimeString() : '—'}
             </span>
           </div>

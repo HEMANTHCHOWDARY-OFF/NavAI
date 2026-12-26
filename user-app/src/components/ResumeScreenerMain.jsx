@@ -280,7 +280,7 @@ const ResumeScreenerMain = () => {
   const hasResults = atsScore !== null && screeningReport !== null;
 
   return (
-    <main className={`flex-1 min-w-0 w-full overflow-x-hidden pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24`}>
+    <main className={`flex-1 min-w-0 w-full overflow-x-hidden pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#060606] min-h-screen text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] pb-24`}>
       <div className="px-4 py-3 sm:p-6 md:p-10 max-w-6xl mx-auto">
 
         {/* Page header */}
@@ -498,8 +498,8 @@ const ResumeScreenerMain = () => {
           transition={{ duration: 0.4, delay: 0.18 }}
           className={`rounded-2xl md:rounded-3xl p-4 sm:p-7 border shadow-[0_4px_24px_rgba(23,34,27,0.03)] mb-8 flex flex-col md:flex-row items-center justify-between gap-4 transition-all ${
           hasResults 
-            ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] dark:from-[#1E1611] dark:to-[#151413] border-[#B7D5C2] dark:border-[#FF7028]/40' 
-            : 'bg-[#FFFFFF] dark:bg-[#141312] border-[#DDE3DD] dark:border-white/[0.16]'
+            ? 'bg-gradient-to-r from-[#FFFFFF] to-[#F2F7F4] dark:from-[#221615] dark:to-[#131316] border-[#B7D5C2] dark:border-[#F0584D]/40' 
+            : 'bg-[#FFFFFF] dark:bg-[#131316] border-[#DDE3DD] dark:border-white/[0.16]'
         }`}>
           <div className="flex items-center gap-3.5 w-full md:w-auto flex-1 min-w-0">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-colors flex-shrink-0 ${

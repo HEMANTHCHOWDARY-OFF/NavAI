@@ -60,10 +60,10 @@ export const AuditLogsSecurity = () => {
       accessor: 'actor_email',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.actor_email}>
+          <p className="font-semibold text-[#171615] dark:text-[#F0EEEC] truncate max-w-xs" title={row.actor_email}>
             {row.actor_email || 'System Daemon'}
           </p>
-          <p className="text-[11px] text-[#858079] dark:text-[#79736D] font-mono">
+          <p className="text-[11px] text-[#858079] dark:text-[#8A8885] font-mono">
             IP: {row.ip_address || 'Cloudflare Edge'}
           </p>
         </div>
@@ -74,10 +74,10 @@ export const AuditLogsSecurity = () => {
       accessor: 'action',
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-semibold text-[#2F6B4F] dark:text-[#FF7028]">
+          <span className="font-mono text-xs font-semibold text-[#2F6B4F] dark:text-[#F0584D]">
             {row.action}
           </span>
-          <p className="text-[10px] text-[#858079] dark:text-[#79736D] font-mono">
+          <p className="text-[10px] text-[#858079] dark:text-[#8A8885] font-mono">
             {row.resource_type}: {row.resource_id ? row.resource_id.substring(0, 8) : 'Global'}
           </p>
         </div>
@@ -92,7 +92,7 @@ export const AuditLogsSecurity = () => {
       header: 'Correlation ID',
       accessor: 'correlation_id',
       render: (row) => (
-        <span className="font-mono text-[11px] text-[#858079] dark:text-[#79736D] truncate max-w-[120px] block" title={row.correlation_id}>
+        <span className="font-mono text-[11px] text-[#858079] dark:text-[#8A8885] truncate max-w-[120px] block" title={row.correlation_id}>
           {row.correlation_id || '—'}
         </span>
       ),
@@ -101,7 +101,7 @@ export const AuditLogsSecurity = () => {
       header: 'Timestamp',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B5B3B0]">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -112,7 +112,7 @@ export const AuditLogsSecurity = () => {
       render: (row) => (
         <button
           onClick={() => setSelectedLog(row)}
-          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B2ADA7] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] hover:bg-[#FAF9F7] dark:hover:bg-[#171514] transition-colors"
+          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B5B3B0] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] transition-colors"
           title="Inspect Event Metadata"
         >
           <Eye className="w-3.5 h-3.5" />
@@ -124,10 +124,10 @@ export const AuditLogsSecurity = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
           Audit Logs & Security Ledger
         </h2>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
           Append-only, tamper-evident security records tracking privileged administrative operations, role modifications, and sensitive document access.
         </p>
       </div>
@@ -190,21 +190,21 @@ export const AuditLogsSecurity = () => {
       >
         {selectedLog && (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 space-y-1.5">
-              <p><strong>Event ID:</strong> <span className="font-mono text-[#171615] dark:text-[#F5F3F0]">{selectedLog.id}</span></p>
+            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1.5">
+              <p><strong>Event ID:</strong> <span className="font-mono text-[#171615] dark:text-[#F0EEEC]">{selectedLog.id}</span></p>
               <p><strong>Actor:</strong> {selectedLog.actor_email || 'System Process'}</p>
-              <p><strong>Action:</strong> <span className="font-mono font-bold text-[#2F6B4F] dark:text-[#FF7028]">{selectedLog.action}</span></p>
+              <p><strong>Action:</strong> <span className="font-mono font-bold text-[#2F6B4F] dark:text-[#F0584D]">{selectedLog.action}</span></p>
               <p><strong>Resource:</strong> {selectedLog.resource_type} ({selectedLog.resource_id || 'N/A'})</p>
               <p><strong>Outcome:</strong> <Badge variant={selectedLog.outcome}>{selectedLog.outcome}</Badge></p>
               <p><strong>IP Address:</strong> <span className="font-mono">{selectedLog.ip_address || 'Cloudflare Proxy'}</span></p>
-              <p><strong>User Agent:</strong> <span className="text-[11px] text-[#66615C] dark:text-[#B2ADA7]">{selectedLog.user_agent || 'Direct Worker API'}</span></p>
-              <p><strong>Correlation ID:</strong> <span className="font-mono text-[#858079] dark:text-[#79736D]">{selectedLog.correlation_id}</span></p>
+              <p><strong>User Agent:</strong> <span className="text-[11px] text-[#66615C] dark:text-[#B5B3B0]">{selectedLog.user_agent || 'Direct Worker API'}</span></p>
+              <p><strong>Correlation ID:</strong> <span className="font-mono text-[#858079] dark:text-[#8A8885]">{selectedLog.correlation_id}</span></p>
               <p><strong>Logged At:</strong> {new Date(selectedLog.created_at).toLocaleString()}</p>
             </div>
 
             <div>
-              <h5 className="font-semibold text-[#171615] dark:text-[#F5F3F0] mb-1.5">Sanitized Event Metadata:</h5>
-              <pre className="p-3 rounded-lg bg-[#111111] text-[#F5F3F0] font-mono text-[11px] overflow-x-auto border border-white/10">
+              <h5 className="font-semibold text-[#171615] dark:text-[#F0EEEC] mb-1.5">Sanitized Event Metadata:</h5>
+              <pre className="p-3 rounded-lg bg-[#101012] text-[#F0EEEC] font-mono text-[11px] overflow-x-auto border border-white/10">
                 {JSON.stringify(selectedLog.metadata || {}, null, 2)}
               </pre>
             </div>

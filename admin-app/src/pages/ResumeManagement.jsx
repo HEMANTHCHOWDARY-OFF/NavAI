@@ -61,14 +61,14 @@ export const ResumeManagement = () => {
       accessor: 'file_name',
       render: (row) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#D8E8DC]/60 dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#D8E8DC]/60 dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#F0584D] flex items-center justify-center flex-shrink-0">
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.file_name}>
+            <p className="font-semibold text-[#171615] dark:text-[#F0EEEC] truncate max-w-xs" title={row.file_name}>
               {row.file_name}
             </p>
-            <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] font-mono">
+            <p className="text-[11px] text-[#66615C] dark:text-[#B5B3B0] font-mono">
               {(row.file_size / 1024).toFixed(1)} KB · {row.file_type || 'application/pdf'}
             </p>
           </div>
@@ -80,10 +80,10 @@ export const ResumeManagement = () => {
       accessor: 'profiles',
       render: (row) => (
         <div>
-          <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
+          <span className="font-medium text-[#171615] dark:text-[#F0EEEC]">
             {row.profiles?.email || 'Registered User'}
           </span>
-          <p className="text-[11px] text-[#858079] dark:text-[#79736D]">
+          <p className="text-[11px] text-[#858079] dark:text-[#8A8885]">
             {row.profiles?.full_name || 'No name provided'}
           </p>
         </div>
@@ -93,7 +93,7 @@ export const ResumeManagement = () => {
       header: 'Private Storage Path',
       accessor: 'storage_path',
       render: (row) => (
-        <span className="font-mono text-[11px] text-[#66615C] dark:text-[#B2ADA7] truncate max-w-xs block" title={row.storage_path}>
+        <span className="font-mono text-[11px] text-[#66615C] dark:text-[#B5B3B0] truncate max-w-xs block" title={row.storage_path}>
           {row.storage_path}
         </span>
       ),
@@ -102,7 +102,7 @@ export const ResumeManagement = () => {
       header: 'Uploaded Date',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B5B3B0]">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -113,10 +113,10 @@ export const ResumeManagement = () => {
       render: (row) => (
         <button
           onClick={() => handleInspectDocument(row)}
-          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#171615] dark:text-[#F5F3F0] hover:bg-[#FAF9F7] dark:hover:bg-[#171514] text-xs font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#171615] dark:text-[#F0EEEC] hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] text-xs font-medium transition-colors"
           title="Inspect with Short-Lived Signed URL"
         >
-          <Lock className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF7028]" />
+          <Lock className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#F0584D]" />
           <span>Signed Access</span>
         </button>
       ),
@@ -126,10 +126,10 @@ export const ResumeManagement = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
           Resume Document Repository
         </h2>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
           Private user resume documents stored in encrypted Supabase storage. Never public; accessible only via temporary backend-authorized signed tokens.
         </p>
       </div>
@@ -167,7 +167,7 @@ export const ResumeManagement = () => {
               href={signedUrlData.signedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-1.5 px-4 rounded-lg bg-[#2F6B4F] hover:bg-[#23533c] dark:bg-[#FF7028] dark:hover:bg-[#FF9B32] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="py-1.5 px-4 rounded-lg bg-[#2F6B4F] hover:bg-[#23533c] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] dark:hover:opacity-95 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Document (60s Token)</span>
@@ -175,7 +175,7 @@ export const ResumeManagement = () => {
           ) : (
             <button
               onClick={() => setInspectResume(null)}
-              className="py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-xs text-[#66615C] dark:text-[#B2ADA7] hover:bg-[#FAF9F7]"
+              className="py-1.5 px-3 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-xs text-[#66615C] dark:text-[#B5B3B0] hover:bg-[#FAF9F7]"
             >
               Close
             </button>
@@ -183,17 +183,17 @@ export const ResumeManagement = () => {
         }
       >
         <div className="space-y-3">
-          <div className="p-3 rounded-xl bg-[#D8E8DC]/60 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-[#2F6B4F] dark:text-[#FFD078] text-xs flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-[#D8E8DC]/60 dark:bg-[#17171A] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 text-[#2F6B4F] dark:text-[#E5E3E1] text-xs flex items-start gap-2">
             <Lock className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Security Authorization Active</p>
-              <p className="mt-0.5 text-[#2F6B4F] dark:text-[#FFD078]">
+              <p className="mt-0.5 text-[#2F6B4F] dark:text-[#E5E3E1]">
                 A single-use, 60-second authenticated signed URL has been minted and an audit entry recorded.
               </p>
             </div>
           </div>
 
-          <div className="text-xs space-y-1.5 text-[#66615C] dark:text-[#B2ADA7]">
+          <div className="text-xs space-y-1.5 text-[#66615C] dark:text-[#B5B3B0]">
             <p><strong>Document:</strong> {inspectResume?.file_name}</p>
             <p><strong>Candidate:</strong> {inspectResume?.profiles?.email || 'User'}</p>
             <p><strong>Storage Path:</strong> <code className="font-mono text-[11px]">{inspectResume?.storage_path}</code></p>

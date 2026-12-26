@@ -346,14 +346,14 @@ export const CandidateVideoPanel = ({
       {/* Top Overlay Bar */}
       <div className="relative z-20 p-3 sm:p-3.5 flex items-center justify-between gap-2 pointer-events-none shrink-0">
         <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
-          <div className="w-2 h-2 rounded-full bg-[#176B55] border border-[#85E3BE] dark:bg-[#FF7028] dark:border-[#FF9B32]" />
+          <div className="w-2 h-2 rounded-full bg-[#176B55] border border-[#85E3BE] dark:bg-[#DC443C] dark:border-[#F47167]" />
           <span className="text-xs font-semibold text-white tracking-tight">You</span>
           <span className="text-[10px] font-mono text-white/60">• Candidate</span>
         </div>
 
         <div className="flex items-center gap-2 pointer-events-auto">
           <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10" title="Candidate microphone activity">
-            <svg className={`w-3.5 h-3.5 ${micMuted ? 'text-rose-400' : 'text-[#85E3BE] dark:text-[#FF9B32]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className={`w-3.5 h-3.5 ${micMuted ? 'text-rose-400' : 'text-[#85E3BE] dark:text-[#F47167]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {micMuted ? (
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z M3 3l18 18" />
               ) : (
@@ -368,7 +368,7 @@ export const CandidateVideoPanel = ({
                   <div
                     key={idx}
                     className={`w-1 rounded-full transition-all duration-75 ${
-                      isActive ? 'bg-[#22A06B] dark:bg-[#FF7028] h-3' : 'bg-white/20 h-1'
+                      isActive ? 'bg-[#22A06B] dark:bg-[#DC443C] h-3' : 'bg-white/20 h-1'
                     }`}
                   />
                 );
@@ -389,7 +389,7 @@ export const CandidateVideoPanel = ({
       {(!cameraEnabled || permissionState !== 'granted') && (
         <div className="flex-1 min-h-0 relative z-10 px-3 sm:px-4 py-1 flex flex-col items-center justify-center">
           <div className="flex flex-col items-center text-center space-y-1 sm:space-y-2">
-            <div className="w-9 h-9 sm:w-20 sm:h-20 rounded-full bg-[#176B55]/30 dark:bg-[#FF7028]/25 border-2 border-[#176B55]/50 dark:border-[#FF7028]/45 flex items-center justify-center text-white text-sm sm:text-2xl font-bold font-mono shadow-inner shrink-0">
+            <div className="w-9 h-9 sm:w-20 sm:h-20 rounded-full bg-[#176B55]/30 dark:bg-[#F0584D]/25 border-2 border-[#176B55]/50 dark:border-[#F0584D]/45 flex items-center justify-center text-white text-sm sm:text-2xl font-bold font-mono shadow-inner shrink-0">
               {initials}
             </div>
 
@@ -403,7 +403,7 @@ export const CandidateVideoPanel = ({
                 <button
                   type="button"
                   onClick={() => requestWebcam(true)}
-                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#DC443C] dark:hover:bg-[#C83B34] text-white transition-all shadow-sm cursor-pointer"
                 >
                   Allow Camera
                 </button>
@@ -413,7 +413,7 @@ export const CandidateVideoPanel = ({
                 <button
                   type="button"
                   onClick={() => requestWebcam(true)}
-                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#DC443C] dark:hover:bg-[#C83B34] text-white transition-all shadow-sm cursor-pointer"
                 >
                   Retry Camera
                 </button>
@@ -432,7 +432,7 @@ export const CandidateVideoPanel = ({
                 <button
                   type="button"
                   onClick={handleVideoButtonClick}
-                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+                  className="text-[11px] sm:text-xs font-semibold px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#DC443C] dark:hover:bg-[#C83B34] text-white transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />

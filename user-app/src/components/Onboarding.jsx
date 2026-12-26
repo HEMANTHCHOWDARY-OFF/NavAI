@@ -125,8 +125,8 @@ const Onboarding = () => {
     <div className="app-shell min-h-screen bg-[#F7F8F3] text-[#17221B] flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden selection:bg-[#D8E8DC] selection:text-[#17221B] font-['Inter',sans-serif]">
       <AppAmbientBackground />
       {/* Background ambient accents */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#E7B65A]/15 dark:bg-[#A63812]/15 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
+      <div className="dark:hidden absolute top-0 right-0 w-96 h-96 bg-[#D8E8DC]/60 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+      <div className="dark:hidden absolute bottom-0 left-0 w-96 h-96 bg-[#E7B65A]/15 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
       {/* Top Header Bar */}
       <header className="max-w-3xl w-full mx-auto flex items-center justify-between z-10 mb-6">
@@ -143,7 +143,7 @@ const Onboarding = () => {
             <span className="text-base font-bold tracking-tight text-[#17221B]">
               Nav<span className="text-[#2F6B4F]">AI</span>
             </span>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32] ml-2 px-2.5 py-0.5 rounded-full bg-[#D8E8DC]/70 dark:bg-[#FF7028]/15 border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167] ml-2 px-2.5 py-0.5 rounded-full bg-[#D8E8DC]/70 dark:bg-[#F0584D]/15 border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
               Setup
             </span>
           </div>
@@ -154,7 +154,7 @@ const Onboarding = () => {
           <button
             type="button"
             onClick={handleSkip}
-            className="text-xs text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] font-medium transition-colors flex items-center gap-1"
+            className="text-xs text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] font-medium transition-colors flex items-center gap-1"
           >
             <span>Skip for now</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -178,9 +178,9 @@ const Onboarding = () => {
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full bg-[#F7F8F3] dark:bg-[#111111] h-2 rounded-full overflow-hidden border border-[#DDE3DD] dark:border-white/10">
+          <div className="w-full bg-[#F7F8F3] dark:bg-[#101012] h-2 rounded-full overflow-hidden border border-[#DDE3DD] dark:border-white/10">
             <motion.div
-              className="bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] h-full rounded-full"
+              className="bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] h-full rounded-full"
               initial={{ width: 0 }}
               animate={{ width: `${(currentStep / totalSteps) * 100}%` }}
               transition={{ duration: 0.35, ease: 'easeInOut' }}
@@ -199,19 +199,19 @@ const Onboarding = () => {
                 }}
                 className={`flex items-center space-x-1.5 text-[11px] font-mono transition-colors ${
                   s === currentStep
-                    ? 'text-[#2F6B4F] dark:text-[#FF9B32] font-bold'
+                    ? 'text-[#2F6B4F] dark:text-[#F47167] font-bold'
                     : s < currentStep
-                    ? 'text-[#17221B] dark:text-[#E8E6E3] hover:text-[#2F6B4F] dark:hover:text-[#FF7028]'
-                    : 'text-[#8C968E] dark:text-[#79736D] cursor-not-allowed'
+                    ? 'text-[#17221B] dark:text-[#E5E3E1] hover:text-[#2F6B4F] dark:hover:text-[#F0584D]'
+                    : 'text-[#8C968E] dark:text-[#8A8885] cursor-not-allowed'
                 }`}
               >
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
                     s === currentStep
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white font-bold'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white font-bold'
                       : s < currentStep
-                      ? 'bg-[#D8E8DC] dark:bg-[#FF7028]/20 text-[#2F6B4F] dark:text-[#FF9B32]'
-                      : 'bg-[#F7F8F3] dark:bg-[#111111] text-[#8C968E] dark:text-[#79736D] border border-[#DDE3DD] dark:border-white/10'
+                      ? 'bg-[#D8E8DC] dark:bg-[#F0584D]/20 text-[#2F6B4F] dark:text-[#F47167]'
+                      : 'bg-[#F7F8F3] dark:bg-[#101012] text-[#8C968E] dark:text-[#8A8885] border border-[#DDE3DD] dark:border-white/10'
                   }`}
                 >
                   {s < currentStep ? <Check className="w-3 h-3" strokeWidth={2.5} /> : s}
@@ -256,7 +256,7 @@ const Onboarding = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32] font-semibold block mb-1">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167] font-semibold block mb-1">
                   Discovery
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#17221B] tracking-tight">
@@ -281,20 +281,20 @@ const Onboarding = () => {
                       }}
                       className={`group relative flex flex-col items-center justify-center p-4 rounded-2xl border text-center transition-all ${
                         isSelected
-                          ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/50 dark:bg-[#FF7028]/10 text-[#17221B] dark:text-[#F5F3F0] ring-1 ring-[#2F6B4F] dark:ring-[#FF7028] shadow-sm font-semibold'
-                          : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#111111] text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 hover:bg-white dark:hover:bg-[#171514]'
+                          ? 'border-[#2F6B4F] dark:border-[#F0584D] bg-[#D8E8DC]/50 dark:bg-[#F0584D]/10 text-[#17221B] dark:text-[#F0EEEC] ring-1 ring-[#2F6B4F] dark:ring-[#F0584D] shadow-sm font-semibold'
+                          : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#101012] text-[#17221B] dark:text-[#F0EEEC] hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 hover:bg-white dark:hover:bg-[#17171A]'
                       }`}
                     >
                       {isSelected && (
-                        <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028] text-white flex items-center justify-center">
+                        <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C] text-white flex items-center justify-center">
                           <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
                         </span>
                       )}
                       <div
                         className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 border transition-colors ${
                           isSelected
-                            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] border-transparent text-white'
-                            : 'bg-white dark:bg-[#1A1918] border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF9B32] group-hover:border-[#2F6B4F]/30'
+                            ? 'bg-[#2F6B4F] dark:bg-[#DC443C] border-transparent text-white'
+                            : 'bg-white dark:bg-[#1A1918] border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#F47167] group-hover:border-[#2F6B4F]/30'
                         }`}
                       >
                         <IconComponent className="w-4 h-4" strokeWidth={1.9} />
@@ -341,30 +341,30 @@ const Onboarding = () => {
                       }}
                       className={`cursor-pointer rounded-2xl p-4 sm:p-5 border transition-all relative flex flex-col justify-between ${
                         isSelected
-                          ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/40 dark:bg-[#FF7028]/10 ring-2 ring-[#2F6B4F] dark:ring-[#FF7028] shadow-sm'
-                          : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#111111] hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 hover:bg-white dark:hover:bg-[#171514]'
+                          ? 'border-[#2F6B4F] dark:border-[#F0584D] bg-[#D8E8DC]/40 dark:bg-[#F0584D]/10 ring-2 ring-[#2F6B4F] dark:ring-[#F0584D] shadow-sm'
+                          : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#101012] hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 hover:bg-white dark:hover:bg-[#17171A]'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">{stage.title}</span>
+                        <span className="text-sm font-bold text-[#17221B] dark:text-[#F0EEEC]">{stage.title}</span>
                         <span
                           className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
                             isSelected
-                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white font-semibold'
-                              : 'bg-white dark:bg-[#1A1918] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                              ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white font-semibold'
+                              : 'bg-white dark:bg-[#1A1918] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                           }`}
                         >
                           {stage.badge}
                         </span>
                       </div>
-                      <p className="text-xs text-[#667168] dark:text-[#9A958E] leading-relaxed">
+                      <p className="text-xs text-[#667168] dark:text-[#969491] leading-relaxed">
                         {stage.subtitle}
                       </p>
                       <div className="mt-3 flex items-center justify-end">
                         <span
                           className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${
                             isSelected
-                              ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
+                              ? 'border-[#2F6B4F] dark:border-[#F0584D] bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
                               : 'border-[#DDE3DD] dark:border-white/20 bg-white dark:bg-[#1A1918]'
                           }`}
                         >
@@ -400,7 +400,7 @@ const Onboarding = () => {
               <button
                 type="button"
                 onClick={handleNext}
-                className="px-7 py-3 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-white text-xs font-semibold shadow-sm dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] transition-all flex items-center gap-2"
+                className="px-7 py-3 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 text-white text-xs font-semibold shadow-sm dark:shadow-[0_4px_20px_rgba(236,76,69,0.35)] transition-all flex items-center gap-2"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -410,7 +410,7 @@ const Onboarding = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isLoading}
-                className="px-8 py-3 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] transition-all flex items-center space-x-2 disabled:opacity-50"
+                className="px-8 py-3 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(236,76,69,0.35)] transition-all flex items-center space-x-2 disabled:opacity-50"
               >
                 {isLoading ? (
                   <>

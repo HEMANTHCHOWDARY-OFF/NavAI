@@ -44,10 +44,10 @@ export const AIInterviewManagement = () => {
       accessor: 'role',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.role}>
+          <p className="font-semibold text-[#171615] dark:text-[#F0EEEC] truncate max-w-xs" title={row.role}>
             {row.role || 'General Software Engineering'}
           </p>
-          <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] font-mono">
+          <p className="text-[11px] text-[#66615C] dark:text-[#B5B3B0] font-mono">
             {row.category || 'Technical'} · {row.difficulty || 'Intermediate'} · {row.language?.toUpperCase() || 'EN'}
           </p>
         </div>
@@ -57,7 +57,7 @@ export const AIInterviewManagement = () => {
       header: 'Candidate',
       accessor: 'profiles',
       render: (row) => (
-        <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
+        <span className="font-medium text-[#171615] dark:text-[#F0EEEC]">
           {row.profiles?.email || 'Candidate'}
         </span>
       ),
@@ -71,8 +71,8 @@ export const AIInterviewManagement = () => {
       header: 'Vocal Duration',
       accessor: 'duration_seconds',
       render: (row) => (
-        <div className="flex items-center gap-1.5 text-xs font-mono text-[#66615C] dark:text-[#B2ADA7]">
-          <Clock className="w-3.5 h-3.5 text-[#858079] dark:text-[#79736D]" />
+        <div className="flex items-center gap-1.5 text-xs font-mono text-[#66615C] dark:text-[#B5B3B0]">
+          <Clock className="w-3.5 h-3.5 text-[#858079] dark:text-[#8A8885]" />
           <span>{Math.floor((row.duration_seconds || 0) / 60)}m {(row.duration_seconds || 0) % 60}s</span>
         </div>
       ),
@@ -81,7 +81,7 @@ export const AIInterviewManagement = () => {
       header: 'Turns',
       accessor: 'turns_count',
       render: (row) => (
-        <span className="font-mono text-xs text-[#171615] dark:text-[#F5F3F0]">
+        <span className="font-mono text-xs text-[#171615] dark:text-[#F0EEEC]">
           {row.turns_count || 0} turns
         </span>
       ),
@@ -90,7 +90,7 @@ export const AIInterviewManagement = () => {
       header: 'Conducted At',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B5B3B0]">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -101,7 +101,7 @@ export const AIInterviewManagement = () => {
       render: (row) => (
         <button
           onClick={() => setSelectedInterview(row)}
-          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B2ADA7] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] hover:bg-[#FAF9F7] dark:hover:bg-[#171514] transition-colors"
+          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B5B3B0] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] transition-colors"
           title="Inspect Session"
         >
           <Eye className="w-3.5 h-3.5" />
@@ -113,10 +113,10 @@ export const AIInterviewManagement = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
           AI Mock Interview Management
         </h2>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
           Supervise vocal drills, completion rates, and AI session performance while preserving candidate privacy.
         </p>
       </div>
@@ -168,15 +168,15 @@ export const AIInterviewManagement = () => {
       >
         {selectedInterview && (
           <div className="space-y-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1">
               <p><strong>Role:</strong> {selectedInterview.role}</p>
               <p><strong>Candidate:</strong> {selectedInterview.profiles?.email}</p>
               <p><strong>Status:</strong> <Badge variant={selectedInterview.status}>{selectedInterview.status}</Badge></p>
               <p><strong>Turns Exchanged:</strong> <span className="font-mono">{selectedInterview.turns_count || 0}</span></p>
-              <p><strong>Evaluation Score:</strong> <span className="font-bold text-[#2F6B4F] dark:text-[#FF7028] font-mono">{selectedInterview.score ?? '—'}/100</span></p>
+              <p><strong>Evaluation Score:</strong> <span className="font-bold text-[#2F6B4F] dark:text-[#F0584D] font-mono">{selectedInterview.score ?? '—'}/100</span></p>
             </div>
 
-            <div className="p-3 rounded-lg bg-[#F2F0ED] dark:bg-[#171514] text-[#66615C] dark:text-[#B2ADA7] text-[11px] leading-relaxed">
+            <div className="p-3 rounded-lg bg-[#F2F0ED] dark:bg-[#17171A] text-[#66615C] dark:text-[#B5B3B0] text-[11px] leading-relaxed">
               <strong>Privacy Protection Note:</strong> In compliance with security standards, full conversational audio streams and private candidate speech transcripts are not exposed in default administrative dashboards.
             </div>
           </div>

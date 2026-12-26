@@ -18,16 +18,16 @@ export const FAQSection = () => {
       <div className="max-w-4xl mx-auto">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
-          <span className="text-xs font-mono tracking-widest text-[#2F6B4F] dark:text-[#FF7028] uppercase font-semibold block mb-3">
+          <span className="text-xs font-mono tracking-widest text-[#2F6B4F] dark:text-[#F0584D] uppercase font-semibold block mb-3">
             FAQ
           </span>
           <h2
             id="faq-heading"
-            className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-tight"
+            className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] leading-tight"
           >
             Frequently Asked Questions
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-[#667168] dark:text-[#B5B3B0] leading-relaxed">
             Everything you need to know about getting started with NavAI.
           </p>
         </div>
@@ -44,7 +44,7 @@ export const FAQSection = () => {
                 key={item.q}
                 className={`transition-colors duration-200 ${
                   isOpen
-                    ? 'bg-[#FAF9F7]/80 dark:bg-[#141210]'
+                    ? 'bg-[#FAF9F7]/80 dark:bg-[#131316]'
                     : 'hover:bg-[#FAF9F7]/50 dark:hover:bg-white/[0.02]'
                 }`}
               >
@@ -54,17 +54,17 @@ export const FAQSection = () => {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => handleToggle(idx)}
-                  className="w-full flex items-center justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028] cursor-pointer"
+                  className="w-full flex items-center justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D] cursor-pointer"
                 >
-                  <span className="text-sm sm:text-base font-medium text-[#17221B] dark:text-[#F5F3F0] leading-snug">
+                  <span className="text-sm sm:text-base font-medium text-[#17221B] dark:text-[#F0EEEC] leading-snug">
                     {item.q}
                   </span>
                   <span
                     aria-hidden="true"
                     className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border transition-colors duration-200 ${
                       isOpen
-                        ? 'bg-[#2F6B4F] dark:bg-[#FF7028] border-[#2F6B4F] dark:border-[#FF7028] text-white'
-                        : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B2ADA7]'
+                        ? 'bg-[#2F6B4F] dark:bg-[#DC443C] border-[#2F6B4F] dark:border-[#F0584D] text-white'
+                        : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#B5B3B0]'
                     }`}
                   >
                     <svg
@@ -96,7 +96,7 @@ export const FAQSection = () => {
                       className="overflow-hidden"
                     >
                       <div className="px-5 sm:px-7 pb-5 pt-0.5">
-                        <p className="text-sm text-[#667168] dark:text-[#B2ADA7] leading-relaxed">
+                        <p className="text-sm text-[#667168] dark:text-[#B5B3B0] leading-relaxed">
                           {item.a}
                         </p>
                       </div>

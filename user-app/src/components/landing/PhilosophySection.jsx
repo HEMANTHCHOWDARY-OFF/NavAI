@@ -48,18 +48,18 @@ export const PhilosophySection = () => {
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
           <div>
-            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#969491] mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
               How it works
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] leading-[1.05]">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] leading-[1.05]">
               Four stages, built to work{' '}
-              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal">
+              <span className="text-[#2F6B4F] dark:text-[#F0584D] italic font-normal">
                 together.
               </span>
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A39E93] max-w-md leading-relaxed">
+          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A8A6A3] max-w-md leading-relaxed">
             Every step feeds the next—from sharpening your resume and closing skill gaps to walking into the interview room ready to speak clearly.
           </p>
         </div>
@@ -75,30 +75,30 @@ export const PhilosophySection = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.5, delay: idx * 0.08 }}
-                className="group relative p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/50 dark:hover:border-[#FF7028]/50 transition-all duration-300 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none flex flex-col justify-between"
+                className="group relative p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/50 dark:hover:border-[#F0584D]/50 transition-all duration-300 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
-                    <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#F0584D]/15 text-[#2F6B4F] dark:text-[#F0584D] flex items-center justify-center">
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-mono text-[#667168] dark:text-[#8E8B85] group-hover:text-[#2F6B4F] dark:group-hover:text-[#FF7028] transition-colors">
+                    <span className="text-xs font-mono text-[#667168] dark:text-[#969491] group-hover:text-[#2F6B4F] dark:group-hover:text-[#F0584D] transition-colors">
                       {step.number}
                     </span>
                   </div>
 
-                  <span className="text-[11px] font-mono text-[#2F6B4F] dark:text-[#FF9B32] block mb-1">
+                  <span className="text-[11px] font-mono text-[#2F6B4F] dark:text-[#F47167] block mb-1">
                     {step.subtitle}
                   </span>
-                  <h3 className="text-xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight font-['Inter',sans-serif] mb-3">
+                  <h3 className="text-xl font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight font-['Inter',sans-serif] mb-3">
                     {step.title}
                   </h3>
-                  <p className="text-xs sm:text-[13px] text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                     {step.description}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[#DDE3DD]/70 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                <div className="mt-6 pt-4 border-t border-[#DDE3DD]/70 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-[#667168] dark:text-[#969491]">
                   <span>Stage {step.number}</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-[#DDE3DD] dark:bg-white/20 group-hover:bg-[#E7B65A] transition-colors" />
                 </div>

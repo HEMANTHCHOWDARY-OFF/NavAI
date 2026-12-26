@@ -2161,7 +2161,7 @@ const AIInterviewSession = ({
     sessionState === 'concluding' || hasConcludedRef.current || isConcludingRef.current;
 
   return (
-    <div className="relative flex flex-col h-full w-full bg-[#F7F9FC] dark:bg-[#050505] text-[#172B2A] dark:text-[#F5F3F0] font-['Inter',sans-serif] overflow-hidden select-none">
+    <div className="relative flex flex-col h-full w-full bg-[#F7F9FC] dark:bg-[#060606] text-[#172B2A] dark:text-[#F0EEEC] font-['Inter',sans-serif] overflow-hidden select-none">
       {/* 1. Top Navigation Bar */}
       <InterviewHeader
         interviewType={interviewType}
@@ -2177,14 +2177,14 @@ const AIInterviewSession = ({
 
       {/* Presence check banner */}
       {presenceCheckActive && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-amber-50 dark:bg-[#2A1E14] border-b border-amber-200 dark:border-[#FF9B32]/30 text-xs text-amber-900 dark:text-[#FFD078] flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-2 bg-amber-50 dark:bg-[#221A1A] border-b border-amber-200 dark:border-[#F47167]/30 text-xs text-amber-900 dark:text-[#E5E3E1] flex-shrink-0">
           <span>
             Are you still there? The interview will end in <strong>{presenceSecondsRemaining}s</strong> without a response.
           </span>
           <button
             type="button"
             onClick={() => handleDismissPresenceCheck(true)}
-            className="px-3 py-1 rounded-full bg-[#176B55] dark:bg-[#FF7028] text-white font-semibold cursor-pointer"
+            className="px-3 py-1 rounded-full bg-[#176B55] dark:bg-[#DC443C] text-white font-semibold cursor-pointer"
           >
             I'm here
           </button>
@@ -2223,14 +2223,14 @@ const AIInterviewSession = ({
       )}
 
       {/* Mobile Screen Tab Switcher */}
-      <div className="flex lg:hidden items-center justify-center p-2 bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 gap-2 flex-shrink-0">
+      <div className="flex lg:hidden items-center justify-center p-2 bg-[#FFFFFF] dark:bg-[#101012] border-b border-[#E4EAE8] dark:border-white/10 gap-2 flex-shrink-0">
         <button
           type="button"
           onClick={() => setMobileTab('video')}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             mobileTab === 'video'
-              ? 'bg-[#176B55] dark:bg-[#FF7028] text-white shadow-xs'
-              : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91]'
+              ? 'bg-[#176B55] dark:bg-[#DC443C] text-white shadow-xs'
+              : 'bg-[#F7F9FC] dark:bg-[#1C1C20] text-[#667784] dark:text-[#8E9B91]'
           }`}
         >
           📹 Video Feeds
@@ -2240,8 +2240,8 @@ const AIInterviewSession = ({
           onClick={() => setMobileTab('chat')}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             mobileTab === 'chat'
-              ? 'bg-[#176B55] dark:bg-[#FF7028] text-white shadow-xs'
-              : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91]'
+              ? 'bg-[#176B55] dark:bg-[#DC443C] text-white shadow-xs'
+              : 'bg-[#F7F9FC] dark:bg-[#1C1C20] text-[#667784] dark:text-[#8E9B91]'
           }`}
         >
           💬 Interview Chat ({messages.length})
@@ -2331,7 +2331,7 @@ const AIInterviewSession = ({
 
       {/* Mobile status banner (visible on Video Feeds tab for actionable mic/audio feedback) */}
       {mobileTab === 'video' && statusMessage && (
-        <div className="lg:hidden px-3 py-2 bg-[#F7F9FC] dark:bg-[#161616] border-t border-[#E4EAE8] dark:border-white/10 flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#B2ADA7] flex-shrink-0">
+        <div className="lg:hidden px-3 py-2 bg-[#F7F9FC] dark:bg-[#161619] border-t border-[#E4EAE8] dark:border-white/10 flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#B5B3B0] flex-shrink-0">
           <span className="flex-1 leading-snug">{statusMessage}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {/open in chrome|blocked|in-app/i.test(statusMessage) &&
@@ -2351,7 +2351,7 @@ const AIInterviewSession = ({
                   setStatusMessage('');
                   setMobileTab('chat');
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#176B55] dark:bg-[#FF7028] text-white font-semibold text-[11px] cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#176B55] dark:bg-[#DC443C] text-white font-semibold text-[11px] cursor-pointer"
               >
                 Type Answer
               </button>
@@ -2372,7 +2372,7 @@ const AIInterviewSession = ({
       <div
         className={`${
           mobileTab === 'video' ? 'flex lg:hidden' : 'hidden'
-        } p-2.5 bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-t border-[#E4EAE8] dark:border-white/10 items-center justify-between gap-2 z-30 flex-shrink-0`}
+        } p-2.5 bg-white/95 dark:bg-[#101012]/95 backdrop-blur-md border-t border-[#E4EAE8] dark:border-white/10 items-center justify-between gap-2 z-30 flex-shrink-0`}
       >
         <div className="flex items-center gap-2 min-w-0">
           {sessionState === 'listening' ? (
@@ -2411,7 +2411,7 @@ const AIInterviewSession = ({
             <button
               type="button"
               onClick={cancelRecording}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#667784] dark:text-[#8E9B91] border border-[#E4EAE8] dark:border-white/10 touch-target cursor-pointer"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1C1C20] text-[#667784] dark:text-[#8E9B91] border border-[#E4EAE8] dark:border-white/10 touch-target cursor-pointer"
               title="Cancel recording"
             >
               Cancel
@@ -2420,7 +2420,7 @@ const AIInterviewSession = ({
             <button
               type="button"
               onClick={() => setMobileTab('chat')}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0] border border-[#E4EAE8] dark:border-white/10 touch-target flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F7F9FC] dark:bg-[#1C1C20] text-[#172B2A] dark:text-[#F0EEEC] border border-[#E4EAE8] dark:border-white/10 touch-target flex items-center gap-1.5 cursor-pointer"
               title="Type your answer in chat"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2441,7 +2441,7 @@ const AIInterviewSession = ({
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all touch-target flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer ${
               sessionState === 'listening'
                 ? 'bg-rose-600 text-white animate-pulse hover:bg-rose-700'
-                : 'bg-[#176B55] dark:bg-[#FF7028] text-white hover:opacity-90'
+                : 'bg-[#176B55] dark:bg-[#DC443C] text-white hover:opacity-90'
             }`}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

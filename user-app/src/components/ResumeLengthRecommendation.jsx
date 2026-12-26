@@ -33,17 +33,17 @@ const ResumeLengthRecommendation = ({
   return (
     <section
       aria-label="Resume Length Recommendation"
-      className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-[0_2px_12px_rgba(23,34,27,0.02)]"
+      className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-[0_2px_12px_rgba(23,34,27,0.02)]"
     >
       {/* Top Row: Personalized Recommendation + Preferred Length Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
-            <h2 className="text-[13px] sm:text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+            <h2 className="text-[13px] sm:text-base font-semibold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
               Resume Length
             </h2>
             {guideline ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#FF7028]/15 text-[#17221B] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-[#D8E8DC]/70 dark:bg-[#F0584D]/15 text-[#17221B] dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
                 {guideline.category}: {recommendedLabel}
               </span>
             ) : (
@@ -76,7 +76,7 @@ const ResumeLengthRecommendation = ({
               id="preferred-resume-length"
               value={preferredLength}
               onChange={(e) => onPreferredLengthChange(e.target.value)}
-              className="w-full sm:w-auto px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/15 bg-[#F7F8F3] dark:bg-[#1A1A1A] text-xs sm:text-sm font-medium text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40"
+              className="w-full sm:w-auto px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/15 bg-[#F7F8F3] dark:bg-[#1C1C20] text-xs sm:text-sm font-medium text-[#17221B] dark:text-[#F0EEEC] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/40"
             >
               {PREFERRED_LENGTH_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -104,7 +104,7 @@ const ResumeLengthRecommendation = ({
           role="status"
           className={`mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border ${
             fitStatus === 'exceeds_one_page' || fitStatus === 'exceeds_target'
-              ? 'bg-[#FFFBEB] dark:bg-[#2A2210] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
+              ? 'bg-[#FFFBEB] dark:bg-[#232327] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
               : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#E5DDD4]'
           }`}
         >
@@ -124,10 +124,10 @@ const ResumeLengthRecommendation = ({
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-[#F7F8F3] dark:bg-white/5 border-b border-[#DDE3DD] dark:border-white/10">
-                    <th className="py-2 px-3 font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    <th className="py-2 px-3 font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                       Candidate Category
                     </th>
-                    <th className="py-2 px-3 font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    <th className="py-2 px-3 font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                       Recommended Length
                     </th>
                   </tr>
@@ -140,12 +140,12 @@ const ResumeLengthRecommendation = ({
                         key={row.id}
                         className={
                           isActive
-                            ? 'bg-[#D8E8DC]/40 dark:bg-[#FF7028]/15 font-medium text-[#17221B] dark:text-[#F5F2EE]'
+                            ? 'bg-[#D8E8DC]/40 dark:bg-[#F0584D]/15 font-medium text-[#17221B] dark:text-[#F0EEEC]'
                             : 'text-[#17221B] dark:text-[#E5E7EB]'
                         }
                       >
                         <td className="py-2 px-3">{row.category}</td>
-                        <td className="py-2 px-3 text-[#2F6B4F] dark:text-[#FF9B32]">
+                        <td className="py-2 px-3 text-[#2F6B4F] dark:text-[#F47167]">
                           {row.recommendedLength}
                         </td>
                       </tr>

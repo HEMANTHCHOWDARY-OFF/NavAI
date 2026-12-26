@@ -69,7 +69,7 @@ const AuthShowcasePanel = ({ mode = 'login' }) => {
       </div>
 
       {/* Minimal Bottom Tagline */}
-      <p className="relative z-10 pt-3 text-center text-[10.5px] font-mono font-semibold uppercase tracking-[0.18em] text-[#2F6B4F] dark:text-[#FF9B32]">
+      <p className="relative z-10 pt-3 text-center text-[10.5px] font-mono font-semibold uppercase tracking-[0.18em] text-[#2F6B4F] dark:text-[#F47167]">
         {content.tagline}
       </p>
     </div>

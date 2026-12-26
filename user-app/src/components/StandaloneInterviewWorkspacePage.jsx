@@ -344,7 +344,7 @@ const StandaloneInterviewWorkspacePage = () => {
   // Step 2: Modern Real-Time AI Interview Interface (Full-Screen Viewport with 60/40 Split)
   if (currentStep === 2 && activeInterview) {
     return (
-      <div className="fixed inset-0 z-30 w-full h-full min-h-screen flex flex-col overflow-hidden bg-[#F7F9FC] dark:bg-[#050505]">
+      <div className="fixed inset-0 z-30 w-full h-full min-h-screen flex flex-col overflow-hidden bg-[#F7F9FC] dark:bg-[#060606]">
         <AIInterviewSession
           interviewData={activeInterview}
           onEndInterview={() => handleCloseAndReturnToDashboard(false)}
@@ -357,7 +357,7 @@ const StandaloneInterviewWorkspacePage = () => {
   }
 
   return (
-    <div className="app-shell min-h-screen bg-[#F7F8F3] dark:bg-[#070709] text-[#17221B] dark:text-[#F5F2EE] font-['Inter',sans-serif] flex flex-col selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 relative overflow-x-hidden">
+    <div className="app-shell min-h-screen bg-[#F7F8F3] dark:bg-[#060606] text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] flex flex-col selection:bg-[#D8E8DC] dark:selection:bg-[#F0584D]/30 relative overflow-x-hidden">
       <AppAmbientBackground />
       
       {/* Minimal Standalone Header: Brand Mark, Status & Theme Changer */}
@@ -374,8 +374,8 @@ const StandaloneInterviewWorkspacePage = () => {
                 <circle cx="16" cy="16" r="2" fill="#E7B65A" />
               </svg>
             </div>
-            <span className="text-sm font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
-              Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+            <span className="text-sm font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC]">
+              Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
             </span>
           </div>
 
@@ -383,7 +383,7 @@ const StandaloneInterviewWorkspacePage = () => {
 
           {/* Session Round & Voice Badges */}
           <div className="hidden sm:flex items-center gap-2">
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF7F1] dark:bg-[#2A1A12] text-[#1B6344] dark:text-[#FF9B32] border border-[#CCE5D5] dark:border-[#FF7028]/30">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EEF7F1] dark:bg-[#261716] text-[#1B6344] dark:text-[#F47167] border border-[#CCE5D5] dark:border-[#F0584D]/30">
               {selectedOptions.interviewType} Round
             </span>
             <span className="text-xs font-mono text-[#667168] dark:text-[#8E9B91]">
@@ -402,7 +402,7 @@ const StandaloneInterviewWorkspacePage = () => {
           <button
             type="button"
             onClick={() => handleCloseAndReturnToDashboard(false)}
-            className="text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#1A1A1A] hover:bg-[#F7F8F3] dark:hover:bg-[#252525] text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+            className="text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#1C1C20] hover:bg-[#F7F8F3] dark:hover:bg-[#252525] text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             title="Exit standalone interview and return to dashboard"
           >
             <span className="sm:hidden">← Exit</span>
@@ -418,22 +418,22 @@ const StandaloneInterviewWorkspacePage = () => {
         {currentStep === 1 && (
           <div className="w-full">
             {!creditBlocked && (isLoading || (setupPayload.autoStart && !activeInterview)) ? (
-              <div className="bg-white dark:bg-[#111111] rounded-3xl p-8 sm:p-12 border border-[#DDE3DD] dark:border-white/10 shadow-sm max-w-xl mx-auto text-center flex flex-col items-center justify-center space-y-6">
+              <div className="bg-white dark:bg-[#101012] rounded-3xl p-8 sm:p-12 border border-[#DDE3DD] dark:border-white/10 shadow-sm max-w-xl mx-auto text-center flex flex-col items-center justify-center space-y-6">
                 <div className="relative">
-                  <div className="w-20 h-20 rounded-full border-4 border-[#2F6B4F]/20 dark:border-[#FF7028]/20 border-t-[#2F6B4F] dark:border-t-[#FF7028] animate-spin" />
+                  <div className="w-20 h-20 rounded-full border-4 border-[#2F6B4F]/20 dark:border-[#F0584D]/20 border-t-[#2F6B4F] dark:border-t-[#F0584D] animate-spin" />
                   <div className="absolute inset-0 flex items-center justify-center text-2xl">
                     🎙️
                   </div>
                 </div>
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F0EEEC]">
                     Connecting to {interviewerDisplayName}...
                   </h2>
                   <p className="text-sm text-[#5C6E62] dark:text-[#8E9B91] mt-1.5 max-w-md mx-auto">
                     Calibrating {selectedOptions.interviewType} questions ({selectedOptions.difficulty} level) and activating voice synthesis engine.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-mono px-3.5 py-1.5 rounded-full bg-[#EEF7F1] dark:bg-[#2A1A12] text-[#1B6344] dark:text-[#FF9B32] border border-[#CCE5D5] dark:border-[#FF7028]/30">
+                <div className="flex items-center gap-2 text-xs font-mono px-3.5 py-1.5 rounded-full bg-[#EEF7F1] dark:bg-[#261716] text-[#1B6344] dark:text-[#F47167] border border-[#CCE5D5] dark:border-[#F0584D]/30">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Preparing Live AI Interview Session</span>
                 </div>

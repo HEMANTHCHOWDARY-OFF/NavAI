@@ -25,14 +25,14 @@ export const TIER_META = {
   recommended: {
     label: 'Tier 1 · Must master',
     shortLabel: 'Tier 1',
-    dotClass: 'bg-[#2F6B4F] dark:bg-[#FF7028]',
-    ringClass: 'ring-[#2F6B4F]/25 dark:ring-[#FF7028]/30',
+    dotClass: 'bg-[#2F6B4F] dark:bg-[#DC443C]',
+    ringClass: 'ring-[#2F6B4F]/25 dark:ring-[#F0584D]/30',
   },
   alternative: {
     label: 'Tier 2 · Strong understanding',
     shortLabel: 'Tier 2',
-    dotClass: 'bg-[#E7B65A] dark:bg-[#FFD078]',
-    ringClass: 'ring-[#E7B65A]/30 dark:ring-[#FFD078]/30',
+    dotClass: 'bg-[#E7B65A] dark:bg-[#E5E3E1]',
+    ringClass: 'ring-[#E7B65A]/30 dark:ring-[#E5E3E1]/30',
   },
   learn_anytime: {
     label: 'Tier 3 · Advanced',
@@ -102,7 +102,7 @@ export const BadgeDot = ({ badge }) => {
 export const StatusPill = ({ status }) => {
   if (status === 'done') {
     return (
-      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#2F6B4F] dark:bg-[#FF7028] text-white">
+      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#2F6B4F] dark:bg-[#DC443C] text-white">
         <Check className="w-2.5 h-2.5 stroke-[3]" /> Done
       </span>
     );
@@ -116,7 +116,7 @@ export const StatusPill = ({ status }) => {
   }
   if (status === 'skipped') {
     return (
-      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-[#E5E7EB] dark:bg-white/15 text-[#4B5563] dark:text-[#A39E93]">
+      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-[#E5E7EB] dark:bg-white/15 text-[#4B5563] dark:text-[#A8A6A3]">
         <SkipForward className="w-2.5 h-2.5" /> Skip
       </span>
     );
@@ -135,7 +135,7 @@ const FourWayHandles = ({ editMode, selected }) => {
       : '!opacity-0 group-hover:!opacity-100 !pointer-events-auto'
     : '!opacity-0 !pointer-events-none';
 
-  const cls = `!w-3 !h-3 !bg-[#2F6B4F] dark:!bg-[#FF7028] !border-2 !border-white dark:!border-[#0E0E0E] !shadow-sm transition-all duration-150 hover:!scale-125 cursor-crosshair ${visibility}`;
+  const cls = `!w-3 !h-3 !bg-[#2F6B4F] dark:!bg-[#DC443C] !border-2 !border-white dark:!border-[#0E0E10] !shadow-sm transition-all duration-150 hover:!scale-125 cursor-crosshair ${visibility}`;
 
   return (
     <>
@@ -228,7 +228,7 @@ const InlineEditableText = ({
           // still allow Shift+Enter newline
         }
       }}
-      className={`nodrag nopan nowheel w-full resize-none overflow-hidden bg-white/85 dark:bg-black/40 rounded-md px-1.5 py-0.5 outline-none ring-2 ring-[#2F6B4F] dark:ring-[#FF7028] text-inherit ${className}`}
+      className={`nodrag nopan nowheel w-full resize-none overflow-hidden bg-white/85 dark:bg-black/40 rounded-md px-1.5 py-0.5 outline-none ring-2 ring-[#2F6B4F] dark:ring-[#F0584D] text-inherit ${className}`}
     />
   );
 };
@@ -259,14 +259,14 @@ export const CustomModuleNode = ({ data, selected }) => {
 
   const statusOverride =
     status === 'done'
-      ? 'bg-[#2F6B4F] dark:bg-[#B84A14] border-[#1F4B37] dark:border-[#FF7028] text-white'
+      ? 'bg-[#2F6B4F] dark:bg-[#B84A14] border-[#1F4B37] dark:border-[#F0584D] text-white'
       : status === 'learning'
-      ? 'bg-[#FFF7E2] dark:bg-[#2A2010] text-[#17221B] dark:text-[#FFD078] border-[#D99B26] dark:border-[#FFD078]'
+      ? 'bg-[#FFF7E2] dark:bg-[#222226] text-[#17221B] dark:text-[#E5E3E1] border-[#D99B26] dark:border-[#E5E3E1]'
       : status === 'skipped'
-      ? 'bg-[#EFECE5] dark:bg-[#1A1A1A] text-[#667168] dark:text-[#8E8B85] border-dashed border-[#B7C4B9] dark:border-white/20 opacity-75'
+      ? 'bg-[#EFECE5] dark:bg-[#1C1C20] text-[#667168] dark:text-[#969491] border-dashed border-[#B7C4B9] dark:border-white/20 opacity-75'
       : null;
 
-  const ring = selected ? 'ring-4 ring-[#2F6B4F]/35 dark:ring-[#FF7028]/40' : '';
+  const ring = selected ? 'ring-4 ring-[#2F6B4F]/35 dark:ring-[#F0584D]/40' : '';
 
   const startTitleEdit = (e) => {
     if (!editMode) return;
@@ -289,7 +289,7 @@ export const CustomModuleNode = ({ data, selected }) => {
   if (shape === 'pill') {
     const base =
       statusOverride ||
-      'bg-[#E8F3EC] dark:bg-[#241913] text-[#17221B] dark:text-[#F5F2EE] border-[#2F6B4F] dark:border-[#FF7028]';
+      'bg-[#E8F3EC] dark:bg-[#231615] text-[#17221B] dark:text-[#F0EEEC] border-[#2F6B4F] dark:border-[#F0584D]';
     return (
       <div
         className={`group relative min-w-[240px] max-w-[360px] w-auto min-h-[54px] rounded-full border-2 px-5 py-2.5 shadow-[0_6px_18px_rgba(23,34,27,0.08)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.55)] cursor-pointer transition-shadow hover:shadow-lg flex items-center justify-between gap-2.5 ${base} ${ring}`}
@@ -328,7 +328,7 @@ export const CustomModuleNode = ({ data, selected }) => {
               onDoubleClick={startMetaEdit}
               title={editMode ? 'Double-click to edit label' : undefined}
               className={`text-[9.5px] font-mono uppercase whitespace-pre-wrap break-words ${
-                status === 'done' ? 'text-[#FFD078]' : 'text-[#2F6B4F] dark:text-[#FF9B32]'
+                status === 'done' ? 'text-[#E5E3E1]' : 'text-[#2F6B4F] dark:text-[#F47167]'
               }`}
             >
               {displayMeta}
@@ -346,10 +346,10 @@ export const CustomModuleNode = ({ data, selected }) => {
   if (shape === 'minimal') {
     const base =
       statusOverride ||
-      'bg-[#FFFFFF] dark:bg-[#141615] text-[#17221B] dark:text-[#F5F3F0] border-[#C5D1C7] dark:border-white/20';
+      'bg-[#FFFFFF] dark:bg-[#141615] text-[#17221B] dark:text-[#F0EEEC] border-[#C5D1C7] dark:border-white/20';
     return (
       <div
-        className={`group relative min-w-[250px] max-w-[360px] w-auto min-h-[68px] rounded-xl border-[1.5px] border-l-[5px] border-l-[#2F6B4F] dark:border-l-[#FF7028] px-3.5 py-2.5 shadow-[0_6px_18px_rgba(23,34,27,0.06)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.5)] cursor-pointer transition-shadow hover:shadow-lg flex flex-col justify-center ${base} ${ring}`}
+        className={`group relative min-w-[250px] max-w-[360px] w-auto min-h-[68px] rounded-xl border-[1.5px] border-l-[5px] border-l-[#2F6B4F] dark:border-l-[#F0584D] px-3.5 py-2.5 shadow-[0_6px_18px_rgba(23,34,27,0.06)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.5)] cursor-pointer transition-shadow hover:shadow-lg flex flex-col justify-center ${base} ${ring}`}
       >
         <FourWayHandles editMode={editMode} selected={selected} />
         <div className="flex items-center justify-between gap-2">
@@ -365,7 +365,7 @@ export const CustomModuleNode = ({ data, selected }) => {
               onDoubleClick={startMetaEdit}
               title={editMode ? 'Double-click to edit label' : undefined}
               className={`text-[9.5px] font-mono uppercase tracking-wider font-semibold whitespace-pre-wrap break-words ${
-                status === 'done' ? 'text-[#FFD078]' : 'text-[#667168] dark:text-[#9A958E]'
+                status === 'done' ? 'text-[#E5E3E1]' : 'text-[#667168] dark:text-[#969491]'
               }`}
             >
               {displayMeta}
@@ -406,7 +406,7 @@ export const CustomModuleNode = ({ data, selected }) => {
         : 'bg-[#2F6B4F] dark:bg-[#B84A14] text-white';
     return (
       <div
-        className={`group relative min-w-[256px] max-w-[360px] w-auto rounded-xl border-2 border-[#2F6B4F] dark:border-[#FF7028]/80 bg-[#FFFFFF] dark:bg-[#161413] text-[#17221B] dark:text-[#F5F3F0] shadow-[0_8px_22px_rgba(23,34,27,0.08)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.55)] cursor-pointer overflow-visible transition-shadow hover:shadow-lg ${ring}`}
+        className={`group relative min-w-[256px] max-w-[360px] w-auto rounded-xl border-2 border-[#2F6B4F] dark:border-[#F0584D]/80 bg-[#FFFFFF] dark:bg-[#161619] text-[#17221B] dark:text-[#F0EEEC] shadow-[0_8px_22px_rgba(23,34,27,0.08)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.55)] cursor-pointer overflow-visible transition-shadow hover:shadow-lg ${ring}`}
       >
         <FourWayHandles editMode={editMode} selected={selected} />
         <div className={`px-3 py-1.5 rounded-t-[10px] flex items-center justify-between gap-2 ${headerBg}`}>
@@ -456,13 +456,13 @@ export const CustomModuleNode = ({ data, selected }) => {
               value={node.description || ''}
               onCommit={(val) => onCommitEdit?.(node.id, 'description', val)}
               onCancel={onCancelEdit}
-              className="mt-1 text-[10.5px] text-[#667168] dark:text-[#A39E93]"
+              className="mt-1 text-[10.5px] text-[#667168] dark:text-[#A8A6A3]"
             />
           ) : (
             node.description && (
               <p
                 onDoubleClick={startDescEdit}
-                className="mt-1 text-[10.5px] text-[#667168] dark:text-[#A39E93] whitespace-pre-wrap break-words"
+                className="mt-1 text-[10.5px] text-[#667168] dark:text-[#A8A6A3] whitespace-pre-wrap break-words"
               >
                 {node.description}
               </p>
@@ -476,7 +476,7 @@ export const CustomModuleNode = ({ data, selected }) => {
   // Default: 'explorer'
   const explorerBase =
     statusOverride ||
-    'bg-[#D8E8DC] dark:bg-[#241913] text-[#17221B] dark:text-[#F5F2EE] border-[#2F6B4F] dark:border-[#FF7028]/80';
+    'bg-[#D8E8DC] dark:bg-[#231615] text-[#17221B] dark:text-[#F0EEEC] border-[#2F6B4F] dark:border-[#F0584D]/80';
 
   return (
     <div
@@ -497,7 +497,7 @@ export const CustomModuleNode = ({ data, selected }) => {
             onDoubleClick={startMetaEdit}
             title={editMode ? 'Double-click to edit label' : undefined}
             className={`text-[9.5px] font-mono uppercase tracking-wider font-semibold whitespace-pre-wrap break-words ${
-              status === 'done' ? 'text-[#FFD078]' : 'text-[#2F6B4F] dark:text-[#FF9B32]'
+              status === 'done' ? 'text-[#E5E3E1]' : 'text-[#2F6B4F] dark:text-[#F47167]'
             }`}
           >
             {displayMeta}
@@ -550,12 +550,12 @@ export const CustomSubtopicNode = ({ data, selected }) => {
 
   const stateClasses =
     status === 'done'
-      ? 'bg-[#EAF4ED] dark:bg-[#241913] border-[#2F6B4F]/60 dark:border-[#FF7028]/60 text-[#1F4B37] dark:text-[#FFD078]'
+      ? 'bg-[#EAF4ED] dark:bg-[#231615] border-[#2F6B4F]/60 dark:border-[#F0584D]/60 text-[#1F4B37] dark:text-[#E5E3E1]'
       : status === 'learning'
-      ? 'bg-[#FFFBF0] dark:bg-[#241B0E] border-[#E7B65A] dark:border-[#FFD078]/70 text-[#17221B] dark:text-[#FFD078]'
+      ? 'bg-[#FFFBF0] dark:bg-[#1F1F23] border-[#E7B65A] dark:border-[#E5E3E1]/70 text-[#17221B] dark:text-[#E5E3E1]'
       : status === 'skipped'
-      ? 'bg-[#F3F4F1] dark:bg-[#141414] border-dashed border-[#C5CFC7] dark:border-white/15 text-[#667168] dark:text-[#8E8B85] opacity-70'
-      : 'bg-[#FFFFFF] dark:bg-[#161514] border-[#C5D1C7] dark:border-white/15 text-[#17221B] dark:text-[#EAE7E1] hover:border-[#2F6B4F] dark:hover:border-[#FF9B32]';
+      ? 'bg-[#F3F4F1] dark:bg-[#131316] border-dashed border-[#C5CFC7] dark:border-white/15 text-[#667168] dark:text-[#969491] opacity-70'
+      : 'bg-[#FFFFFF] dark:bg-[#161514] border-[#C5D1C7] dark:border-white/15 text-[#17221B] dark:text-[#EAE7E1] hover:border-[#2F6B4F] dark:hover:border-[#F47167]';
 
   const isPill = shape === 'subtopic_pill';
 
@@ -564,7 +564,7 @@ export const CustomSubtopicNode = ({ data, selected }) => {
       className={`group relative ${
         isPill ? 'min-w-[210px] max-w-[340px] rounded-full px-3.5 py-1.5' : 'min-w-[236px] max-w-[340px] rounded-xl px-3 py-2'
       } w-auto border-[1.5px] shadow-[0_3px_12px_rgba(23,34,27,0.05)] dark:shadow-none cursor-pointer transition-shadow hover:shadow-md flex items-center justify-between gap-2 ${stateClasses} ${
-        selected ? 'ring-4 ring-[#2F6B4F]/30 dark:ring-[#FF7028]/35' : ''
+        selected ? 'ring-4 ring-[#2F6B4F]/30 dark:ring-[#F0584D]/35' : ''
       }`}
     >
       <FourWayHandles editMode={editMode} selected={selected} />
@@ -580,8 +580,8 @@ export const CustomSubtopicNode = ({ data, selected }) => {
         title={status === 'done' ? 'Mark not done' : 'Mark done'}
         className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-bold flex-shrink-0 transition-colors ${
           status === 'done'
-            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
-            : 'bg-[#2F6B4F]/10 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FFD078] hover:bg-[#2F6B4F]/25'
+            ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
+            : 'bg-[#2F6B4F]/10 dark:bg-[#F0584D]/15 text-[#2F6B4F] dark:text-[#E5E3E1] hover:bg-[#2F6B4F]/25'
         }`}
       >
         {status === 'done' ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : <Sparkles className="w-2.5 h-2.5" />}
@@ -645,19 +645,19 @@ export const CustomGroupNode = ({ data, selected }) => {
     <div
       className={`group relative min-w-[272px] max-w-[380px] w-auto rounded-2xl bg-[#F7F8F3]/95 dark:bg-[#0D110F]/95 border-[1.5px] ${
         isPractice
-          ? 'border-[#9FB6A6] dark:border-[#FF7028]/30'
+          ? 'border-[#9FB6A6] dark:border-[#F0584D]/30'
           : 'border-[#B7C4B9] dark:border-white/15'
       } shadow-[0_6px_20px_rgba(23,34,27,0.06)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.5)] p-3 cursor-pointer transition-shadow hover:shadow-md ${
-        selected ? 'ring-4 ring-[#2F6B4F]/30 dark:ring-[#FF7028]/35' : ''
+        selected ? 'ring-4 ring-[#2F6B4F]/30 dark:ring-[#F0584D]/35' : ''
       }`}
     >
       <FourWayHandles editMode={editMode} selected={selected} />
 
       <div className="flex items-center justify-center gap-1.5 mb-2.5">
         {isPractice ? (
-          <Wrench className="w-3 h-3 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0" />
+          <Wrench className="w-3 h-3 text-[#2F6B4F] dark:text-[#F47167] flex-shrink-0" />
         ) : (
-          <Layers className="w-3 h-3 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0" />
+          <Layers className="w-3 h-3 text-[#2F6B4F] dark:text-[#F47167] flex-shrink-0" />
         )}
         {isEditingTitle ? (
           <div className="flex-1 min-w-0">
@@ -666,7 +666,7 @@ export const CustomGroupNode = ({ data, selected }) => {
               selectAll={editingTarget?.selectAll}
               onCommit={(val) => onCommitEdit?.(node.id, 'title', val)}
               onCancel={onCancelEdit}
-              className="text-[10px] font-mono font-bold uppercase tracking-[0.09em] text-center text-[#2F6B4F] dark:text-[#FF9B32]"
+              className="text-[10px] font-mono font-bold uppercase tracking-[0.09em] text-center text-[#2F6B4F] dark:text-[#F47167]"
             />
           </div>
         ) : (
@@ -677,7 +677,7 @@ export const CustomGroupNode = ({ data, selected }) => {
               onStartEdit?.(node.id, 'title', false);
             }}
             title={editMode ? 'Double-click to edit' : undefined}
-            className="text-[10px] font-mono font-bold uppercase tracking-[0.09em] text-[#2F6B4F] dark:text-[#FF9B32] whitespace-pre-wrap break-words text-center"
+            className="text-[10px] font-mono font-bold uppercase tracking-[0.09em] text-[#2F6B4F] dark:text-[#F47167] whitespace-pre-wrap break-words text-center"
           >
             {node.title || (isPractice ? 'PRACTICE' : 'TOPICS')}
           </span>
@@ -685,7 +685,7 @@ export const CustomGroupNode = ({ data, selected }) => {
       </div>
 
       {children.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#C5D1C7] dark:border-white/15 px-3 py-2.5 text-center text-[11px] text-[#667168] dark:text-[#8E8B85]">
+        <div className="rounded-lg border border-dashed border-[#C5D1C7] dark:border-white/15 px-3 py-2.5 text-center text-[11px] text-[#667168] dark:text-[#969491]">
           {editMode ? 'Click + Add item below' : 'No items yet'}
         </div>
       ) : (
@@ -697,12 +697,12 @@ export const CustomGroupNode = ({ data, selected }) => {
 
             const stateClasses =
               status === 'done'
-                ? 'bg-[#EAF4ED] dark:bg-[#241913] border-[#2F6B4F]/60 dark:border-[#FF7028]/60 text-[#1F4B37] dark:text-[#FFD078]'
+                ? 'bg-[#EAF4ED] dark:bg-[#231615] border-[#2F6B4F]/60 dark:border-[#F0584D]/60 text-[#1F4B37] dark:text-[#E5E3E1]'
                 : status === 'learning'
-                ? 'bg-[#FFFBF0] dark:bg-[#241B0E] border-[#E7B65A] dark:border-[#FFD078]/70 text-[#17221B] dark:text-[#FFD078]'
+                ? 'bg-[#FFFBF0] dark:bg-[#1F1F23] border-[#E7B65A] dark:border-[#E5E3E1]/70 text-[#17221B] dark:text-[#E5E3E1]'
                 : status === 'skipped'
-                ? 'bg-[#F3F4F1] dark:bg-[#141414] border-dashed border-[#C5CFC7] dark:border-white/15 text-[#667168] dark:text-[#8E8B85] opacity-70'
-                : 'bg-[#FFFFFF] dark:bg-[#161514] border-[#C5D1C7] dark:border-white/15 text-[#17221B] dark:text-[#EAE7E1] hover:border-[#2F6B4F] dark:hover:border-[#FF9B32]';
+                ? 'bg-[#F3F4F1] dark:bg-[#131316] border-dashed border-[#C5CFC7] dark:border-white/15 text-[#667168] dark:text-[#969491] opacity-70'
+                : 'bg-[#FFFFFF] dark:bg-[#161514] border-[#C5D1C7] dark:border-white/15 text-[#17221B] dark:text-[#EAE7E1] hover:border-[#2F6B4F] dark:hover:border-[#F47167]';
 
             return (
               <div
@@ -726,8 +726,8 @@ export const CustomGroupNode = ({ data, selected }) => {
                   title={status === 'done' ? 'Mark not done' : 'Mark done'}
                   className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-mono font-bold flex-shrink-0 transition-colors ${
                     status === 'done'
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
-                      : 'bg-[#2F6B4F]/10 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FFD078] hover:bg-[#2F6B4F]/25'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
+                      : 'bg-[#2F6B4F]/10 dark:bg-[#F0584D]/15 text-[#2F6B4F] dark:text-[#E5E3E1] hover:bg-[#2F6B4F]/25'
                   }`}
                 >
                   {status === 'done' ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : idx + 1}
@@ -821,7 +821,7 @@ export const CustomGroupNode = ({ data, selected }) => {
             e.stopPropagation();
             onAddGroupItemInline?.(node.id);
           }}
-          className="nodrag mt-2 w-full inline-flex items-center justify-center gap-1 py-1 rounded-lg border border-dashed border-[#B7C4B9] dark:border-white/15 text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#FFD078] hover:bg-[#D8E8DC]/40 dark:hover:bg-[#FF7028]/15 transition-colors"
+          className="nodrag mt-2 w-full inline-flex items-center justify-center gap-1 py-1 rounded-lg border border-dashed border-[#B7C4B9] dark:border-white/15 text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#E5E3E1] hover:bg-[#D8E8DC]/40 dark:hover:bg-[#F0584D]/15 transition-colors"
         >
           <Plus className="w-3 h-3" /> Add item
         </button>
@@ -936,8 +936,8 @@ export const CustomConnectorEdge = ({
             }}
             className={`nodrag nopan px-2 py-0.5 rounded-full text-[10.5px] font-semibold border shadow-xs cursor-pointer transition-colors ${
               selected
-                ? 'bg-[#FFF7E2] dark:bg-[#2A2010] border-[#E7B65A] text-[#17221B] dark:text-[#FFD078]'
-                : 'bg-white/95 dark:bg-[#111413]/95 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#F5F3F0]'
+                ? 'bg-[#FFF7E2] dark:bg-[#222226] border-[#E7B65A] text-[#17221B] dark:text-[#E5E3E1]'
+                : 'bg-white/95 dark:bg-[#111413]/95 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#F0EEEC]'
             }`}
           >
             {label}

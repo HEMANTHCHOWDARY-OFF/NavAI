@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ThemeToggle } from '../contexts/ThemeContext';
 import { subscribeToSystemSettings } from '../services/systemSettingsService';
 import AuthShowcasePanel from './AuthShowcasePanel';
+import AppAmbientBackground from './AppAmbientBackground';
 
 const MAX_NAME_LENGTH = 40;
 const MAX_EMAIL_LENGTH = 254;
@@ -144,24 +145,25 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-4 sm:px-6 py-5 sm:py-6 relative overflow-x-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#060606] text-[#17221B] dark:text-[#F0EEEC] px-4 sm:px-6 py-5 sm:py-6 relative overflow-x-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#F0584D]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
+      <AppAmbientBackground />
       {/* Background ambient accents */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 dark:bg-[#A63812]/15 blur-3xl pointer-events-none" />
+      <div className="dark:hidden absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 blur-3xl pointer-events-none" />
+      <div className="dark:hidden absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl w-full relative z-10">
         {/* Top Back Navigation (Mobile & Desktop) */}
         <div className="mb-3 sm:mb-4 flex items-center justify-between max-w-md mx-auto lg:max-w-none">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] bg-[#FFFFFF]/80 lg:bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028]"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] bg-[#FFFFFF]/80 lg:bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D]"
           >
             <span aria-hidden="true">←</span>
             <span>Back to Home</span>
           </Link>
         </div>
 
-        <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E0E] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
+        <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E10] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
           <div className="flex flex-col lg:flex-row items-stretch">
             
             {/* Form Side */}
@@ -175,22 +177,22 @@ const Register = () => {
                   <div className="relative w-9 h-9 flex items-center justify-center">
                     <svg viewBox="0 0 32 32" className="w-8 h-8 transform group-hover:rotate-12 transition-transform duration-500 ease-out" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
-                      <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
-                      <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#FF7028]" />
-                      <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#FF9B32]/20" />
-                      <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
+                      <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#F0584D]" />
+                      <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#F0584D]" />
+                      <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#F47167]/20" />
+                      <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#E5E3E1]" />
                     </svg>
                   </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
-                    Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+                  <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC]">
+                    Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
                   </h1>
                   </div>
                   <ThemeToggle showLabel />
                 </div>
 
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] mb-1 tracking-tight">Create your account</h2>
-                  <p className="text-[#667168] dark:text-[#8E8B85] text-xs sm:text-sm leading-relaxed">
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#17221B] dark:text-[#F0EEEC] mb-1 tracking-tight">Create your account</h2>
+                  <p className="text-[#667168] dark:text-[#969491] text-xs sm:text-sm leading-relaxed">
                     Join NavAI and start creating with intelligent tools.
                   </p>
                 </div>
@@ -198,7 +200,7 @@ const Register = () => {
 
               <form onSubmit={handleSubmit} className="space-y-3">
                 {!registrationOpen && (
-                  <div className="bg-amber-50 dark:bg-[#171514] border border-amber-200 dark:border-[#FF7028]/30 text-amber-800 dark:text-[#FFD078] px-4 py-3 rounded-xl text-xs font-medium">
+                  <div className="bg-amber-50 dark:bg-[#17171A] border border-amber-200 dark:border-[#F0584D]/30 text-amber-800 dark:text-[#E5E3E1] px-4 py-3 rounded-xl text-xs font-medium">
                     Public candidate registration is currently paused by the administrator. Existing accounts can still sign in.
                   </div>
                 )}
@@ -221,13 +223,13 @@ const Register = () => {
                 )}
 
                 {successMessage && (
-                  <div className="bg-[#D8E8DC] dark:bg-[#171514] border border-[#2F6B4F]/30 dark:border-[#FF7028]/30 text-[#2F6B4F] dark:text-[#FFD078] px-4 py-3 rounded-xl text-xs font-medium">
+                  <div className="bg-[#D8E8DC] dark:bg-[#17171A] border border-[#2F6B4F]/30 dark:border-[#F0584D]/30 text-[#2F6B4F] dark:text-[#E5E3E1] px-4 py-3 rounded-xl text-xs font-medium">
                     {successMessage}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-mono text-[#667168] dark:text-[#8E8B85] uppercase tracking-wider mb-1.5">Full Name</label>
+                  <label className="block text-xs font-mono text-[#667168] dark:text-[#969491] uppercase tracking-wider mb-1.5">Full Name</label>
                   <input
                     type="text"
                     name="fullName"
@@ -237,12 +239,12 @@ const Register = () => {
                     minLength={2}
                     maxLength={MAX_NAME_LENGTH}
                     required
-                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#F0584D] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#F0584D] outline-none transition-all text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-[#667168] dark:text-[#8E8B85] uppercase tracking-wider mb-1.5">Email Address</label>
+                  <label className="block text-xs font-mono text-[#667168] dark:text-[#969491] uppercase tracking-wider mb-1.5">Email Address</label>
                   <input
                     type="email"
                     name="email"
@@ -251,13 +253,13 @@ const Register = () => {
                     onChange={handleChange}
                     maxLength={MAX_EMAIL_LENGTH}
                     required
-                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                    className="w-full px-3.5 py-2.5 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#F0584D] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#F0584D] outline-none transition-all text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                   />
                 </div>
 
                 {/* Password Field with Toggle */}
                 <div>
-                  <label className="block text-xs font-mono text-[#667168] dark:text-[#8E8B85] uppercase tracking-wider mb-1.5">Password</label>
+                  <label className="block text-xs font-mono text-[#667168] dark:text-[#969491] uppercase tracking-wider mb-1.5">Password</label>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
@@ -268,12 +270,12 @@ const Register = () => {
                       minLength={8}
                       maxLength={MAX_PASSWORD_LENGTH}
                       required
-                      className="w-full px-3.5 py-2.5 pr-11 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                      className="w-full px-3.5 py-2.5 pr-11 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#F0584D] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#F0584D] outline-none transition-all text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] focus:outline-none p-1 rounded-md"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] focus:outline-none p-1 rounded-md"
                       tabIndex={-1}
                     >
                       {showPassword ? (
@@ -292,7 +294,7 @@ const Register = () => {
 
                 {/* Confirm Password Field with Toggle */}
                 <div>
-                  <label className="block text-xs font-mono text-[#667168] dark:text-[#8E8B85] uppercase tracking-wider mb-1.5">Confirm Password</label>
+                  <label className="block text-xs font-mono text-[#667168] dark:text-[#969491] uppercase tracking-wider mb-1.5">Confirm Password</label>
                   <div className="relative">
                     <input
                       type={showConfirmPassword ? "text" : "password"}
@@ -303,12 +305,12 @@ const Register = () => {
                       minLength={8}
                       maxLength={MAX_PASSWORD_LENGTH}
                       required
-                      className="w-full px-3.5 py-2.5 pr-11 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#FF7028] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#FF7028] outline-none transition-all text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
+                      className="w-full px-3.5 py-2.5 pr-11 bg-[#FFFFFF] lg:bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl focus:border-[#2F6B4F] dark:focus:border-[#F0584D] focus:ring-1 focus:ring-[#2F6B4F] dark:focus:ring-[#F0584D] outline-none transition-all text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] text-sm shadow-sm lg:shadow-none dark:shadow-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] focus:outline-none p-1 rounded-md"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] focus:outline-none p-1 rounded-md"
                       tabIndex={-1}
                     >
                       {showConfirmPassword ? (
@@ -332,17 +334,17 @@ const Register = () => {
                     checked={formData.terms}
                     onChange={handleChange}
                     required
-                    className="h-4 w-4 text-[#2F6B4F] dark:accent-[#FF7028] accent-[#2F6B4F] rounded border-[#DDE3DD] dark:border-white/10"
+                    className="h-4 w-4 text-[#2F6B4F] dark:accent-[#F0584D] accent-[#2F6B4F] rounded border-[#DDE3DD] dark:border-white/10"
                   />
-                  <label className="ml-2 block text-xs text-[#667168] dark:text-[#8E8B85]">
-                    I accept the <Link to="/terms" className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold underline underline-offset-2">Terms of Service</Link> and <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold underline underline-offset-2">Privacy Policy</Link>
+                  <label className="ml-2 block text-xs text-[#667168] dark:text-[#969491]">
+                    I accept the <Link to="/terms" className="text-[#2F6B4F] dark:text-[#F0584D] font-semibold underline underline-offset-2">Terms of Service</Link> and <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#F0584D] font-semibold underline underline-offset-2">Privacy Policy</Link>
                   </label>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white py-3 px-4 rounded-xl font-medium tracking-tight transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] flex items-center justify-center space-x-2 mt-1.5"
+                  className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] py-3 px-4 rounded-xl font-medium tracking-tight transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(236,76,69,0.35)] flex items-center justify-center space-x-2 mt-1.5"
                 >
                   {isLoading ? 'Creating Account...' : 'Create Account →'}
                 </button>
@@ -351,9 +353,9 @@ const Register = () => {
                   <button
                     onClick={() => navigate('/login')}
                     type="button"
-                    className="text-xs text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors py-1"
+                    className="text-xs text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors py-1"
                   >
-                    Already have an account? <span className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold underline underline-offset-4">Sign in</span>
+                    Already have an account? <span className="text-[#2F6B4F] dark:text-[#F0584D] font-semibold underline underline-offset-4">Sign in</span>
                   </button>
                 </div>
               </form>
@@ -363,7 +365,7 @@ const Register = () => {
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isLoading}
-                  className="w-full min-h-[42px] flex items-center justify-center bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-all text-xs font-medium text-[#17221B] dark:text-[#F5F3F0]"
+                  className="w-full min-h-[42px] flex items-center justify-center bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-all text-xs font-medium text-[#17221B] dark:text-[#F0EEEC]"
                 >
                   <svg className="w-4 h-4 mr-2.5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

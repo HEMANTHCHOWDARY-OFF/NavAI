@@ -768,11 +768,11 @@ const ResumeDocumentPreview = ({
       : null;
 
   return (
-    <div className="mt-4 sm:mt-8 mb-6 sm:mb-8 bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)]">
+    <div className="mt-4 sm:mt-8 mb-6 sm:mb-8 bg-[#FFFFFF] dark:bg-[#101012] rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)]">
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 sm:pb-6 mb-4 sm:mb-6 border-b border-[#DDE3DD] dark:border-white/10 gap-3 sm:gap-4">
         <div>
-          <h2 className="text-lg sm:text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+          <h2 className="text-lg sm:text-2xl font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
             Resume Live Preview
           </h2>
           <p className="text-xs text-[#667168] dark:text-[#A0A8A2]">
@@ -826,10 +826,10 @@ const ResumeDocumentPreview = ({
 
       {/* Content */}
       {previewMode === 'pdf' ? (
-        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] dark:border-white/10 shadow-inner bg-[#F7F8F3] dark:bg-[#161616] p-2">
+        <div className="w-full rounded-2xl overflow-hidden border border-[#DDE3DD] dark:border-white/10 shadow-inner bg-[#F7F8F3] dark:bg-[#161619] p-2">
           {/* Mobile: native PDF iframe renders poorly in small viewports, so show a clean prompt + action */}
-          <div className="sm:hidden p-5 rounded-xl bg-white dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
-            <p className="text-xs font-medium text-[#17221B] dark:text-[#F5F3F0]">
+          <div className="sm:hidden p-5 rounded-xl bg-white dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
+            <p className="text-xs font-medium text-[#17221B] dark:text-[#F0EEEC]">
               PDF Canvas is optimized for desktop screens.
             </p>
             <p className="text-[11px] text-[#667168] dark:text-[#A0A8A2]">
@@ -865,7 +865,7 @@ const ResumeDocumentPreview = ({
       ) : (
         <div
           ref={containerRef}
-          className="bg-[#F0F1EC] dark:bg-[#181818] p-1.5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl border border-[#DDE3DD] dark:border-white/10 flex justify-center overflow-x-hidden"
+          className="bg-[#F0F1EC] dark:bg-[#1A1A1E] p-1.5 sm:p-6 md:p-8 rounded-xl sm:rounded-2xl border border-[#DDE3DD] dark:border-white/10 flex justify-center overflow-x-hidden"
         >
           <div
             style={

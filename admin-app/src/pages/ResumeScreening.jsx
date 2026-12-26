@@ -45,11 +45,11 @@ export const ResumeScreening = () => {
       accessor: 'file_name',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#171615] dark:text-[#F5F3F0] truncate max-w-xs" title={row.file_name}>
+          <p className="font-semibold text-[#171615] dark:text-[#F0EEEC] truncate max-w-xs" title={row.file_name}>
             {row.file_name}
           </p>
-          <p className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] truncate">
-            Target: <span className="text-[#171615] dark:text-[#F5F3F0] font-medium">{row.job_role || 'General ATS Check'}</span>
+          <p className="text-[11px] text-[#66615C] dark:text-[#B5B3B0] truncate">
+            Target: <span className="text-[#171615] dark:text-[#F0EEEC] font-medium">{row.job_role || 'General ATS Check'}</span>
           </p>
         </div>
       ),
@@ -58,7 +58,7 @@ export const ResumeScreening = () => {
       header: 'Candidate',
       accessor: 'profiles',
       render: (row) => (
-        <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
+        <span className="font-medium text-[#171615] dark:text-[#F0EEEC]">
           {row.profiles?.email || 'Registered User'}
         </span>
       ),
@@ -72,12 +72,12 @@ export const ResumeScreening = () => {
           <div className="flex items-center gap-2">
             <span
               className={`font-mono font-bold text-xs ${
-                score >= 80 ? 'text-emerald-600 dark:text-emerald-400' : score >= 60 ? 'text-amber-600 dark:text-amber-400' : 'text-[#66615C] dark:text-[#B2ADA7]'
+                score >= 80 ? 'text-emerald-600 dark:text-emerald-400' : score >= 60 ? 'text-amber-600 dark:text-amber-400' : 'text-[#66615C] dark:text-[#B5B3B0]'
               }`}
             >
               {row.match_score !== null && row.match_score !== undefined ? `${row.match_score}%` : 'Pending'}
             </span>
-            <span className="text-[10px] text-[#858079] dark:text-[#79736D] font-sans">ATS Fit</span>
+            <span className="text-[10px] text-[#858079] dark:text-[#8A8885] font-sans">ATS Fit</span>
           </div>
         );
       },
@@ -91,7 +91,7 @@ export const ResumeScreening = () => {
       header: 'Evaluated At',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B5B3B0]">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -102,7 +102,7 @@ export const ResumeScreening = () => {
       render: (row) => (
         <button
           onClick={() => setSelectedScreening(row)}
-          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B2ADA7] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] hover:bg-[#FAF9F7] dark:hover:bg-[#171514] transition-colors"
+          className="p-1.5 rounded-lg border border-[#DDE3DD] dark:border-white/10 text-[#66615C] dark:text-[#B5B3B0] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] hover:bg-[#FAF9F7] dark:hover:bg-[#17171A] transition-colors"
           title="Inspect Evaluation Summary"
         >
           <Eye className="w-3.5 h-3.5" />
@@ -114,10 +114,10 @@ export const ResumeScreening = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
           Resume Screening Telemetry
         </h2>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
           ATS keyword matching, gap evaluations, and model-assisted screening records. Match scores are strictly advisory candidate aids.
         </p>
       </div>
@@ -168,11 +168,11 @@ export const ResumeScreening = () => {
       >
         {selectedScreening && (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 space-y-1">
+            <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 space-y-1">
               <p><strong>Candidate:</strong> {selectedScreening.profiles?.email}</p>
               <p><strong>Document:</strong> {selectedScreening.file_name}</p>
               <p><strong>Target Role:</strong> {selectedScreening.job_role || 'Not specified'}</p>
-              <p><strong>Match Score:</strong> <span className="font-bold text-[#2F6B4F] dark:text-[#FF7028] font-mono">{selectedScreening.match_score ?? 'N/A'}%</span></p>
+              <p><strong>Match Score:</strong> <span className="font-bold text-[#2F6B4F] dark:text-[#F0584D] font-mono">{selectedScreening.match_score ?? 'N/A'}%</span></p>
               <p><strong>Model Engine:</strong> NavAI Screening Engine</p>
             </div>
 

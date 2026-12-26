@@ -147,7 +147,7 @@ function computeAutoArrangePositions(topItems, edges) {
 const ShapePreviewThumbnail = ({ shapeId }) => {
   if (shapeId === 'explorer') {
     return (
-      <div className="w-full h-9 rounded-md bg-[#D8E8DC] dark:bg-[#241913] border-[1.5px] border-[#2F6B4F] dark:border-[#FF7028] flex flex-col justify-center px-1.5">
+      <div className="w-full h-9 rounded-md bg-[#D8E8DC] dark:bg-[#231615] border-[1.5px] border-[#2F6B4F] dark:border-[#F0584D] flex flex-col justify-center px-1.5">
         <div className="h-1 w-1/2 rounded bg-[#2F6B4F]/40 mb-1" />
         <div className="h-1.5 w-3/4 rounded bg-[#17221B]/70 dark:bg-white/70 mx-auto" />
       </div>
@@ -155,15 +155,15 @@ const ShapePreviewThumbnail = ({ shapeId }) => {
   }
   if (shapeId === 'pill') {
     return (
-      <div className="w-full h-9 rounded-full bg-[#E8F3EC] dark:bg-[#241913] border-[1.5px] border-[#2F6B4F] dark:border-[#FF7028] flex items-center justify-between gap-1 px-2">
+      <div className="w-full h-9 rounded-full bg-[#E8F3EC] dark:bg-[#231615] border-[1.5px] border-[#2F6B4F] dark:border-[#F0584D] flex items-center justify-between gap-1 px-2">
         <div className="h-1.5 flex-1 rounded bg-[#17221B]/70 dark:bg-white/70" />
-        <div className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028] flex-shrink-0" />
+        <div className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C] flex-shrink-0" />
       </div>
     );
   }
   if (shapeId === 'minimal') {
     return (
-      <div className="w-full h-9 rounded-md bg-white dark:bg-[#161514] border border-[#C5D1C7] dark:border-white/20 border-l-[3px] border-l-[#2F6B4F] dark:border-l-[#FF7028] flex flex-col justify-center px-1.5">
+      <div className="w-full h-9 rounded-md bg-white dark:bg-[#161514] border border-[#C5D1C7] dark:border-white/20 border-l-[3px] border-l-[#2F6B4F] dark:border-l-[#F0584D] flex flex-col justify-center px-1.5">
         <div className="h-1 w-1/2 rounded bg-[#667168]/40 mb-1" />
         <div className="h-1.5 w-3/4 rounded bg-[#17221B]/70 dark:bg-white/70" />
       </div>
@@ -171,7 +171,7 @@ const ShapePreviewThumbnail = ({ shapeId }) => {
   }
   if (shapeId === 'header') {
     return (
-      <div className="w-full h-9 rounded-md bg-white dark:bg-[#161413] border border-[#2F6B4F] dark:border-[#FF7028] overflow-hidden flex flex-col">
+      <div className="w-full h-9 rounded-md bg-white dark:bg-[#161619] border border-[#2F6B4F] dark:border-[#F0584D] overflow-hidden flex flex-col">
         <div className="h-3 bg-[#2F6B4F] dark:bg-[#B84A14] px-1.5 flex items-center">
           <div className="h-1 w-1/2 rounded bg-white/70" />
         </div>
@@ -183,7 +183,7 @@ const ShapePreviewThumbnail = ({ shapeId }) => {
   }
   if (shapeId === 'topics_group' || shapeId === 'practice_group') {
     return (
-      <div className={`w-full h-9 rounded-md bg-[#F7F8F3] dark:bg-[#181513] border ${shapeId === 'practice_group' ? 'border-[#9FB6A6] dark:border-[#FF7028]/40' : 'border-[#B7C4B9] dark:border-white/20'} p-1 flex flex-col justify-between`}>
+      <div className={`w-full h-9 rounded-md bg-[#F7F8F3] dark:bg-[#181513] border ${shapeId === 'practice_group' ? 'border-[#9FB6A6] dark:border-[#F0584D]/40' : 'border-[#B7C4B9] dark:border-white/20'} p-1 flex flex-col justify-between`}>
         <div className="h-1 w-1/2 rounded bg-[#2F6B4F]/60 mx-auto" />
         <div className="space-y-0.5">
           <div className="h-1.5 rounded-sm bg-white dark:bg-[#141615] border border-[#C5D1C7] dark:border-white/15" />
@@ -1143,7 +1143,7 @@ const BuilderCanvasInner = ({
                 onClick={handleUndo}
                 disabled={!history.past.length}
                 title="Undo (Ctrl+Z)"
-                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
+                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
               >
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
@@ -1152,7 +1152,7 @@ const BuilderCanvasInner = ({
                 onClick={handleRedo}
                 disabled={!history.future.length}
                 title="Redo (Ctrl+Y)"
-                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
+                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
               >
                 <Redo2 className="w-3.5 h-3.5" />
               </button>
@@ -1162,7 +1162,7 @@ const BuilderCanvasInner = ({
                 onClick={handleDuplicateSelected}
                 disabled={!selectedNodeId}
                 title="Duplicate selected (Ctrl+D)"
-                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
+                className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10 disabled:opacity-30"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
@@ -1171,7 +1171,7 @@ const BuilderCanvasInner = ({
                 onClick={handleDeleteSelected}
                 disabled={!selectedNodeId && !selectedEdgeId}
                 title="Delete selected (Del)"
-                className="p-1.5 rounded-lg text-[#667168] hover:text-rose-600 dark:text-[#A39E93] dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-30"
+                className="p-1.5 rounded-lg text-[#667168] hover:text-rose-600 dark:text-[#A8A6A3] dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-30"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -1180,7 +1180,7 @@ const BuilderCanvasInner = ({
                 onClick={handleAutoArrange}
                 disabled={!topBlocks.length}
                 title="Auto-arrange blocks"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/50 dark:hover:bg-[#FF7028]/15 disabled:opacity-30"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:bg-[#D8E8DC]/50 dark:hover:bg-[#F0584D]/15 disabled:opacity-30"
               >
                 <Wand2 className="w-3.5 h-3.5" /> Auto-arrange
               </button>
@@ -1194,8 +1194,8 @@ const BuilderCanvasInner = ({
             title="Toggle snap to grid"
             className={`p-1.5 rounded-lg transition-colors ${
               snapToGrid
-                ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078]'
-                : 'text-[#667168] dark:text-[#A39E93] hover:bg-[#F7F8F3] dark:hover:bg-white/10'
+                ? 'bg-[#D8E8DC]/70 dark:bg-[#231615] text-[#2F6B4F] dark:text-[#E5E3E1]'
+                : 'text-[#667168] dark:text-[#A8A6A3] hover:bg-[#F7F8F3] dark:hover:bg-white/10'
             }`}
           >
             <Grid3X3 className="w-3.5 h-3.5" />
@@ -1204,7 +1204,7 @@ const BuilderCanvasInner = ({
             type="button"
             onClick={() => zoomIn({ duration: 150 })}
             title="Zoom in"
-            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
+            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -1212,7 +1212,7 @@ const BuilderCanvasInner = ({
             type="button"
             onClick={() => zoomOut({ duration: 150 })}
             title="Zoom out"
-            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
+            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -1220,7 +1220,7 @@ const BuilderCanvasInner = ({
             type="button"
             onClick={() => fitView({ padding: 0.2, duration: 200 })}
             title="Fit view"
-            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
+            className="p-1.5 rounded-lg text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white hover:bg-[#F7F8F3] dark:hover:bg-white/10"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
@@ -1234,8 +1234,8 @@ const BuilderCanvasInner = ({
                 title={isDrawerOpen ? 'Hide Shapes Drawer' : 'Open Shapes Drawer'}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                   isDrawerOpen
-                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent shadow-xs'
-                    : 'bg-[#F7F8F3] dark:bg-[#171514] text-[#17221B] dark:text-[#F5F3F0] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/50'
+                    ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent shadow-xs'
+                    : 'bg-[#F7F8F3] dark:bg-[#17171A] text-[#17221B] dark:text-[#F0EEEC] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/50'
                 }`}
               >
                 <Menu className="w-3.5 h-3.5" />
@@ -1316,13 +1316,13 @@ const BuilderCanvasInner = ({
             {/* Floating Line Style Prompt when connecting two dots or selecting a line */}
             {editMode && activeEdge && (
               <Panel position="top-center" className="mt-3">
-                <div className="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/95 dark:bg-[#161413]/95 backdrop-blur-xs border border-[#2F6B4F]/40 dark:border-[#FF7028]/40 shadow-xl text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-bold text-[#2F6B4F] dark:text-[#FFD078]">
+                <div className="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/95 dark:bg-[#161619]/95 backdrop-blur-xs border border-[#2F6B4F]/40 dark:border-[#F0584D]/40 shadow-xl text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#2F6B4F] dark:text-[#E5E3E1]">
                     <Spline className="w-3.5 h-3.5" />
                     {justConnectedEdgeId ? 'Choose line style:' : 'Line style:'}
                   </span>
 
-                  <div className="flex items-center gap-1 bg-[#F7F8F3] dark:bg-[#171514] p-0.5 rounded-xl border border-[#DDE3DD] dark:border-white/10">
+                  <div className="flex items-center gap-1 bg-[#F7F8F3] dark:bg-[#17171A] p-0.5 rounded-xl border border-[#DDE3DD] dark:border-white/10">
                     {LINE_PATH_TYPES.map((pt) => {
                       const active = (activeEdge.pathType || 'bezier') === pt.id;
                       return (
@@ -1332,8 +1332,8 @@ const BuilderCanvasInner = ({
                           onClick={() => updateEdgeStyle(activeEdge.id, { pathType: pt.id })}
                           className={`px-2 py-1 rounded-lg font-semibold transition-colors ${
                             active
-                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
-                              : 'text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white'
+                              ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
+                              : 'text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white'
                           }`}
                         >
                           {pt.label}
@@ -1342,7 +1342,7 @@ const BuilderCanvasInner = ({
                     })}
                   </div>
 
-                  <div className="flex items-center gap-1 bg-[#F7F8F3] dark:bg-[#171514] p-0.5 rounded-xl border border-[#DDE3DD] dark:border-white/10">
+                  <div className="flex items-center gap-1 bg-[#F7F8F3] dark:bg-[#17171A] p-0.5 rounded-xl border border-[#DDE3DD] dark:border-white/10">
                     {LINE_STROKE_KINDS.map((sk) => {
                       const active = (activeEdge.kind || 'solid') === sk.id;
                       return (
@@ -1352,8 +1352,8 @@ const BuilderCanvasInner = ({
                           onClick={() => updateEdgeStyle(activeEdge.id, { kind: sk.id })}
                           className={`px-2 py-1 rounded-lg font-semibold transition-colors ${
                             active
-                              ? 'bg-[#17221B] dark:bg-[#FF7028] text-white'
-                              : 'text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white'
+                              ? 'bg-[#17221B] dark:bg-[#DC443C] text-white'
+                              : 'text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white'
                           }`}
                         >
                           {sk.label}
@@ -1369,8 +1369,8 @@ const BuilderCanvasInner = ({
                     }
                     className={`px-2 py-1 rounded-lg font-semibold border transition-colors ${
                       activeEdge.arrow !== false
-                        ? 'bg-[#2F6B4F]/15 dark:bg-[#241913] border-[#2F6B4F]/40 text-[#2F6B4F] dark:text-[#FFD078]'
-                        : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                        ? 'bg-[#2F6B4F]/15 dark:bg-[#231615] border-[#2F6B4F]/40 text-[#2F6B4F] dark:text-[#E5E3E1]'
+                        : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                     }`}
                     title="Toggle arrowhead"
                   >
@@ -1382,7 +1382,7 @@ const BuilderCanvasInner = ({
                     value={activeEdge.label || ''}
                     onChange={(e) => updateEdgeStyle(activeEdge.id, { label: e.target.value })}
                     placeholder="Line label..."
-                    className="w-28 px-2 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#17221B] dark:text-[#F5F3F0] placeholder-[#667168] focus:outline-none focus:ring-1 focus:ring-[#2F6B4F]"
+                    className="w-28 px-2 py-1 rounded-lg bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[11px] text-[#17221B] dark:text-[#F0EEEC] placeholder-[#667168] focus:outline-none focus:ring-1 focus:ring-[#2F6B4F]"
                   />
 
                   <button
@@ -1400,7 +1400,7 @@ const BuilderCanvasInner = ({
                       setJustConnectedEdgeId(null);
                       setSelectedEdgeId(null);
                     }}
-                    className="px-2 py-1 rounded-lg bg-[#D8E8DC]/60 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] font-semibold"
+                    className="px-2 py-1 rounded-lg bg-[#D8E8DC]/60 dark:bg-[#231615] text-[#2F6B4F] dark:text-[#E5E3E1] font-semibold"
                   >
                     Done
                   </button>
@@ -1411,10 +1411,10 @@ const BuilderCanvasInner = ({
             {topBlocks.length === 0 && (
               <Panel position="top-center" className="mt-16 pointer-events-none">
                 <div className="px-5 py-4 rounded-2xl bg-white/95 dark:bg-[#111413]/95 border border-[#DDE3DD] dark:border-white/15 shadow-lg text-center max-w-sm">
-                  <p className="text-xs font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                  <p className="text-xs font-bold text-[#17221B] dark:text-[#F0EEEC]">
                     Design Your Roadmap
                   </p>
-                  <p className="text-[11px] text-[#667168] dark:text-[#A39E93] mt-1">
+                  <p className="text-[11px] text-[#667168] dark:text-[#A8A6A3] mt-1">
                     {editMode
                       ? 'Click the ☰ Shapes button at the top-right to open the shapes drawer, then drag boxes onto the canvas and connect their dots.'
                       : 'Click Edit at the top to add shapes and connections.'}
@@ -1427,18 +1427,18 @@ const BuilderCanvasInner = ({
 
         {/* Right Side Panel (Draw.io style): Sandwich-toggled Shapes Library OR Selected Block Inspector */}
         {editMode && isDrawerOpen && (
-          <aside className="w-80 border-l border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0E0E0E] p-4 overflow-y-auto flex-shrink-0 space-y-5">
+          <aside className="w-80 border-l border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#0E0E10] p-4 overflow-y-auto flex-shrink-0 space-y-5">
             {selectedBlock ? (
               <>
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setSelectedNodeId(null)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:underline"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" /> Shapes
                   </button>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     {selectedBlock.item_type === 'topic'
                       ? 'Topic Block'
                       : selectedBlock.item_type === 'subtopic'
@@ -1450,13 +1450,13 @@ const BuilderCanvasInner = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F5F3F0]">
+                  <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F0EEEC]">
                     Title
                   </label>
                   <input
                     value={selectedBlock.title || ''}
                     onChange={(e) => updateBlockField(selectedBlock.id, { title: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                   />
                 </div>
 
@@ -1464,7 +1464,7 @@ const BuilderCanvasInner = ({
                 {(selectedBlock.item_type === 'topic' ||
                   (selectedBlock.item_type === 'subtopic' && !selectedBlock.parent_id)) && (
                   <div>
-                    <label className="block text-[11px] font-semibold mb-1.5 text-[#17221B] dark:text-[#F5F3F0]">
+                    <label className="block text-[11px] font-semibold mb-1.5 text-[#17221B] dark:text-[#F0EEEC]">
                       Box Design
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1488,8 +1488,8 @@ const BuilderCanvasInner = ({
                             }
                             className={`px-2 py-1.5 rounded-xl border text-[11px] font-semibold text-left transition-colors ${
                               active
-                                ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] border-[#2F6B4F] dark:border-[#FF7028] text-[#17221B] dark:text-[#FFD078]'
-                                : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                                ? 'bg-[#D8E8DC]/70 dark:bg-[#231615] border-[#2F6B4F] dark:border-[#F0584D] text-[#17221B] dark:text-[#E5E3E1]'
+                                : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                             }`}
                           >
                             {sh.label}
@@ -1505,7 +1505,7 @@ const BuilderCanvasInner = ({
                   <>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F5F3F0]">
+                        <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F0EEEC]">
                           Level
                         </label>
                         <select
@@ -1513,7 +1513,7 @@ const BuilderCanvasInner = ({
                           onChange={(e) =>
                             updateBlockField(selectedBlock.id, { difficulty: e.target.value })
                           }
-                          className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize text-[#17221B] dark:text-[#F5F3F0]"
+                          className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs capitalize text-[#17221B] dark:text-[#F0EEEC]"
                         >
                           {NODE_LEVELS.map((lvl) => (
                             <option key={lvl} value={lvl}>
@@ -1523,7 +1523,7 @@ const BuilderCanvasInner = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F5F3F0]">
+                        <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F0EEEC]">
                           Est. Hours
                         </label>
                         <input
@@ -1537,13 +1537,13 @@ const BuilderCanvasInner = ({
                               estimated_hours: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0]"
+                          className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F5F3F0]">
+                      <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F0EEEC]">
                         Tier
                       </label>
                       <select
@@ -1551,7 +1551,7 @@ const BuilderCanvasInner = ({
                         onChange={(e) =>
                           updateBlockField(selectedBlock.id, { badge: e.target.value })
                         }
-                        className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0]"
+                        className="w-full px-2.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC]"
                       >
                         {TIER_OPTIONS.map((t) => (
                           <option key={t.value} value={t.value}>
@@ -1562,7 +1562,7 @@ const BuilderCanvasInner = ({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F5F3F0]">
+                      <label className="block text-[11px] font-semibold mb-1 text-[#17221B] dark:text-[#F0EEEC]">
                         Description
                       </label>
                       <textarea
@@ -1572,13 +1572,13 @@ const BuilderCanvasInner = ({
                           updateBlockField(selectedBlock.id, { description: e.target.value })
                         }
                         placeholder="Notes or summary for this block..."
-                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none"
                       />
                     </div>
 
                     {isEditable && (
                       <div className="pt-2 border-t border-[#DDE3DD] dark:border-white/10">
-                        <label className="block text-[11px] font-semibold mb-1.5 text-[#17221B] dark:text-[#F5F3F0]">
+                        <label className="block text-[11px] font-semibold mb-1.5 text-[#17221B] dark:text-[#F0EEEC]">
                           Progress Status
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -1601,8 +1601,8 @@ const BuilderCanvasInner = ({
                                 }
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                                   active
-                                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                                    : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#C8C3BC]'
+                                    ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                                    : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#C8C3BC]'
                                 }`}
                               >
                                 <Icon className="w-3 h-3" /> {btn.label}
@@ -1617,7 +1617,7 @@ const BuilderCanvasInner = ({
 
                 {selectedBlock.item_type === 'group' && (
                   <div className="space-y-3 pt-2 border-t border-[#DDE3DD] dark:border-white/10">
-                    <span className="block text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    <span className="block text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                       Items ({selectedGroupChildren.length})
                     </span>
 
@@ -1636,12 +1636,12 @@ const BuilderCanvasInner = ({
                             ? 'Add practice task...'
                             : 'Add subtopic item...'
                         }
-                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none"
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={!newItemTitle.trim()}
-                        className="p-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white disabled:opacity-40"
+                        className="p-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white disabled:opacity-40"
                         title="Add item"
                       >
                         <Plus className="w-4 h-4" />
@@ -1652,16 +1652,16 @@ const BuilderCanvasInner = ({
                       {selectedGroupChildren.map((ch, idx) => (
                         <div
                           key={ch.id}
-                          className="rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 p-2.5 space-y-2"
+                          className="rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 p-2.5 space-y-2"
                         >
                           <div className="flex items-center gap-1.5">
-                            <span className="w-4 h-4 rounded-full bg-[#2F6B4F]/15 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FFD078] text-[9px] font-mono font-bold flex items-center justify-center flex-shrink-0">
+                            <span className="w-4 h-4 rounded-full bg-[#2F6B4F]/15 dark:bg-[#F0584D]/15 text-[#2F6B4F] dark:text-[#E5E3E1] text-[9px] font-mono font-bold flex items-center justify-center flex-shrink-0">
                               {idx + 1}
                             </span>
                             <input
                               value={ch.title || ''}
                               onChange={(e) => updateBlockField(ch.id, { title: e.target.value })}
-                              className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none"
+                              className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none"
                             />
                           </div>
 
@@ -1669,7 +1669,7 @@ const BuilderCanvasInner = ({
                             <select
                               value={ch.badge || 'recommended'}
                               onChange={(e) => updateBlockField(ch.id, { badge: e.target.value })}
-                              className="px-2 py-1 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-[10.5px] text-[#17221B] dark:text-[#F5F3F0]"
+                              className="px-2 py-1 rounded-lg bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-[10.5px] text-[#17221B] dark:text-[#F0EEEC]"
                             >
                               {TIER_OPTIONS.map((t) => (
                                 <option key={t.value} value={t.value}>
@@ -1717,7 +1717,7 @@ const BuilderCanvasInner = ({
                   <button
                     type="button"
                     onClick={handleDuplicateSelected}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#D8E8DC]/40"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#D8E8DC]/40"
                   >
                     <Copy className="w-3.5 h-3.5" /> Duplicate
                   </button>
@@ -1739,23 +1739,23 @@ const BuilderCanvasInner = ({
                       setSelectedEdgeId(null);
                       setJustConnectedEdgeId(null);
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:underline"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" /> Shapes
                   </button>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Connective Line
                   </span>
                 </div>
 
                 {/* Connected Nodes & Direction Flip */}
-                <div className="rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 p-2.5 space-y-2">
+                <div className="rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="truncate font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    <span className="truncate font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                       {topBlocks.find((b) => b.id === activeEdge.source)?.title || 'Source'}
                     </span>
-                    <span className="text-[#667168] dark:text-[#8E8B85] flex-shrink-0">→</span>
-                    <span className="truncate font-semibold text-[#17221B] dark:text-[#F5F3F0] text-right">
+                    <span className="text-[#667168] dark:text-[#969491] flex-shrink-0">→</span>
+                    <span className="truncate font-semibold text-[#17221B] dark:text-[#F0EEEC] text-right">
                       {topBlocks.find((b) => b.id === activeEdge.target)?.title || 'Target'}
                     </span>
                   </div>
@@ -1769,7 +1769,7 @@ const BuilderCanvasInner = ({
                         targetHandle: activeEdge.sourceHandle || null,
                       })
                     }
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:border-[#2F6B4F]/40 transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:border-[#2F6B4F]/40 transition-colors"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" /> Flip Direction
                   </button>
@@ -1777,7 +1777,7 @@ const BuilderCanvasInner = ({
 
                 {/* Line Label */}
                 <div>
-                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Line Label
                   </label>
                   <input
@@ -1785,13 +1785,13 @@ const BuilderCanvasInner = ({
                     value={activeEdge.label || ''}
                     onChange={(e) => updateEdgeStyle(activeEdge.id, { label: e.target.value })}
                     placeholder="Optional label on line..."
-                    className="mt-1 w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                    className="mt-1 w-full px-3 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#17221B] dark:text-[#F0EEEC] focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                   />
                 </div>
 
                 {/* Path Shape */}
                 <div>
-                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Line Shape
                   </label>
                   <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -1804,8 +1804,8 @@ const BuilderCanvasInner = ({
                           onClick={() => updateEdgeStyle(activeEdge.id, { pathType: pt.id })}
                           className={`py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                             active
-                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                              : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white'
+                              ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                              : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white'
                           }`}
                         >
                           {pt.label}
@@ -1817,7 +1817,7 @@ const BuilderCanvasInner = ({
 
                 {/* Stroke Kind */}
                 <div>
-                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Stroke Style
                   </label>
                   <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -1830,8 +1830,8 @@ const BuilderCanvasInner = ({
                           onClick={() => updateEdgeStyle(activeEdge.id, { kind: sk.id })}
                           className={`py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                             active
-                              ? 'bg-[#17221B] dark:bg-[#FF7028] text-white border-transparent'
-                              : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-white'
+                              ? 'bg-[#17221B] dark:bg-[#DC443C] text-white border-transparent'
+                              : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-white'
                           }`}
                         >
                           {sk.label}
@@ -1843,7 +1843,7 @@ const BuilderCanvasInner = ({
 
                 {/* Arrowhead */}
                 <div>
-                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Arrowhead
                   </label>
                   <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -1852,8 +1852,8 @@ const BuilderCanvasInner = ({
                       onClick={() => updateEdgeStyle(activeEdge.id, { arrow: true })}
                       className={`py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                         activeEdge.arrow !== false
-                          ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                          : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                          ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                          : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                       }`}
                     >
                       With Arrow
@@ -1863,8 +1863,8 @@ const BuilderCanvasInner = ({
                       onClick={() => updateEdgeStyle(activeEdge.id, { arrow: false })}
                       className={`py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                         activeEdge.arrow === false
-                          ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                          : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                          ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                          : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                       }`}
                     >
                       No Arrow
@@ -1874,7 +1874,7 @@ const BuilderCanvasInner = ({
 
                 {/* Line Color */}
                 <div>
-                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#9A958E]">
+                  <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                     Line Color
                   </label>
                   <div className="mt-1.5 flex items-center gap-2">
@@ -1896,7 +1896,7 @@ const BuilderCanvasInner = ({
                           className={`w-6 h-6 rounded-full border-2 transition-transform ${
                             active
                               ? 'scale-110 border-[#17221B] dark:border-white ring-2 ring-[#2F6B4F]/30'
-                              : 'border-white dark:border-[#141414] hover:scale-105'
+                              : 'border-white dark:border-[#131316] hover:scale-105'
                           }`}
                           style={{ backgroundColor: c.swatch }}
                         />
@@ -1918,18 +1918,18 @@ const BuilderCanvasInner = ({
             ) : (
               <>
                 <div className="flex items-center gap-1.5">
-                  <Shapes className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#17221B] dark:text-[#F5F3F0]">
+                  <Shapes className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167]" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#17221B] dark:text-[#F0EEEC]">
                     Shapes & Connectors
                   </h3>
                 </div>
-                <p className="text-[11px] text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                <p className="text-[11px] text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                   Drag or click any shape onto the canvas, then drag from a box’s dot to connect.
                 </p>
 
                 {/* Topic Shapes */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167]">
                     Topic Boxes
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -1950,7 +1950,7 @@ const BuilderCanvasInner = ({
                             addShapeBlock('topic', sh.id);
                           }
                         }}
-                        className="group select-none p-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F] dark:hover:border-[#FF7028] hover:bg-[#D8E8DC]/30 dark:hover:bg-[#FF7028]/10 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all"
+                        className="group select-none p-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F] dark:hover:border-[#F0584D] hover:bg-[#D8E8DC]/30 dark:hover:bg-[#F0584D]/10 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all"
                       >
                         <ShapePreviewThumbnail shapeId={sh.id} />
                       </div>
@@ -1960,7 +1960,7 @@ const BuilderCanvasInner = ({
 
                 {/* Subtopic & Group Shapes */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167]">
                     Subtopic & Group Boxes
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -1981,7 +1981,7 @@ const BuilderCanvasInner = ({
                             addShapeBlock('subtopic', sh.id);
                           }
                         }}
-                        className="group select-none p-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F] dark:hover:border-[#FF7028] hover:bg-[#D8E8DC]/30 dark:hover:bg-[#FF7028]/10 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all"
+                        className="group select-none p-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F] dark:hover:border-[#F0584D] hover:bg-[#D8E8DC]/30 dark:hover:bg-[#F0584D]/10 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all"
                       >
                         <ShapePreviewThumbnail shapeId={sh.id} />
                       </div>
@@ -1991,7 +1991,7 @@ const BuilderCanvasInner = ({
 
                 {/* Default Connector Line Style */}
                 <div className="space-y-2 pt-2 border-t border-[#DDE3DD] dark:border-white/10">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167]">
                     Default Line Style
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -2002,8 +2002,8 @@ const BuilderCanvasInner = ({
                         onClick={() => setDefaultPathType(pt.id)}
                         className={`px-2 py-1.5 rounded-lg text-[10.5px] font-semibold border transition-colors ${
                           defaultPathType === pt.id
-                            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                            : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                            ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                            : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                         }`}
                       >
                         {pt.label}
@@ -2018,8 +2018,8 @@ const BuilderCanvasInner = ({
                         onClick={() => setDefaultStrokeKind(sk.id)}
                         className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold border transition-colors ${
                           defaultStrokeKind === sk.id
-                            ? 'bg-[#17221B] dark:bg-[#FF7028] text-white border-transparent'
-                            : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                            ? 'bg-[#17221B] dark:bg-[#DC443C] text-white border-transparent'
+                            : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                         }`}
                       >
                         {sk.label}
@@ -2037,8 +2037,8 @@ const BuilderCanvasInner = ({
                         onClick={() => setDefaultArrow(opt.id)}
                         className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold border transition-colors ${
                           defaultArrow === opt.id
-                            ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent'
-                            : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]'
+                            ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent'
+                            : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]'
                         }`}
                       >
                         {opt.label}

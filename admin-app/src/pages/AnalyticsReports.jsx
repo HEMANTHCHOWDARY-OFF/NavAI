@@ -40,25 +40,25 @@ export const AnalyticsReports = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-[#DDE3DD] dark:border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
             Platform Analytics & Executive Reports
           </h2>
-          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mt-0.5">
+          <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mt-0.5">
             Cross-service candidate engagement, feature adoption velocity, and system reliability.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Date Filter */}
-          <div className="flex items-center gap-1 p-1 bg-[#F2F0ED] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
+          <div className="flex items-center gap-1 p-1 bg-[#F2F0ED] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl text-xs">
             {ALLOWED_TIME_RANGES.map((range) => (
               <button
                 key={range}
                 onClick={() => setTimeRange(range)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
                   timeRange === range
-                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm font-semibold'
-                    : 'text-[#66615C] dark:text-[#B2ADA7] hover:text-[#171615] dark:hover:text-[#F5F3F0]'
+                    ? 'bg-[#2F6B4F] dark:bg-[#E5E3E1] text-white dark:text-[#060606] shadow-sm font-semibold'
+                    : 'text-[#66615C] dark:text-[#B5B3B0] hover:text-[#171615] dark:hover:text-[#F0EEEC]'
                 }`}
               >
                 {range === 'today' ? 'Today' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : range === '90d' ? '90 Days' : 'All'}
@@ -70,7 +70,7 @@ export const AnalyticsReports = () => {
           <button
             onClick={handleExportJson}
             disabled={!analytics || isLoading}
-            className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#111111] dark:bg-white text-white dark:text-[#171615] hover:bg-[#171514] text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-[#101012] dark:bg-white text-white dark:text-[#171615] hover:bg-[#17171A] text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Report (JSON)</span>
@@ -114,31 +114,31 @@ export const AnalyticsReports = () => {
       </div>
 
       {/* Registration Velocity Timeline */}
-      <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
-        <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0] mb-2 flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
+      <div className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl p-5 shadow-sm">
+        <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC] mb-2 flex items-center gap-2">
+          <Users className="w-4 h-4 text-[#2F6B4F] dark:text-[#F0584D]" />
           <span>Candidate Registration Activity</span>
         </h3>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] mb-4">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] mb-4">
           Daily registration volume recorded in PostgreSQL profiles in the selected range.
         </p>
 
         {Object.keys(analytics?.registrationsTrend || {}).length === 0 ? (
-          <p className="text-xs text-[#858079] dark:text-[#79736D] italic py-6 text-center">
+          <p className="text-xs text-[#858079] dark:text-[#8A8885] italic py-6 text-center">
             No registrations recorded during this specific time window.
           </p>
         ) : (
           <div className="space-y-2 pt-2">
             {Object.entries(analytics?.registrationsTrend || {}).map(([day, count]) => (
               <div key={day} className="flex items-center gap-4 text-xs">
-                <span className="w-24 font-mono text-[#66615C] dark:text-[#B2ADA7]">{day}</span>
-                <div className="flex-1 h-3 rounded-full bg-[#F2F0ED] dark:bg-[#171514] overflow-hidden">
+                <span className="w-24 font-mono text-[#66615C] dark:text-[#B5B3B0]">{day}</span>
+                <div className="flex-1 h-3 rounded-full bg-[#F2F0ED] dark:bg-[#17171A] overflow-hidden">
                   <div
-                    className="h-full bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full"
+                    className="h-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] rounded-full"
                     style={{ width: `${Math.min(100, Math.max(10, count * 20))}%` }}
                   />
                 </div>
-                <span className="w-12 text-right font-mono font-semibold text-[#171615] dark:text-[#F5F3F0]">
+                <span className="w-12 text-right font-mono font-semibold text-[#171615] dark:text-[#F0EEEC]">
                   {count} {count === 1 ? 'user' : 'users'}
                 </span>
               </div>

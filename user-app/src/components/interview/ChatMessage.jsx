@@ -21,8 +21,8 @@ export const ChatMessage = ({
       <div
         className={`max-w-[88%] sm:max-w-[82%] rounded-2xl p-4 text-xs sm:text-[13px] leading-relaxed transition-all shadow-xs ${
           isCandidate
-            ? 'bg-[#176B55] dark:bg-[#FF7028] text-white rounded-br-xs shadow-[0_2px_12px_rgba(23,107,85,0.2)] dark:shadow-[0_2px_14px_rgba(255,112,40,0.3)]'
-            : 'bg-[#FFFFFF] dark:bg-[#151515] text-[#172B2A] dark:text-[#F5F3F0] rounded-bl-xs border border-[#E4EAE8] dark:border-white/10'
+            ? 'bg-[#176B55] dark:bg-[#DC443C] text-white rounded-br-xs shadow-[0_2px_12px_rgba(23,107,85,0.2)] dark:shadow-[0_2px_14px_rgba(236,76,69,0.3)]'
+            : 'bg-[#FFFFFF] dark:bg-[#151515] text-[#172B2A] dark:text-[#F0EEEC] rounded-bl-xs border border-[#E4EAE8] dark:border-white/10'
         }`}
       >
         {/* Header Metadata */}
@@ -44,7 +44,7 @@ export const ChatMessage = ({
           {/* Badges / Topic tags */}
           <div className="flex items-center gap-1.5">
             {message.isPresenceCheck && (
-              <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full font-bold bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF9B32] border border-[#CCE3DA] dark:border-[#FF7028]/30">
+              <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full font-bold bg-[#EBF5F1] dark:bg-[#261716] text-[#176B55] dark:text-[#F47167] border border-[#CCE3DA] dark:border-[#F0584D]/30">
                 Check-in {message.checkNumber ? `(${message.checkNumber}/2)` : ''}
               </span>
             )}
@@ -67,10 +67,10 @@ export const ChatMessage = ({
         </div>
 
         {/* Message Content */}
-        <p className={`whitespace-pre-wrap leading-relaxed ${isCandidate ? 'text-white' : 'text-[#172B2A] dark:text-[#F5F3F0]'}`}>
+        <p className={`whitespace-pre-wrap leading-relaxed ${isCandidate ? 'text-white' : 'text-[#172B2A] dark:text-[#F0EEEC]'}`}>
           {message.content}
           {message.isStreaming && (
-            <span className="inline-block w-1.5 h-3.5 bg-[#176B55] dark:bg-[#FF7028] ml-1 animate-pulse align-middle rounded-2xs" />
+            <span className="inline-block w-1.5 h-3.5 bg-[#176B55] dark:bg-[#DC443C] ml-1 animate-pulse align-middle rounded-2xs" />
           )}
         </p>
       </div>

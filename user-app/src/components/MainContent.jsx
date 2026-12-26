@@ -987,12 +987,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           
           {/* Incomplete Onboarding Banner for Existing/Skipped Users */}
           {!hasOnboardingDone && (
-            <div className="bg-[#D8E8DC]/60 dark:bg-[#171514] border border-[#2F6B4F]/30 dark:border-[#FF7028]/30 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="bg-[#D8E8DC]/60 dark:bg-[#17171A] border border-[#2F6B4F]/30 dark:border-[#F0584D]/30 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
               <div>
-                <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                <h4 className="text-sm font-bold text-[#17221B] dark:text-[#F0EEEC]">
                   Complete your NavAI Career Setup
                 </h4>
-                <p className="text-xs text-[#667168] dark:text-[#9A958E] mt-0.5 max-w-xl">
+                <p className="text-xs text-[#667168] dark:text-[#969491] mt-0.5 max-w-xl">
                   Configure your career stage, target role, and goals so NavAI can personalize your AI interviews and resume benchmarks.
                 </p>
               </div>
@@ -1029,7 +1029,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
             {/* Profile Avatar & Primary Info */}
             <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
-              <div className="w-20 h-20 bg-[#2F6B4F] dark:bg-[#FF7028] rounded-3xl flex items-center justify-center text-white text-3xl font-bold shadow-sm relative flex-shrink-0">
+              <div className="w-20 h-20 bg-[#2F6B4F] dark:bg-[#DC443C] rounded-3xl flex items-center justify-center text-white text-3xl font-bold shadow-sm relative flex-shrink-0">
                 {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
                 <span className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white" />
               </div>
@@ -1054,12 +1054,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                         maxLength={MAX_PROFILE_NAME_LENGTH}
                         autoFocus
                         disabled={isSavingName}
-                        className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/15 focus:border-[#2F6B4F] dark:focus:border-[#FF7028] outline-none text-sm font-medium text-[#17221B] dark:text-[#F5F3F0]"
+                        className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/15 focus:border-[#2F6B4F] dark:focus:border-[#F0584D] outline-none text-sm font-medium text-[#17221B] dark:text-[#F0EEEC]"
                       />
                       <button
                         type="submit"
                         disabled={isSavingName}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] dark:hover:opacity-90 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] hover:bg-[#25563e] dark:hover:opacity-90 text-white text-xs font-semibold transition-colors disabled:opacity-50"
                       >
                         {isSavingName ? 'Saving...' : 'Save'}
                       </button>
@@ -1070,7 +1070,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                           setNameEditError('');
                         }}
                         disabled={isSavingName}
-                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors"
                       >
                         Cancel
                       </button>
@@ -1079,27 +1079,27 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                       {nameEditError ? (
                         <p className="text-rose-600 dark:text-rose-400">{nameEditError}</p>
                       ) : (
-                        <span className="text-[#667168] dark:text-[#8E8B85]">2–{MAX_PROFILE_NAME_LENGTH} characters</span>
+                        <span className="text-[#667168] dark:text-[#969491]">2–{MAX_PROFILE_NAME_LENGTH} characters</span>
                       )}
-                      <span className="font-mono text-[#667168] dark:text-[#8E8B85]">
+                      <span className="font-mono text-[#667168] dark:text-[#969491]">
                         {editedName.length}/{MAX_PROFILE_NAME_LENGTH}
                       </span>
                     </div>
                   </form>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-lg font-bold text-[#17221B] dark:text-[#F5F3F0]">
+                    <h3 className="text-lg font-bold text-[#17221B] dark:text-[#F0EEEC]">
                       {user?.name || 'User'}
                     </h3>
                     {user?.role && (
-                      <span className="text-xs bg-[#F7F8F3] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FF9B32] border border-[#DDE3DD] dark:border-white/10 px-2.5 py-0.5 rounded-full font-mono">
+                      <span className="text-xs bg-[#F7F8F3] dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#F47167] border border-[#DDE3DD] dark:border-white/10 px-2.5 py-0.5 rounded-full font-mono">
                         {user.role}
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={handleStartEditName}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B] dark:hover:text-[#F5F3F0] bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B] dark:hover:text-[#F0EEEC] bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 transition-colors cursor-pointer"
                       title="Edit profile name"
                     >
                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1109,7 +1109,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     </button>
                   </div>
                 )}
-                <p className="text-sm text-[#667168] dark:text-[#B2ADA7] mt-1">{user?.email || 'No email set'}</p>
+                <p className="text-sm text-[#667168] dark:text-[#B5B3B0] mt-1">{user?.email || 'No email set'}</p>
               </div>
             </div>
 
@@ -1604,12 +1604,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
         case 'closed':
           return 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-white/10 dark:text-stone-400 dark:border-white/10';
         default:
-          return 'bg-[#D8E8DC]/60 text-[#2F6B4F] border-[#2F6B4F]/20 dark:bg-[#FF7028]/15 dark:text-[#FF9B32] dark:border-[#FF7028]/30';
+          return 'bg-[#D8E8DC]/60 text-[#2F6B4F] border-[#2F6B4F]/20 dark:bg-[#F0584D]/15 dark:text-[#F47167] dark:border-[#F0584D]/30';
       }
     };
 
     return (
-      <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
+      <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#060606] min-h-screen text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
         {toastMessage && (
           <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
             <span>{toastMessage}</span>
@@ -1621,7 +1621,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             <button
               type="button"
               onClick={() => handleAction('help')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors"
             >
               <span>←</span>
               <span>Back to Help / FAQ</span>
@@ -1629,7 +1629,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             <button
               type="button"
               onClick={() => handleAction('home')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs font-medium text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors"
             >
               <span>←</span>
               <span>Back to Home</span>
@@ -1638,22 +1638,22 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
           <div className="border-b border-[#DDE3DD] dark:border-white/10 pb-4 md:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
+              <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC]">
                 Support & Feedback
               </h1>
-              <p className="mt-1 text-xs md:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed">
+              <p className="mt-1 text-xs md:text-sm text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                 Share product feedback, report bugs, or raise a support ticket for our team.
               </p>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 self-start">
+            <div className="inline-flex p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 self-start">
               <button
                 type="button"
                 onClick={() => setSupportTab('new')}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   supportTab === 'new'
-                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
-                    : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0]'
+                    ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
+                    : 'text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC]'
                 }`}
               >
                 New Request
@@ -1663,8 +1663,8 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 onClick={() => setSupportTab('history')}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
                   supportTab === 'history'
-                    ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white'
-                    : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0]'
+                    ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white'
+                    : 'text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC]'
                 }`}
               >
                 <span>My Tickets</span>
@@ -1682,7 +1682,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           {supportTab === 'new' ? (
             <form
               onSubmit={handleSupportSubmit}
-              className="bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_4px_24px_rgba(23,34,27,0.02)]"
+              className="bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_4px_24px_rgba(23,34,27,0.02)]"
             >
               {supportError && (
                 <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 text-xs">
@@ -1705,7 +1705,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
               {/* Type Selector */}
               <div>
-                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-2">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] font-semibold block mb-2">
                   Request Type
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -1714,14 +1714,14 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     onClick={() => setSupportType('ticket')}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       supportType === 'ticket'
-                        ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/40 dark:bg-[#FF7028]/10 ring-1 ring-[#2F6B4F] dark:ring-[#FF7028]'
-                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#141414]'
+                        ? 'border-[#2F6B4F] dark:border-[#F0584D] bg-[#D8E8DC]/40 dark:bg-[#F0584D]/10 ring-1 ring-[#2F6B4F] dark:ring-[#F0584D]'
+                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#131316]'
                     }`}
                   >
-                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F5F3F0]">
+                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F0EEEC]">
                       Raise a Support Ticket
                     </span>
-                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                    <span className="text-[11px] text-[#667168] dark:text-[#969491]">
                       Report a bug, account, or billing problem
                     </span>
                   </button>
@@ -1730,14 +1730,14 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                     onClick={() => setSupportType('feedback')}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       supportType === 'feedback'
-                        ? 'border-[#2F6B4F] dark:border-[#FF7028] bg-[#D8E8DC]/40 dark:bg-[#FF7028]/10 ring-1 ring-[#2F6B4F] dark:ring-[#FF7028]'
-                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#141414]'
+                        ? 'border-[#2F6B4F] dark:border-[#F0584D] bg-[#D8E8DC]/40 dark:bg-[#F0584D]/10 ring-1 ring-[#2F6B4F] dark:ring-[#F0584D]'
+                        : 'border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#131316]'
                     }`}
                   >
-                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F5F3F0]">
+                    <span className="text-xs font-bold block text-[#17221B] dark:text-[#F0EEEC]">
                       Send Feedback
                     </span>
-                    <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+                    <span className="text-[11px] text-[#667168] dark:text-[#969491]">
                       Suggest features or share your experience
                     </span>
                   </button>
@@ -1747,13 +1747,13 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               {/* Category & Priority */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] font-semibold block mb-1.5">
                     Category
                   </label>
                   <select
                     value={supportCategory}
                     onChange={(e) => setSupportCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:border-[#2F6B4F]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none focus:border-[#2F6B4F]"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -1763,13 +1763,13 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
                 {supportType === 'ticket' && (
                   <div>
-                    <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] font-semibold block mb-1.5">
                       Priority
                     </label>
                     <select
                       value={supportPriority}
                       onChange={(e) => setSupportPriority(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] focus:outline-none focus:border-[#2F6B4F]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] focus:outline-none focus:border-[#2F6B4F]"
                     >
                       <option value="low">Low — Minor question or UI glitch</option>
                       <option value="medium">Medium — Feature partially impacted</option>
@@ -1781,7 +1781,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
               {/* Subject */}
               <div>
-                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] font-semibold block mb-1.5">
                   Subject
                 </label>
                 <input
@@ -1794,13 +1794,13 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                       ? 'e.g. Suggestion for AI Interview feedback summary'
                       : 'e.g. Resume PDF export formatting issue'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F]"
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] font-semibold block mb-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] font-semibold block mb-1.5">
                   {supportType === 'feedback' ? 'Your Feedback' : 'Describe Your Problem'}
                 </label>
                 <textarea
@@ -1813,7 +1813,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                       ? 'Tell us what you liked or what we can improve...'
                       : 'Please include steps to reproduce the issue, what you expected, and what happened...'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F5F3F0] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F] resize-y"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F8F3] dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#17221B] dark:text-[#F0EEEC] placeholder-[#8C968E] focus:outline-none focus:border-[#2F6B4F] resize-y"
                 />
               </div>
 
@@ -1821,14 +1821,14 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 <button
                   type="button"
                   onClick={() => handleAction('help')}
-                  className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#141414] hover:bg-[#F7F8F3] dark:hover:bg-white/5 text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#131316] hover:bg-[#F7F8F3] dark:hover:bg-white/5 text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] transition-colors"
                 >
                   ← Back
                 </button>
                 <button
                   type="submit"
                   disabled={supportSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] hover:bg-[#25563e] text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
                 >
                   {supportSubmitting
                     ? 'Submitting...'
@@ -1841,15 +1841,15 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           ) : (
             <div className="space-y-3">
               {loadingTickets ? (
-                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-center text-xs text-[#667168]">
+                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-center text-xs text-[#667168]">
                   Loading your tickets...
                 </div>
               ) : userTickets.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
-                  <p className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                <div className="p-8 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-center space-y-3">
+                  <p className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                     No tickets or feedback submitted yet
                   </p>
-                  <p className="text-xs text-[#667168] dark:text-[#8E8B85]">
+                  <p className="text-xs text-[#667168] dark:text-[#969491]">
                     Have a question, bug report, or suggestion? Submit a request and track its status here.
                   </p>
                   <button
@@ -1864,11 +1864,11 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 userTickets.map((t) => (
                   <div
                     key={t.id}
-                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
+                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-[#2F6B4F] dark:text-[#FF9B32]">
+                        <span className="font-mono text-[11px] font-bold text-[#2F6B4F] dark:text-[#F47167]">
                           {t.id}
                         </span>
                         <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#F7F8F3] dark:bg-white/5 border border-[#DDE3DD] dark:border-white/10 text-[#667168]">
@@ -1879,18 +1879,18 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                         {(t.status || 'open').replace('_', ' ')}
                       </span>
                     </div>
-                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                       {t.subject}
                     </h3>
-                    <p className="text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed whitespace-pre-wrap">
+                    <p className="text-xs text-[#667168] dark:text-[#A8A6A3] leading-relaxed whitespace-pre-wrap">
                       {t.description}
                     </p>
                     {t.admin_notes && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#D8E8DC]/30 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 text-xs">
-                        <span className="font-mono text-[10px] uppercase font-bold text-[#2F6B4F] dark:text-[#FF9B32] block mb-0.5">
+                      <div className="mt-2 p-3 rounded-xl bg-[#D8E8DC]/30 dark:bg-[#17171A] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 text-xs">
+                        <span className="font-mono text-[10px] uppercase font-bold text-[#2F6B4F] dark:text-[#F47167] block mb-0.5">
                           Support Team Response
                         </span>
-                        <p className="text-[#17221B] dark:text-[#F5F3F0]">{t.admin_notes}</p>
+                        <p className="text-[#17221B] dark:text-[#F0EEEC]">{t.admin_notes}</p>
                       </div>
                     )}
                     <div className="text-[10px] font-mono text-[#8C968E] pt-1">
@@ -1908,7 +1908,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
 
   // DEFAULT VIEW: Clean dashboard home
   return (
-    <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
+    <main className={`flex-1 pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#060606] min-h-screen text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] pb-24 md:pb-16 relative`}>
       {/* Floating Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 bg-[#17221B] text-[#F7F8F3] px-5 py-3 rounded-2xl shadow-xl text-xs font-medium border border-white/10 animate-fade-in flex items-center space-x-2">
@@ -1924,22 +1924,22 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <p className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85] truncate">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] truncate">
                   {user?.target_role || user?.targetRole || 'Career Workspace'}
                 </p>
                 <button
                   type="button"
                   onClick={() => handleAction('pricing')}
-                  className="flex-shrink-0 px-2 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-[10px] font-medium text-[#17221B] dark:text-[#E8E6E3]"
+                  className="flex-shrink-0 px-2 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-[10px] font-medium text-[#17221B] dark:text-[#E5E3E1]"
                 >
                   {currentPlan}
                 </button>
               </div>
-              <h1 className="text-2xl font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight leading-tight">
+              <h1 className="text-2xl font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight leading-tight">
                 <span>{greetingTime}, </span>
-                <span className="text-[#2F6B4F] dark:text-[#FF7028]">{displayName}</span>
+                <span className="text-[#2F6B4F] dark:text-[#F0584D]">{displayName}</span>
               </h1>
-              <p className="mt-1 text-xs text-[#667168] dark:text-[#A39E93] leading-relaxed">
+              <p className="mt-1 text-xs text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                 Manage your resume, screen job descriptions, and practice interviews.
               </p>
             </div>
@@ -1970,7 +1970,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           {/* Workspace Tools Grid */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85]">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                 Workspace Tools
               </h2>
             </div>
@@ -2005,16 +2005,16 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   key={tool.id}
                   type="button"
                   onClick={() => handleAction(tool.id)}
-                  className="text-left p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.98] transition-all flex flex-col justify-between min-h-[112px]"
+                  className="text-left p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.98] transition-all flex flex-col justify-between min-h-[112px]"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#F0584D] flex items-center justify-center mb-3">
                     {tool.icon}
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                    <h3 className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
                       {tool.title}
                     </h3>
-                    <p className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-0.5 leading-snug">
+                    <p className="text-[11px] text-[#667168] dark:text-[#969491] mt-0.5 leading-snug">
                       {tool.subtitle}
                     </p>
                   </div>
@@ -2027,17 +2027,17 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           <button
             type="button"
             onClick={() => handleAction('profile')}
-            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.99] transition-transform"
+            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 active:scale-[0.99] transition-transform"
           >
             <div className="text-left">
-              <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block">
+              <span className="text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] block">
                 Career Profile & Goals
               </span>
-              <span className="text-[11px] text-[#667168] dark:text-[#8E8B85]">
+              <span className="text-[11px] text-[#667168] dark:text-[#969491]">
                 Update your target role, experience, and links
               </span>
             </div>
-            <span className="text-xs font-medium text-[#2F6B4F] dark:text-[#FF7028]">
+            <span className="text-xs font-medium text-[#2F6B4F] dark:text-[#F0584D]">
               Edit →
             </span>
           </button>
@@ -2051,28 +2051,28 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#141312] bg-gradient-to-br from-white via-[#FAF9F7] to-[#F3F6F4] dark:from-[#171412] dark:via-[#141312] dark:to-[#1E140E] border border-[#DDE3DD] dark:border-white/[0.18] shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,245,232,0.08)] p-6 sm:p-8 lg:p-10"
+          className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#0D0D0F] bg-gradient-to-br from-white via-[#FAF9F7] to-[#F3F6F4] dark:from-[#161619] dark:via-[#0F0F12] dark:to-[#0A0A0C] border border-[#DDE3DD] dark:border-white/[0.18] shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(229,227,225,0.10)] p-6 sm:p-8 lg:p-10"
         >
-          {/* Subtle ambient backdrops */}
-          <div className="absolute top-0 right-1/4 w-64 h-64 bg-[#D8E8DC]/25 dark:bg-[#FF7028]/15 rounded-full blur-3xl pointer-events-none -mt-20" />
-          <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-[#2F6B4F]/5 dark:bg-[#FF9B32]/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -right-16 w-72 h-72 bg-[#2F6B4F]/5 dark:bg-[#A63812]/15 rounded-full blur-3xl pointer-events-none" />
+          {/* Subtle ambient backdrops (light mode only — clean matte obsidian in dark mode) */}
+          <div className="dark:hidden absolute top-0 right-1/4 w-64 h-64 bg-[#D8E8DC]/25 rounded-full blur-3xl pointer-events-none -mt-20" />
+          <div className="dark:hidden absolute -bottom-16 -left-16 w-64 h-64 bg-[#2F6B4F]/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="dark:hidden absolute -bottom-16 -right-16 w-72 h-72 bg-[#2F6B4F]/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             {/* Left Content */}
             <div className="max-w-xl space-y-4">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#FFFFFF] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A39E93]">
+                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#FFFFFF] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[#667168] dark:text-[#A8A6A3]">
                   {currentPlan}
                 </span>
               </div>
 
               <div>
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight leading-[1.08]">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#17221B] dark:text-[#F0EEEC] tracking-tight leading-[1.08]">
                   <span>{greetingTime}, </span>
-                  <span className="text-[#2F6B4F] dark:text-[#FF7028] font-semibold">{displayName}</span>
+                  <span className="text-[#2F6B4F] dark:text-[#F0584D] font-semibold">{displayName}</span>
                 </h1>
-                <p className="mt-2.5 text-sm sm:text-base text-[#667168] dark:text-[#A39E93] leading-relaxed">
+                <p className="mt-2.5 text-sm sm:text-base text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                   Your personalized career prep copilot is ready. Practice real-time vocal interview drills, benchmark ATS resumes, or follow your visual career roadmap.
                 </p>
               </div>
@@ -2081,23 +2081,23 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               <div className="pt-1 flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => handleAction('resume-builder')}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#171514] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E8E6E3] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#17171A] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E5E3E1] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
                   Resume Studio
                 </button>
                 <button
                   onClick={() => handleAction('ai-interview')}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#171514] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E8E6E3] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#17171A] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E5E3E1] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
                   Mock Interview
                 </button>
                 <button
                   onClick={() => handleAction('resume-screener')}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#171514] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E8E6E3] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#17171A] hover:bg-[#D8E8DC]/60 dark:hover:bg-white/10 text-xs font-medium text-[#17221B] dark:text-[#E5E3E1] border border-[#DDE3DD] dark:border-white/10 transition-colors shadow-2xs flex items-center gap-1.5"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
                   ATS Screener
                 </button>
               </div>
@@ -2112,12 +2112,12 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={handleBotPoke}
-                className="cursor-pointer max-w-[260px] px-3.5 py-2 rounded-2xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_16px_rgba(23,34,27,0.05)] text-xs text-[#17221B] dark:text-[#F5F3F0] font-medium leading-snug text-center relative z-20 select-none hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors"
+                className="cursor-pointer max-w-[260px] px-3.5 py-2 rounded-2xl bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_16px_rgba(23,34,27,0.05)] text-xs text-[#17221B] dark:text-[#F0EEEC] font-medium leading-snug text-center relative z-20 select-none hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 transition-colors"
                 title="Click for next tip"
               >
                 <span>{botMessages[botMessageIdx]}</span>
                 {/* Speech bubble pointer beak */}
-                <div className="absolute -bottom-1.5 right-12 w-3 h-3 bg-white dark:bg-[#171514] border-r border-b border-[#DDE3DD] dark:border-white/10 rotate-45" />
+                <div className="absolute -bottom-1.5 right-12 w-3 h-3 bg-white dark:bg-[#17171A] border-r border-b border-[#DDE3DD] dark:border-white/10 rotate-45" />
               </motion.div>
 
               {/* Bot Avatar Canvas with Grounding Shadow */}
@@ -2143,15 +2143,15 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
               </div>
 
               {/* Playful Bot Controls: Moods & Avatar Shapes */}
-              <div className="relative z-20 flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#1E1B19] border border-[#DDE3DD] dark:border-white/[0.18] shadow-2xs">
+              <div className="relative z-20 flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#1D1D21] border border-[#DDE3DD] dark:border-white/[0.18] shadow-2xs">
                 {/* Mood switchers */}
                 <button
                   type="button"
                   onClick={() => setBotState('default')}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
                     botState === 'default'
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-2xs'
-                      : 'text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white shadow-2xs'
+                      : 'text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
                   }`}
                   title="Idle state"
                 >
@@ -2162,8 +2162,8 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   onClick={() => setBotState('working')}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
                     botState === 'working'
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-2xs'
-                      : 'text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white shadow-2xs'
+                      : 'text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
                   }`}
                   title="Working state"
                 >
@@ -2174,8 +2174,8 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                   onClick={() => setBotState('sleeping')}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
                     botState === 'sleeping'
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-2xs'
-                      : 'text-[#667168] dark:text-[#A39E93] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white shadow-2xs'
+                      : 'text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/5'
                   }`}
                   title="Sleeping state"
                 >
@@ -2188,7 +2188,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
                 <button
                   type="button"
                   onClick={cycleBotType}
-                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-[#2F6B4F] dark:text-[#F47167] hover:bg-[#D8E8DC]/50 dark:hover:bg-white/10 transition-colors flex items-center gap-1 cursor-pointer"
                   title="Cycle Bot Mascot"
                 >
                   <span className="capitalize">{botType}</span>
@@ -2208,20 +2208,20 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
             <button
               key={tool.id}
               onClick={() => handleAction(tool.actionId)}
-              className="group text-left p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 hover:shadow-[0_4px_20px_rgba(47,107,79,0.07)] dark:hover:shadow-[0_4px_20px_rgba(255,112,40,0.15)] transition-all duration-200"
+              className="group text-left p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 hover:shadow-[0_4px_20px_rgba(47,107,79,0.07)] dark:hover:shadow-[0_4px_20px_rgba(236,76,69,0.15)] transition-all duration-200"
             >
               <div className="flex items-start justify-between mb-3">
-                <div className="w-9 h-9 rounded-xl bg-[#F7F8F3] dark:bg-[#211813] border border-[#DDE3DD] dark:border-[#FF7028]/30 text-[#2F6B4F] dark:text-[#FF9B32] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D8E8DC] dark:group-hover:bg-[#FF7028]/20 dark:group-hover:border-[#FF7028]/45 dark:group-hover:text-[#FFD078] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-[#F7F8F3] dark:bg-[#201818] border border-[#DDE3DD] dark:border-[#F0584D]/30 text-[#2F6B4F] dark:text-[#F47167] flex items-center justify-center flex-shrink-0 group-hover:bg-[#D8E8DC] dark:group-hover:bg-[#F0584D]/20 dark:group-hover:border-[#F0584D]/45 dark:group-hover:text-[#E5E3E1] transition-colors">
                   {tool.icon}
                 </div>
-                <span className="text-xs text-[#667168] dark:text-[#A39E93] opacity-0 group-hover:opacity-100 transition-opacity font-medium mt-1">
+                <span className="text-xs text-[#667168] dark:text-[#A8A6A3] opacity-0 group-hover:opacity-100 transition-opacity font-medium mt-1">
                   Open →
                 </span>
               </div>
-              <h3 className="text-base font-semibold text-[#17221B] dark:text-[#F5F3F0] tracking-tight mb-1">
+              <h3 className="text-base font-semibold text-[#17221B] dark:text-[#F0EEEC] tracking-tight mb-1">
                 {tool.title}
               </h3>
-              <p className="text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed">
+              <p className="text-sm text-[#667168] dark:text-[#A8A6A3] leading-relaxed">
                 {tool.description}
               </p>
             </button>
@@ -2229,7 +2229,7 @@ const MainContent = ({ onNavigateToAIInterview, activeSection, onNavigateSection
         </div>
 
         {/* Interview CTA — simpler version */}
-        <div className="flex items-center justify-between gap-4 p-5 rounded-2xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white dark:shadow-[0_4px_20px_rgba(255,112,40,0.25)]">
+        <div className="flex items-center justify-between gap-4 p-5 rounded-2xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white dark:shadow-[0_4px_20px_rgba(236,76,69,0.25)]">
           <div>
             <h4 className="text-sm font-semibold">Practice a mock interview</h4>
             <p className="text-xs mt-0.5 text-white/70">

@@ -42,7 +42,7 @@ export const PaymentsTransactions = () => {
       header: 'User Account',
       accessor: 'profiles',
       render: (row) => (
-        <span className="font-medium text-[#171615] dark:text-[#F5F3F0]">
+        <span className="font-medium text-[#171615] dark:text-[#F0EEEC]">
           {row.profiles?.email || 'Candidate'}
         </span>
       ),
@@ -51,7 +51,7 @@ export const PaymentsTransactions = () => {
       header: 'Type & Feature',
       accessor: 'transaction_type',
       render: (row) => (
-        <span className="font-mono text-xs text-[#2F6B4F] dark:text-[#FF7028] font-medium">
+        <span className="font-mono text-xs text-[#2F6B4F] dark:text-[#F0584D] font-medium">
           {row.transaction_type} ({row.feature || 'SYSTEM'})
         </span>
       ),
@@ -60,7 +60,7 @@ export const PaymentsTransactions = () => {
       header: 'Credits Delta',
       accessor: 'credits',
       render: (row) => (
-        <span className={`font-mono text-xs font-bold ${row.credits >= 0 ? 'text-emerald-600' : 'text-[#66615C] dark:text-[#B2ADA7]'}`}>
+        <span className={`font-mono text-xs font-bold ${row.credits >= 0 ? 'text-emerald-600' : 'text-[#66615C] dark:text-[#B5B3B0]'}`}>
           {row.credits > 0 ? `+${row.credits}` : row.credits} cr
         </span>
       ),
@@ -68,13 +68,13 @@ export const PaymentsTransactions = () => {
     {
       header: 'Balance After',
       accessor: 'balance_after',
-      render: (row) => <span className="font-mono text-xs text-[#171615] dark:text-[#F5F3F0]">{row.balance_after} cr</span>,
+      render: (row) => <span className="font-mono text-xs text-[#171615] dark:text-[#F0EEEC]">{row.balance_after} cr</span>,
     },
     {
       header: 'Timestamp',
       accessor: 'created_at',
       render: (row) => (
-        <span className="font-mono text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <span className="font-mono text-xs text-[#66615C] dark:text-[#B5B3B0]">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -84,19 +84,19 @@ export const PaymentsTransactions = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+        <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
           Payments & Subscription Ledger
         </h2>
-        <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+        <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
           Monitors internal credit allocations, plan purchases, and merchant gateway connectivity.
         </p>
       </div>
 
       {/* Integration-Ready Gateway Banner */}
-      <div className="p-5 rounded-xl bg-[#111111] text-white border border-white/10 shadow-md relative overflow-hidden">
+      <div className="p-5 rounded-xl bg-[#101012] text-white border border-white/10 shadow-md relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#FF7028]/20 border border-[#2F6B4F]/30 dark:border-[#FF7028]/30 flex items-center justify-center text-[#2F6B4F] dark:text-[#FFD078] flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#F0584D]/20 border border-[#2F6B4F]/30 dark:border-[#F0584D]/30 flex items-center justify-center text-[#2F6B4F] dark:text-[#E5E3E1] flex-shrink-0">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
@@ -106,7 +106,7 @@ export const PaymentsTransactions = () => {
                   Ready for Stripe / Razorpay
                 </span>
               </div>
-              <p className="text-xs text-[#858079] dark:text-[#79736D] mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs text-[#858079] dark:text-[#8A8885] mt-1 max-w-2xl leading-relaxed">
                 NavAI uses an internal database-authoritative credit ledger (`user_subscriptions` and `credit_transactions`).
                 No external third-party merchant processor (Stripe or Razorpay webhook) is bound in this environment.
                 No fake revenue, fake cards, or fabricated transactions are generated.
@@ -119,10 +119,10 @@ export const PaymentsTransactions = () => {
       {/* Internal Credit Purchase Ledger */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F5F3F0]">
+          <h3 className="text-sm font-semibold text-[#171615] dark:text-[#F0EEEC]">
             Plan Purchases & Credit Grants
           </h3>
-          <span className="text-xs font-mono text-[#66615C] dark:text-[#B2ADA7]">
+          <span className="text-xs font-mono text-[#66615C] dark:text-[#B5B3B0]">
             {pagination.total} transaction records
           </span>
         </div>

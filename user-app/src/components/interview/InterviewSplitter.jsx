@@ -52,9 +52,9 @@ export const InterviewSplitter = ({
       <div
         className={`h-full w-[2px] transition-colors duration-150 rounded-full ${
           isDragging
-            ? 'bg-[#176B55] dark:bg-[#FF7028] shadow-[0_0_8px_rgba(255,112,40,0.5)]'
+            ? 'bg-[#176B55] dark:bg-[#DC443C] shadow-[0_0_8px_rgba(236,76,69,0.5)]'
             : isHovered
-            ? 'bg-[#176B55]/70 dark:bg-[#FF7028]/70'
+            ? 'bg-[#176B55]/70 dark:bg-[#F0584D]/70'
             : 'bg-[#E4EAE8] dark:bg-white/10'
         }`}
       />
@@ -63,22 +63,22 @@ export const InterviewSplitter = ({
       <div
         className={`absolute z-20 flex items-center justify-center transition-all duration-200 rounded-full ${
           isDragging
-            ? 'h-14 w-4 bg-[#176B55] dark:bg-[#FF7028] text-white shadow-md scale-105'
+            ? 'h-14 w-4 bg-[#176B55] dark:bg-[#DC443C] text-white shadow-md scale-105'
             : isHovered
-            ? 'h-11 w-3.5 bg-white dark:bg-[#1E140F] border border-[#176B55] dark:border-[#FF7028] text-[#176B55] dark:text-[#FF7028] shadow-sm'
-            : 'h-8 w-2.5 bg-white dark:bg-[#141414] border border-[#D5E0DC] dark:border-white/15 text-[#8E9B91]'
+            ? 'h-11 w-3.5 bg-white dark:bg-[#1F1515] border border-[#176B55] dark:border-[#F0584D] text-[#176B55] dark:text-[#F0584D] shadow-sm'
+            : 'h-8 w-2.5 bg-white dark:bg-[#131316] border border-[#D5E0DC] dark:border-white/15 text-[#8E9B91]'
         }`}
       >
         {/* Grip indicator: 3 dots */}
         <div className="flex flex-col gap-0.5 items-center justify-center">
           <span className={`w-1 h-1 rounded-full transition-colors ${
-            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#FF7028]' : 'bg-[#A3B4AF] dark:bg-white/30'
+            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#DC443C]' : 'bg-[#A3B4AF] dark:bg-white/30'
           }`} />
           <span className={`w-1 h-1 rounded-full transition-colors ${
-            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#FF7028]' : 'bg-[#A3B4AF] dark:bg-white/30'
+            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#DC443C]' : 'bg-[#A3B4AF] dark:bg-white/30'
           }`} />
           <span className={`w-1 h-1 rounded-full transition-colors ${
-            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#FF7028]' : 'bg-[#A3B4AF] dark:bg-white/30'
+            isDragging ? 'bg-white' : isHovered ? 'bg-[#176B55] dark:bg-[#DC443C]' : 'bg-[#A3B4AF] dark:bg-white/30'
           }`} />
         </div>
       </div>

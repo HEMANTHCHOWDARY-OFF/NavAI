@@ -22,15 +22,15 @@ export const DataTable = ({
   }
 
   return (
-    <div className="bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
+    <div className="bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-none">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#171514]">
+            <tr className="border-b border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#17171A]">
               {columns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`py-3 px-4 font-semibold uppercase tracking-wider text-[11px] text-[#66615C] dark:text-[#B2ADA7] ${
+                  className={`py-3 px-4 font-semibold uppercase tracking-wider text-[11px] text-[#66615C] dark:text-[#B5B3B0] ${
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'
@@ -47,12 +47,12 @@ export const DataTable = ({
             {data.map((item, rowIdx) => (
               <tr
                 key={keyExtractor(item, rowIdx)}
-                className="hover:bg-[#FAF9F7] dark:hover:bg-[#171514]/60 transition-colors"
+                className="hover:bg-[#FAF9F7] dark:hover:bg-[#17171A]/60 transition-colors"
               >
                 {columns.map((col, colIdx) => (
                   <td
                     key={colIdx}
-                    className={`py-3 px-4 text-[#171615] dark:text-[#F5F3F0] ${
+                    className={`py-3 px-4 text-[#171615] dark:text-[#F0EEEC] ${
                       col.align === 'right'
                         ? 'text-right'
                         : col.align === 'center'

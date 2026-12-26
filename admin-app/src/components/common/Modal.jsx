@@ -28,29 +28,29 @@ export const Modal = ({ isOpen, onClose, title, children, footer = null, maxWidt
 
       {/* Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl border border-[#DDE3DD] dark:border-white/10 shadow-2xl flex flex-col max-h-[90vh] z-10 overflow-hidden`}
+        className={`relative w-full ${maxWidth} bg-[#FFFFFF] dark:bg-[#101012] rounded-2xl border border-[#DDE3DD] dark:border-white/10 shadow-2xl flex flex-col max-h-[90vh] z-10 overflow-hidden`}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#DDE3DD] dark:border-white/10">
-          <h3 className="text-base font-semibold text-[#171615] dark:text-[#F5F3F0]">
+          <h3 className="text-base font-semibold text-[#171615] dark:text-[#F0EEEC]">
             {title}
           </h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-[#858079] dark:text-[#79736D] hover:text-[#171615] dark:hover:text-[#F5F3F0] hover:bg-[#F2F0ED] dark:hover:bg-[#171514] transition-colors"
+            className="p-1.5 rounded-xl text-[#858079] dark:text-[#8A8885] hover:text-[#171615] dark:hover:text-[#F0EEEC] hover:bg-[#F2F0ED] dark:hover:bg-[#17171A] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto text-sm text-[#66615C] dark:text-[#B2ADA7]">
+        <div className="px-6 py-5 overflow-y-auto text-sm text-[#66615C] dark:text-[#B5B3B0]">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#0A0A0A]">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7] dark:bg-[#09090B]">
             {footer}
           </div>
         )}

@@ -22,17 +22,17 @@ export const AIInterviewerPanel = ({
   const isThinking = sessionState === 'processing_answer' || sessionState === 'concluding';
 
   return (
-    <div className={`relative flex flex-col h-full w-full rounded-2xl bg-[#0F1715] dark:bg-[#0A0A0A] border border-[#E4EAE8] dark:border-white/10 overflow-hidden shadow-sm group select-none ${className}`}>
+    <div className={`relative flex flex-col h-full w-full rounded-2xl bg-[#0F1715] dark:bg-[#09090B] border border-[#E4EAE8] dark:border-white/10 overflow-hidden shadow-sm group select-none ${className}`}>
       
       {/* Background Ambience & Video Feed Presentation */}
       <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
         {/* Subtle Ambient Radial Glow */}
         <div className={`absolute w-72 h-72 rounded-full blur-3xl transition-opacity duration-700 pointer-events-none ${
           isSpeaking
-            ? 'bg-[#176B55]/30 dark:bg-[#FF7028]/30 opacity-100 scale-110'
+            ? 'bg-[#176B55]/30 dark:bg-[#F0584D]/30 opacity-100 scale-110'
             : isThinking
             ? 'bg-amber-500/20 dark:bg-amber-500/25 opacity-80'
-            : 'bg-[#176B55]/15 dark:bg-[#FF7028]/15 opacity-60'
+            : 'bg-[#176B55]/15 dark:bg-[#F0584D]/15 opacity-60'
         }`} />
 
         {/* Interviewer Avatar / Feed */}
@@ -40,16 +40,16 @@ export const AIInterviewerPanel = ({
           <div className="relative">
             {/* Speaking Pulse Ring */}
             {isSpeaking && (
-              <div className="absolute -inset-3 rounded-full border-2 border-[#22A06B]/60 dark:border-[#FF7028]/60 animate-ping opacity-60 pointer-events-none" />
+              <div className="absolute -inset-3 rounded-full border-2 border-[#22A06B]/60 dark:border-[#F0584D]/60 animate-ping opacity-60 pointer-events-none" />
             )}
             {isSpeaking && (
-              <div className="absolute -inset-1.5 rounded-full border-2 border-[#22A06B] dark:border-[#FF7028] opacity-80 pointer-events-none" />
+              <div className="absolute -inset-1.5 rounded-full border-2 border-[#22A06B] dark:border-[#F0584D] opacity-80 pointer-events-none" />
             )}
 
             {/* Avatar Container */}
             <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-2 transition-all duration-300 shadow-lg ${
               isSpeaking
-                ? 'border-[#22A06B] dark:border-[#FF7028] ring-4 ring-[#176B55]/30 dark:ring-[#FF7028]/30 scale-102'
+                ? 'border-[#22A06B] dark:border-[#F0584D] ring-4 ring-[#176B55]/30 dark:ring-[#F0584D]/30 scale-102'
                 : 'border-white/20'
             }`}>
               <img
@@ -59,7 +59,7 @@ export const AIInterviewerPanel = ({
                 onError={(e) => {
                   // Fallback if image path fails
                   e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement.innerHTML = `<div class="w-full h-full bg-[#176B55] dark:bg-[#FF7028] flex items-center justify-center text-white text-3xl font-bold font-mono">${interviewerName.charAt(0)}</div>`;
+                  e.currentTarget.parentElement.innerHTML = `<div class="w-full h-full bg-[#176B55] dark:bg-[#DC443C] flex items-center justify-center text-white text-3xl font-bold font-mono">${interviewerName.charAt(0)}</div>`;
                 }}
               />
             </div>
@@ -68,10 +68,10 @@ export const AIInterviewerPanel = ({
             <div className="absolute bottom-1 right-1">
               <span className={`flex h-4 w-4 relative`}>
                 <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  isSpeaking ? 'bg-[#22A06B] dark:bg-[#FF7028]' : isThinking ? 'bg-amber-400' : 'bg-emerald-400 dark:bg-[#FF9B32]'
+                  isSpeaking ? 'bg-[#22A06B] dark:bg-[#DC443C]' : isThinking ? 'bg-amber-400' : 'bg-emerald-400 dark:bg-[#F47167]'
                 }`} />
                 <span className={`relative inline-flex rounded-full h-4 w-4 border-2 border-[#0F1715] dark:border-black ${
-                  isSpeaking ? 'bg-[#22A06B] dark:bg-[#FF7028]' : isThinking ? 'bg-amber-500' : 'bg-emerald-500 dark:bg-[#FF7028]'
+                  isSpeaking ? 'bg-[#22A06B] dark:bg-[#DC443C]' : isThinking ? 'bg-amber-500' : 'bg-emerald-500 dark:bg-[#DC443C]'
                 }`} />
               </span>
             </div>
@@ -91,7 +91,7 @@ export const AIInterviewerPanel = ({
         
         {/* Top-Left: Interviewer Identity Badge */}
         <div className="flex items-center gap-2 bg-black/55 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
-          <div className="w-2 h-2 rounded-full bg-[#22A06B] dark:bg-[#FF7028] animate-pulse" />
+          <div className="w-2 h-2 rounded-full bg-[#22A06B] dark:bg-[#DC443C] animate-pulse" />
           <span className="text-xs font-semibold text-white tracking-tight">
             {interviewerName}
           </span>
@@ -104,7 +104,7 @@ export const AIInterviewerPanel = ({
         <div className="flex items-center gap-2 pointer-events-auto">
           <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border backdrop-blur-md transition-all ${
             isSpeaking
-              ? 'bg-[#176B55]/80 dark:bg-[#FF7028]/80 text-[#85E3BE] dark:text-white border-[#22A06B]/50 dark:border-[#FF9B32]/60 shadow-sm'
+              ? 'bg-[#176B55]/80 dark:bg-[#F0584D]/80 text-[#85E3BE] dark:text-white border-[#22A06B]/50 dark:border-[#F47167]/60 shadow-sm'
               : isThinking
               ? 'bg-amber-950/70 text-amber-300 border-amber-600/40'
               : 'bg-black/55 text-white/80 border-white/10'
@@ -127,7 +127,7 @@ export const AIInterviewerPanel = ({
               </>
             ) : (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#FF7028]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#DC443C]" />
                 <span>{isListening ? 'Listening' : 'Ready'}</span>
               </>
             )}
@@ -163,7 +163,7 @@ export const AIInterviewerPanel = ({
         {currentQuestionText ? (
           <div className="bg-[#0A0E0D]/85 backdrop-blur-md border border-white/12 rounded-xl p-3 text-white shadow-lg transition-all">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#22A06B] dark:text-[#FF9B32] font-bold flex items-center gap-1">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#22A06B] dark:text-[#F47167] font-bold flex items-center gap-1">
                 <span>QUESTION PROMPT</span>
                 {currentTopicOrSkill && (
                   <span className="text-white/60">• {currentTopicOrSkill}</span>
@@ -176,7 +176,7 @@ export const AIInterviewerPanel = ({
           </div>
         ) : (
           <div className="bg-black/50 backdrop-blur-xs border border-white/10 rounded-xl px-3 py-2 text-white/70 text-xs flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#FF7028] animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22A06B] dark:bg-[#DC443C] animate-pulse" />
             <span>Interviewer is connected and ready.</span>
           </div>
         )}

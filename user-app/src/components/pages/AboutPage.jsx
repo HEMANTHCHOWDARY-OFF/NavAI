@@ -13,7 +13,7 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
       lastUpdated="December 2026"
     >
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           What NavAI Is
         </h2>
         <p>
@@ -24,22 +24,22 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong className="text-[#17221B] dark:text-[#F5F3F0]">ATS Resume Builder:</strong>{' '}
+            <strong className="text-[#17221B] dark:text-[#F0EEEC]">ATS Resume Builder:</strong>{' '}
             Structured, single-column resume creation with customizable sections, AI summary and
             bullet enhancement, live preview, and PDF/DOCX export.
           </li>
           <li>
-            <strong className="text-[#17221B] dark:text-[#F5F3F0]">Resume Screener:</strong>{' '}
+            <strong className="text-[#17221B] dark:text-[#F0EEEC]">Resume Screener:</strong>{' '}
             Comparison of your resume against a target job description to compute Job Match, ATS
             Compatibility, and Resume Quality scores alongside missing keywords and rewrite tips.
           </li>
           <li>
-            <strong className="text-[#17221B] dark:text-[#F5F3F0]">Roadmap Studio:</strong>{' '}
+            <strong className="text-[#17221B] dark:text-[#F0EEEC]">Roadmap Studio:</strong>{' '}
             95 curated roadmaps across 10 categories, an AI roadmap generator, and a custom visual
             tree builder split into Core Concepts and Practice &amp; Application with progress tracking.
           </li>
           <li>
-            <strong className="text-[#17221B] dark:text-[#F5F3F0]">Voice AI Interview:</strong>{' '}
+            <strong className="text-[#17221B] dark:text-[#F0EEEC]">Voice AI Interview:</strong>{' '}
             Technical, Behavioral, or Combined mock interview sessions using Ryan (UK) or Emma (US)
             voices, adaptive follow-ups, and deterministic rubric evaluation (plus STAR breakdown
             for behavioral rounds).
@@ -48,7 +48,7 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
       </section>
 
       <section id="mission" className="space-y-3 pt-4 border-t border-[#DDE3DD] dark:border-white/10">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           Our Mission
         </h2>
         <p>
@@ -64,7 +64,7 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
       </section>
 
       <section className="space-y-3 pt-4 border-t border-[#DDE3DD] dark:border-white/10">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           Platform Status &amp; Contact
         </h2>
         <p>
@@ -76,20 +76,20 @@ export const AboutPage = ({ defaultSection = 'about' }) => {
           For questions, feedback, or support requests, contact{' '}
           <a
             href="mailto:support@navai.workspace"
-            className="text-[#2F6B4F] dark:text-[#FF7028] font-medium hover:underline"
+            className="text-[#2F6B4F] dark:text-[#F0584D] font-medium hover:underline"
           >
             support@navai.workspace
           </a>
           . You can also review our{' '}
-          <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
+          <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#F0584D] hover:underline">
             Privacy Policy
           </Link>
           ,{' '}
-          <Link to="/terms" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
+          <Link to="/terms" className="text-[#2F6B4F] dark:text-[#F0584D] hover:underline">
             Terms of Service
           </Link>
           , and{' '}
-          <Link to="/refund-policy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
+          <Link to="/refund-policy" className="text-[#2F6B4F] dark:text-[#F0584D] hover:underline">
             Refund Policy
           </Link>
           .

@@ -50,18 +50,18 @@ export const SocialProof = () => {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div>
-            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#969491] mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
               Outcomes
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] leading-[1.05]">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em] text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] leading-[1.05]">
               What you walk away{' '}
-              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal">
+              <span className="text-[#2F6B4F] dark:text-[#F0584D] italic font-normal">
                 ready with.
               </span>
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A39E93] max-w-md leading-relaxed">
+          <p className="text-sm sm:text-base text-[#667168] dark:text-[#A8A6A3] max-w-md leading-relaxed">
             95 curated roadmaps across 10 categories, paired with concrete outputs from every tool in the workspace.
           </p>
         </div>
@@ -73,10 +73,10 @@ export const SocialProof = () => {
               key={track.name}
               className="py-5 px-4 flex flex-col items-center justify-center text-center border-b lg:border-b-0 odd:border-r lg:odd:border-r-0 lg:border-r border-[#DDE3DD] dark:border-white/10 lg:[&:nth-child(5n)]:border-r-0 lg:[&:nth-child(-n+5)]:border-b"
             >
-              <span className="font-mono font-bold tracking-widest text-[#17221B] dark:text-[#F5F3F0] text-[11px] sm:text-xs">
+              <span className="font-mono font-bold tracking-widest text-[#17221B] dark:text-[#F0EEEC] text-[11px] sm:text-xs">
                 {track.name}
               </span>
-              <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] mt-1">
+              <span className="text-[11px] text-[#667168] dark:text-[#969491] mt-1">
                 {track.detail}
               </span>
             </div>
@@ -88,25 +88,25 @@ export const SocialProof = () => {
           {deliverables.map((item) => (
             <div
               key={item.module}
-              className="p-7 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between hover:border-[#2F6B4F]/45 dark:hover:border-[#FF7028]/45 transition-colors duration-200 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none"
+              className="p-7 rounded-2xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 flex flex-col justify-between hover:border-[#2F6B4F]/45 dark:hover:border-[#F0584D]/45 transition-colors duration-200 shadow-[0_4px_20px_rgba(23,34,27,0.02)] dark:shadow-none"
             >
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 dark:bg-[#1A1715] text-[#2F6B4F] dark:text-[#FFD078] mb-5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-[#D8E8DC]/70 dark:bg-[#1C1C20] text-[#2F6B4F] dark:text-[#E5E3E1] mb-5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
                   {item.tag}
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#17221B] dark:text-[#F5F3F0] tracking-tight mb-2.5">
+                <h3 className="text-base sm:text-lg font-bold text-[#17221B] dark:text-[#F0EEEC] tracking-tight mb-2.5">
                   {item.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed mb-7">
+                <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A8A6A3] leading-relaxed mb-7">
                   {item.statement}
                 </p>
               </div>
               <div className="border-t border-[#DDE3DD] dark:border-white/10 pt-4 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+                <span className="text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC]">
                   {item.module}
                 </span>
-                <span className="text-[11px] font-mono text-[#667168] dark:text-[#8E8B85]">
+                <span className="text-[11px] font-mono text-[#667168] dark:text-[#969491]">
                   {item.meta}
                 </span>
               </div>

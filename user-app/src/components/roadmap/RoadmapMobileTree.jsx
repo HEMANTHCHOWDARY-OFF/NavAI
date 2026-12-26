@@ -3,8 +3,8 @@ import { ChevronDown, ChevronRight, Check, BookOpen, SkipForward, Plus, Trash2, 
 import { isPracticeBranchLabel } from '../../data/roadmapLibrary/mainRoadmaps/helpers.js';
 
 const BADGE_META = {
-  recommended: { label: 'Recommended', dot: 'bg-[#2F6B4F] dark:bg-[#FF7028]' },
-  alternative: { label: 'Alternative', dot: 'bg-[#E7B65A] dark:bg-[#FFD078]' },
+  recommended: { label: 'Recommended', dot: 'bg-[#2F6B4F] dark:bg-[#DC443C]' },
+  alternative: { label: 'Alternative', dot: 'bg-[#E7B65A] dark:bg-[#E5E3E1]' },
   learn_anytime: { label: 'Learn anytime', dot: 'bg-[#6B7280] dark:bg-[#9CA3AF]' },
 };
 
@@ -90,7 +90,7 @@ const RoadmapMobileTree = ({
       return (
         <div
           key={node.id}
-          className="px-4 py-2 rounded-full bg-[#E4EEE7] dark:bg-[#241913] border border-[#2F6B4F]/30 dark:border-[#FF7028]/35 text-center text-[11px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]"
+          className="px-4 py-2 rounded-full bg-[#E4EEE7] dark:bg-[#231615] border border-[#2F6B4F]/30 dark:border-[#F0584D]/35 text-center text-[11px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167]"
         >
           {node.title}
         </div>
@@ -106,12 +106,12 @@ const RoadmapMobileTree = ({
 
     const topicCardCls =
       status === 'done'
-        ? 'bg-[#2F6B4F] dark:bg-[#B84A14] text-white border-[#1F4B37] dark:border-[#FF7028]'
+        ? 'bg-[#2F6B4F] dark:bg-[#B84A14] text-white border-[#1F4B37] dark:border-[#F0584D]'
         : status === 'learning'
-        ? 'bg-[#FFF7E2] dark:bg-[#2A2010] text-[#17221B] dark:text-[#FFD078] border-[#D99B26]'
+        ? 'bg-[#FFF7E2] dark:bg-[#222226] text-[#17221B] dark:text-[#E5E3E1] border-[#D99B26]'
         : status === 'skipped'
-        ? 'bg-[#EFECE5] dark:bg-[#161616] text-[#667168] dark:text-[#8E8B85] border-dashed border-[#B7C4B9] dark:border-white/20 opacity-75'
-        : 'bg-[#D8E8DC]/75 dark:bg-[#241913] text-[#17221B] dark:text-[#F5F2EE] border-[#2F6B4F]/50 dark:border-[#FF7028]/50';
+        ? 'bg-[#EFECE5] dark:bg-[#161619] text-[#667168] dark:text-[#969491] border-dashed border-[#B7C4B9] dark:border-white/20 opacity-75'
+        : 'bg-[#D8E8DC]/75 dark:bg-[#231615] text-[#17221B] dark:text-[#F0EEEC] border-[#2F6B4F]/50 dark:border-[#F0584D]/50';
 
     return (
       <div key={node.id} className="space-y-2">
@@ -171,11 +171,11 @@ const RoadmapMobileTree = ({
                   key={grp.id}
                   className={`rounded-xl border p-2.5 space-y-1.5 ${
                     isPracticeGrp
-                      ? 'bg-[#EEF5F0] dark:bg-[#191513] border-[#2F6B4F]/30 dark:border-[#FF7028]/30'
+                      ? 'bg-[#EEF5F0] dark:bg-[#161619] border-[#2F6B4F]/30 dark:border-[#F0584D]/30'
                       : 'bg-[#F7F8F3] dark:bg-[#0D110F] border-[#DDE3DD] dark:border-white/10'
                   }`}
                 >
-                  <p className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#FF9B32]">
+                  <p className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#2F6B4F] dark:text-[#F47167]">
                     {isPracticeGrp && <Code2 className="w-3 h-3" />}
                     <span>{grp.title}</span>
                   </p>
@@ -206,7 +206,7 @@ const RoadmapMobileTree = ({
               <button
                 type="button"
                 onClick={() => onAddGraphSubtopic?.(node.id, 'left')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-[#2F6B4F]/40 dark:border-[#FF7028]/40 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32]"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-[#2F6B4F]/40 dark:border-[#F0584D]/40 text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167]"
               >
                 <Plus className="w-3 h-3" /> Add Subtopic
               </button>
@@ -220,14 +220,14 @@ const RoadmapMobileTree = ({
   return (
     <div className="space-y-3">
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 px-3.5 py-2 rounded-2xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-medium text-[#17221B] dark:text-[#E5E2DC]">
+      <div className="flex flex-wrap items-center gap-3 px-3.5 py-2 rounded-2xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-medium text-[#17221B] dark:text-[#E5E2DC]">
         {Object.entries(BADGE_META).map(([key, meta]) => (
           <span key={key} className="inline-flex items-center gap-1.5">
             <BadgeDot badge={key} />
             <span>{meta.label}</span>
           </span>
         ))}
-        <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#FF9B32]">
+        <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#F47167]">
           <Code2 className="w-3 h-3" />
           <span>Practice</span>
         </span>
@@ -241,7 +241,7 @@ const RoadmapMobileTree = ({
             return (
               <div
                 key={sec.key}
-                className="rounded-2xl border border-[#DDE3DD] dark:border-white/10 bg-white dark:bg-[#0E0E0E] overflow-hidden"
+                className="rounded-2xl border border-[#DDE3DD] dark:border-white/10 bg-white dark:bg-[#0E0E10] overflow-hidden"
               >
                 <button
                   type="button"
@@ -250,15 +250,15 @@ const RoadmapMobileTree = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {isOpen ? (
-                      <ChevronDown className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167] flex-shrink-0" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167] flex-shrink-0" />
                     )}
-                    <span className="text-xs font-extrabold text-[#17221B] dark:text-[#F5F3F0] truncate">
+                    <span className="text-xs font-extrabold text-[#17221B] dark:text-[#F0EEEC] truncate">
                       {sec.label?.title || 'Overview'}
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FFD078] flex-shrink-0">
+                  <span className="text-[10px] font-mono font-semibold text-[#2F6B4F] dark:text-[#E5E3E1] flex-shrink-0">
                     {doneCount}/{topicCount}t
                   </span>
                 </button>
@@ -272,7 +272,7 @@ const RoadmapMobileTree = ({
         <button
           type="button"
           onClick={onAddGraphTopic}
-          className="w-full py-2.5 rounded-2xl border border-dashed border-[#2F6B4F]/50 dark:border-[#FF7028]/50 text-xs font-semibold text-[#2F6B4F] dark:text-[#FF9B32] inline-flex items-center justify-center gap-1.5"
+          className="w-full py-2.5 rounded-2xl border border-dashed border-[#2F6B4F]/50 dark:border-[#F0584D]/50 text-xs font-semibold text-[#2F6B4F] dark:text-[#F47167] inline-flex items-center justify-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Add Main Topic
         </button>
@@ -285,12 +285,12 @@ const MobileSubRow = ({ item, editMode, onSelect, onDelete }) => {
   const status = item.status || 'not_started';
   const cls =
     status === 'done'
-      ? 'bg-[#EAF4ED] dark:bg-[#241913] border-[#2F6B4F]/45 dark:border-[#FF7028]/45 text-[#1F4B37] dark:text-[#FFD078]'
+      ? 'bg-[#EAF4ED] dark:bg-[#231615] border-[#2F6B4F]/45 dark:border-[#F0584D]/45 text-[#1F4B37] dark:text-[#E5E3E1]'
       : status === 'learning'
-      ? 'bg-[#FFFBF0] dark:bg-[#241B0E] border-[#E7B65A] text-[#17221B] dark:text-[#FFD078]'
+      ? 'bg-[#FFFBF0] dark:bg-[#1F1F23] border-[#E7B65A] text-[#17221B] dark:text-[#E5E3E1]'
       : status === 'skipped'
-      ? 'bg-[#F3F4F1] dark:bg-[#141414] border-dashed border-[#C5CFC7] dark:border-white/15 opacity-70'
-      : 'bg-white dark:bg-[#141615] border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0]';
+      ? 'bg-[#F3F4F1] dark:bg-[#131316] border-dashed border-[#C5CFC7] dark:border-white/15 opacity-70'
+      : 'bg-white dark:bg-[#141615] border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC]';
 
   return (
     <div className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${cls}`}>
@@ -302,7 +302,7 @@ const MobileSubRow = ({ item, editMode, onSelect, onDelete }) => {
         {item.title}
       </button>
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        {status === 'done' && <Check className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF9B32] stroke-[3]" />}
+        {status === 'done' && <Check className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#F47167] stroke-[3]" />}
         {status === 'learning' && <span className="w-2 h-2 rounded-full bg-[#E7B65A]" />}
         <BadgeDot badge={item.badge} />
         {editMode && (

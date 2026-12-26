@@ -127,14 +127,14 @@ const AppLayout = () => {
       <AppAmbientBackground />
 
       {/* Mobile Top App Bar (< md) */}
-      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#11100F]/90 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/[0.16] px-3 sm:px-4 flex items-center justify-between md:hidden">
+      <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-[#FFFFFF]/95 dark:bg-[#0F0F11]/90 backdrop-blur-xl border-b border-[#DDE3DD] dark:border-white/[0.16] px-3 sm:px-4 flex items-center justify-between md:hidden">
         <div className="flex items-center gap-2">
           {/* Mobile Menu Hamburger Toggle (Home, Profile, Pricing, Help) */}
           {!['resume-builder', 'resume-screener', 'ai-interview', 'roadmap'].includes(activeSection) && (
             <button
               onClick={toggleSidebar}
               data-cursor="MENU"
-              className="p-2 rounded-xl text-[#2F6B4F] dark:text-[#FF7028] bg-[#F7F8F3] dark:bg-white/5 hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
+              className="p-2 rounded-xl text-[#2F6B4F] dark:text-[#F0584D] bg-[#F7F8F3] dark:bg-white/5 hover:bg-[#D8E8DC]/50 transition-colors border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
               aria-label="Open sidebar menu"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -162,8 +162,8 @@ const AppLayout = () => {
                 <circle cx="16" cy="16" r="2" fill="#E7B65A" />
               </svg>
             </div>
-            <span className="text-sm font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]">
-              Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+            <span className="text-sm font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif]">
+              Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
             </span>
           </div>
         </div>
@@ -243,7 +243,7 @@ const AppLayout = () => {
       {/* Mobile Bottom Navigation Bar (< md) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#11100F]/90 backdrop-blur-xl border-t border-[#DDE3DD] dark:border-white/[0.16] px-1 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.6)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#0F0F11]/90 backdrop-blur-xl border-t border-[#DDE3DD] dark:border-white/[0.16] px-1 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.6)]"
         style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom, 0px))' }}
       >
         {[
@@ -300,11 +300,11 @@ const AppLayout = () => {
               onClick={() => handleNavigation(tab.id)}
               className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all touch-target text-center ${
                 isActive
-                  ? 'text-[#2F6B4F] dark:text-[#FF7028] font-semibold'
-                  : 'text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-white'
+                  ? 'text-[#2F6B4F] dark:text-[#F0584D] font-semibold'
+                  : 'text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-white'
               }`}
             >
-              <div className={`p-1 rounded-lg ${isActive ? 'bg-[#D8E8DC]/60 dark:bg-[#171514]' : ''}`}>
+              <div className={`p-1 rounded-lg ${isActive ? 'bg-[#D8E8DC]/60 dark:bg-[#17171A]' : ''}`}>
                 {tab.icon}
               </div>
               <span className="text-[10px] tracking-tight mt-0.5 leading-none">{tab.label}</span>

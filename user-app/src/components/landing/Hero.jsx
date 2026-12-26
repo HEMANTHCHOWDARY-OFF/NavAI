@@ -24,10 +24,10 @@ export const Hero = ({ onExploreClick }) => {
             Master your next <br />
             <span className="inline-block relative">
               career move
-              {/* Subtle gold accent underline dot */}
-              <span className="absolute -bottom-1 right-0 w-2.5 h-2.5 rounded-full bg-[#E7B65A]" />
+              {/* Subtle accent underline dot */}
+              <span className="absolute -bottom-1 right-0 w-2.5 h-2.5 rounded-full bg-[#E7B65A] dark:bg-[#F0584D]" />
             </span> <br />
-            <span className="text-[#2F6B4F] italic font-normal tracking-[-0.04em]">
+            <span className="text-[#2F6B4F] dark:text-[#FF6B60] italic font-normal tracking-[-0.04em]">
               with Voice AI.
             </span>
           </motion.h1>
@@ -39,7 +39,7 @@ export const Hero = ({ onExploreClick }) => {
             transition={{ duration: 0.8, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-xl flex flex-col gap-6"
           >
-            <p className="text-lg sm:text-xl text-[#667168] dark:text-[#A39E93] leading-relaxed font-normal tracking-[-0.015em]">
+            <p className="text-lg sm:text-xl text-[#667168] dark:text-[#D1CFCC] leading-relaxed font-normal tracking-[-0.015em]">
               One focused workspace for your career prep. Build ATS-ready resumes, screen them against job descriptions, follow interactive roadmaps, and practice spoken mock interviews with AI.
             </p>
 
@@ -47,7 +47,7 @@ export const Hero = ({ onExploreClick }) => {
               <button
                 onClick={() => navigate('/register')}
                 data-cursor="START"
-                className="group relative inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 rounded-full transition-all duration-300 shadow-[0_4px_20px_rgba(47,107,79,0.28)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] hover:-translate-y-0.5 active:translate-y-0"
+                className="group relative inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 rounded-full transition-all duration-300 shadow-[0_4px_20px_rgba(47,107,79,0.28)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.38)] hover:-translate-y-0.5 active:translate-y-0"
               >
                 <span>Build & Practice Free</span>
                 <span className="ml-2 transform group-hover:translate-x-1 transition-transform duration-200">
@@ -58,7 +58,7 @@ export const Hero = ({ onExploreClick }) => {
               <button
                 onClick={onExploreClick}
                 data-cursor="EXPLORE"
-                className="inline-flex items-center justify-center px-6 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#17221B] dark:text-[#F5F3F0] bg-transparent hover:bg-[#D8E8DC]/40 dark:hover:bg-white/5 border border-[#DDE3DD] dark:border-white/15 rounded-full transition-all duration-300 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40"
+                className="inline-flex items-center justify-center px-6 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#17221B] dark:text-[#F0EEEC] bg-transparent hover:bg-[#D8E8DC]/40 dark:hover:bg-white/5 border border-[#DDE3DD] dark:border-white/15 rounded-full transition-all duration-300 hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40"
               >
                 Explore features ↓
               </button>
@@ -77,16 +77,16 @@ export const Hero = ({ onExploreClick }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.8, duration: 0.6 }}
-        className="max-w-7xl mx-auto w-full flex items-center justify-between pt-8 border-t border-[#DDE3DD]/60 dark:border-white/10 text-[#667168] dark:text-[#8E8B85] text-xs font-mono"
+        className="max-w-7xl mx-auto w-full flex items-center justify-between pt-8 border-t border-[#DDE3DD]/60 dark:border-white/15 text-[#667168] dark:text-[#C9C7C4] text-xs font-mono"
       >
         <div className="flex items-center gap-3">
-          <span className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028]" />
+          <span className="w-2 h-2 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C]" />
           <span>NAVAI VOICE + RESUME INTELLIGENCE // ONLINE</span>
         </div>
 
         <button
           onClick={onExploreClick}
-          className="group flex items-center gap-2 text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] transition-colors focus:outline-none"
+          className="group flex items-center gap-2 text-[#17221B] dark:text-[#F0EEEC] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] transition-colors focus:outline-none"
         >
           <span>Explore platform architecture</span>
           <span className="transform group-hover:translate-y-0.5 transition-transform duration-200">

@@ -77,8 +77,8 @@ export const Navbar = ({ onNavigateSection }) => {
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className={`pointer-events-auto flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-3 sm:px-6 py-2.5 rounded-full transition-all duration-500 max-w-5xl w-full ${
           scrolled
-            ? 'bg-[#F7F8F3]/90 dark:bg-[#121212]/90 backdrop-blur-xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]'
-            : 'bg-[#F7F8F3]/50 dark:bg-[#121212]/50 backdrop-blur-sm border border-[#DDE3DD]/60 dark:border-white/10'
+            ? 'bg-[#F7F8F3]/90 dark:bg-[#101012]/90 backdrop-blur-xl border border-[#DDE3DD] dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]'
+            : 'bg-[#F7F8F3]/50 dark:bg-[#101012]/50 backdrop-blur-sm border border-[#DDE3DD]/60 dark:border-white/10'
         }`}
       >
         {/* Original Abstract Origami Logo */}
@@ -105,14 +105,14 @@ export const Navbar = ({ onNavigateSection }) => {
                 stroke="#17221B"
                 strokeWidth="1.25"
                 strokeLinejoin="round"
-                className="opacity-40 group-hover:opacity-100 transition-opacity dark:stroke-[#F5F3F0]"
+                className="opacity-40 group-hover:opacity-100 transition-opacity dark:stroke-[#F0EEEC]"
               />
               <path
                 d="M16 3V16M16 16L28 22.5M16 16L4 22.5"
                 stroke="#2F6B4F"
                 strokeWidth="1.5"
                 strokeLinecap="round"
-                className="dark:stroke-[#FF7028]"
+                className="dark:stroke-[#F0584D]"
               />
               <polygon
                 points="16,3 28,9.5 16,16"
@@ -123,13 +123,13 @@ export const Navbar = ({ onNavigateSection }) => {
                 points="4,9.5 16,16 4,22.5"
                 fill="#D8E8DC"
                 fillOpacity="0.45"
-                className="dark:fill-[#2A2A2A]"
+                className="dark:fill-[#313135]"
               />
               <circle cx="16" cy="16" r="2.2" fill="#E7B65A" />
             </svg>
           </div>
-          <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]">
-            Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+          <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif]">
+            Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
           </span>
         </a>
 
@@ -143,8 +143,8 @@ export const Navbar = ({ onNavigateSection }) => {
                 onClick={() => handleLinkClick(item.id)}
                 className={`text-[13px] tracking-[-0.01em] transition-colors relative py-1 focus:outline-none ${
                   isActive
-                    ? 'font-semibold text-[#2F6B4F] dark:text-[#FF7028]'
-                    : 'font-medium text-[#667168] dark:text-[#A1A1AA] hover:text-[#17221B] dark:hover:text-[#FFFFFF]'
+                    ? 'font-semibold text-[#2F6B4F] dark:text-[#F0584D]'
+                    : 'font-medium text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#FFFFFF]'
                 }`}
                 data-cursor="VIEW"
               >
@@ -152,7 +152,7 @@ export const Navbar = ({ onNavigateSection }) => {
                 {isActive && (
                   <motion.div
                     layoutId="landing-navbar-active"
-                    className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#2F6B4F] dark:bg-[#FF7028] rounded-full"
+                    className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#2F6B4F] dark:bg-[#DC443C] rounded-full"
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                   />
                 )}
@@ -168,14 +168,14 @@ export const Navbar = ({ onNavigateSection }) => {
 
           <button
             onClick={() => navigate('/login')}
-            className="hidden sm:inline-flex text-[13px] font-medium text-[#17221B] dark:text-[#F5F3F0] px-3.5 py-1.5 hover:text-[#2F6B4F] dark:hover:text-[#FF7028] transition-colors focus:outline-none"
+            className="hidden sm:inline-flex text-[13px] font-medium text-[#17221B] dark:text-[#F0EEEC] px-3.5 py-1.5 hover:text-[#2F6B4F] dark:hover:text-[#F0584D] transition-colors focus:outline-none"
           >
             Sign in
           </button>
           <button
             onClick={() => navigate('/register')}
             data-cursor="JOIN"
-            className="group relative inline-flex items-center justify-center px-3 sm:px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] dark:bg-[#FF7028] dark:hover:bg-[#E05C18] rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
+            className="group relative inline-flex items-center justify-center px-3 sm:px-4 py-1.5 text-[13px] font-medium tracking-tight text-[#F7F8F3] bg-[#2F6B4F] hover:bg-[#25563e] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] dark:hover:opacity-95 rounded-full transition-all duration-300 shadow-[0_2px_8px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_16px_rgba(236,76,69,0.22)] hover:shadow-[0_4px_14px_rgba(47,107,79,0.35)] focus:outline-none active:scale-[0.98]"
           >
             <span>Get Started</span>
             <span className="inline-block ml-1.5 transform group-hover:translate-x-0.5 transition-transform duration-200">
@@ -186,7 +186,7 @@ export const Navbar = ({ onNavigateSection }) => {
           {/* Mobile menu toggle button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] focus:outline-none"
+            className="md:hidden p-1.5 text-[#17221B] dark:text-[#F0EEEC] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] focus:outline-none"
             aria-label="Toggle Navigation Menu"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -207,10 +207,10 @@ export const Navbar = ({ onNavigateSection }) => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="md:hidden absolute top-20 left-4 right-4 bg-[#F7F8F3] dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 shadow-xl flex flex-col gap-3 pointer-events-auto"
+            className="md:hidden absolute top-20 left-4 right-4 bg-[#F7F8F3] dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-5 shadow-xl flex flex-col gap-3 pointer-events-auto"
           >
             <div className="flex items-center justify-between py-2 border-b border-[#DDE3DD]/50 dark:border-white/10">
-              <span className="text-sm font-medium text-[#17221B] dark:text-[#F5F3F0]">Theme</span>
+              <span className="text-sm font-medium text-[#17221B] dark:text-[#F0EEEC]">Theme</span>
               <ThemeToggle showLabel />
             </div>
 
@@ -220,8 +220,8 @@ export const Navbar = ({ onNavigateSection }) => {
                 onClick={() => handleLinkClick(item.id)}
                 className={`text-left text-sm py-2 border-b border-[#DDE3DD]/50 dark:border-white/10 transition-colors ${
                   activeSection === item.id
-                    ? 'font-semibold text-[#2F6B4F] dark:text-[#FF7028]'
-                    : 'font-medium text-[#17221B] dark:text-[#F5F3F0] hover:text-[#2F6B4F] dark:hover:text-[#FF7028]'
+                    ? 'font-semibold text-[#2F6B4F] dark:text-[#F0584D]'
+                    : 'font-medium text-[#17221B] dark:text-[#F0EEEC] hover:text-[#2F6B4F] dark:hover:text-[#F0584D]'
                 }`}
               >
                 {item.label}
@@ -233,7 +233,7 @@ export const Navbar = ({ onNavigateSection }) => {
                   setMobileMenuOpen(false);
                   navigate('/login');
                 }}
-                className="text-sm font-medium text-[#667168] dark:text-[#A1A1AA] hover:text-[#17221B] dark:hover:text-[#F5F3F0] py-2 text-center"
+                className="text-sm font-medium text-[#667168] dark:text-[#A8A6A3] hover:text-[#17221B] dark:hover:text-[#F0EEEC] py-2 text-center"
               >
                 Sign in
               </button>
@@ -242,7 +242,7 @@ export const Navbar = ({ onNavigateSection }) => {
                   setMobileMenuOpen(false);
                   navigate('/register');
                 }}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#2F6B4F] dark:bg-[#FF7028] hover:bg-[#25563e] dark:hover:bg-[#E05C18] rounded-full text-center"
+                className="w-full py-2.5 text-sm font-medium text-white bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 rounded-full text-center"
               >
                 Get Started
               </button>

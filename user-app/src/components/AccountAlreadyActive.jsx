@@ -11,6 +11,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { ThemeToggle } from '../contexts/ThemeContext';
+import AppAmbientBackground from './AppAmbientBackground';
 
 function getDeviceIcon(deviceType) {
   switch (deviceType) {
@@ -148,13 +149,14 @@ const AccountAlreadyActive = ({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#050505] text-[#17221B] dark:text-[#F5F3F0] px-4 sm:px-6 py-10 relative overflow-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#FF7028]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F8F3] dark:bg-[#060606] text-[#17221B] dark:text-[#F0EEEC] px-4 sm:px-6 py-10 relative overflow-hidden selection:bg-[#D8E8DC] dark:selection:bg-[#F0584D]/30 selection:text-[#17221B] dark:selection:text-white font-['Inter',sans-serif]">
+      <AppAmbientBackground />
       {/* Subtle background ambient accents matching Login */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 dark:bg-[#FF7028]/10 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 dark:bg-[#A63812]/15 blur-3xl pointer-events-none" />
+      <div className="dark:hidden absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#D8E8DC]/60 blur-3xl pointer-events-none" />
+      <div className="dark:hidden absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#E7B65A]/15 blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-lg relative z-10">
-        <div className="bg-[#FFFFFF] dark:bg-[#0E0E0E] rounded-3xl shadow-[0_20px_50px_rgba(23,34,27,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] border border-[#DDE3DD] dark:border-white/10 p-6 sm:p-8 lg:p-10">
+        <div className="bg-[#FFFFFF] dark:bg-[#0E0E10] rounded-3xl shadow-[0_20px_50px_rgba(23,34,27,0.05)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] border border-[#DDE3DD] dark:border-white/10 p-6 sm:p-8 lg:p-10">
           {/* Header: Brand + ThemeToggle */}
           <div className="flex items-center justify-between mb-8">
             <div
@@ -164,14 +166,14 @@ const AccountAlreadyActive = ({
               <div className="relative w-9 h-9 flex items-center justify-center">
                 <svg viewBox="0 0 32 32" className="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
-                  <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
-                  <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#FF7028]" />
-                  <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#FF9B32]/20" />
-                  <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
+                  <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#F0584D]" />
+                  <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#F0584D]" />
+                  <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#F47167]/20" />
+                  <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#E5E3E1]" />
                 </svg>
               </div>
-              <span className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0]">
-                Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+              <span className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC]">
+                Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
               </span>
             </div>
             <ThemeToggle showLabel />
@@ -179,48 +181,48 @@ const AccountAlreadyActive = ({
 
           {/* Status Pill */}
           <div className="mb-4">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wider bg-[#D8E8DC]/70 dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wider bg-[#D8E8DC]/70 dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
               <ShieldAlert className="w-3.5 h-3.5" />
               Single-Device Security
             </span>
           </div>
 
           {/* Main Heading & Description */}
-          <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] mb-2.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] mb-2.5">
             Account Already Active
           </h1>
-          <p className="text-sm text-[#667168] dark:text-[#8E8B85] leading-relaxed mb-6">
+          <p className="text-sm text-[#667168] dark:text-[#969491] leading-relaxed mb-6">
             This account is currently logged in on another device. To keep your account secure, NavAI allows only one active device at a time.
           </p>
 
           {email && (
-            <div className="mb-4 text-xs font-mono text-[#667168] dark:text-[#8E8B85]">
-              Account: <span className="text-[#17221B] dark:text-[#F5F3F0] font-medium">{email}</span>
+            <div className="mb-4 text-xs font-mono text-[#667168] dark:text-[#969491]">
+              Account: <span className="text-[#17221B] dark:text-[#F0EEEC] font-medium">{email}</span>
             </div>
           )}
 
           {/* Active Device Metadata Card */}
           {(deviceName || deviceType || lastActiveFormatted) && (
-            <div className="bg-[#F7F8F3] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-4 sm:p-5 mb-6 space-y-3.5">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8B85]">
+            <div className="bg-[#F7F8F3] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-2xl p-4 sm:p-5 mb-6 space-y-3.5">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491]">
                 Current Active Session
               </div>
 
               {deviceName && (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#171514] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 flex items-center justify-center flex-shrink-0">
-                      <DeviceIcon className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF7028]" />
+                    <div className="w-9 h-9 rounded-xl bg-[#D8E8DC]/70 dark:bg-[#17171A] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 flex items-center justify-center flex-shrink-0">
+                      <DeviceIcon className="w-4 h-4 text-[#2F6B4F] dark:text-[#F0584D]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs text-[#667168] dark:text-[#8E8B85]">Active Device</div>
-                      <div className="text-sm font-semibold text-[#17221B] dark:text-[#F5F3F0] truncate">
+                      <div className="text-xs text-[#667168] dark:text-[#969491]">Active Device</div>
+                      <div className="text-sm font-semibold text-[#17221B] dark:text-[#F0EEEC] truncate">
                         {deviceName}
                       </div>
                     </div>
                   </div>
                   {deviceType && (
-                    <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] flex-shrink-0">
+                    <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC] flex-shrink-0">
                       {deviceType}
                     </span>
                   )}
@@ -229,18 +231,18 @@ const AccountAlreadyActive = ({
 
               {!deviceName && deviceType && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#667168] dark:text-[#8E8B85]">Device Type</span>
-                  <span className="font-medium text-[#17221B] dark:text-[#F5F3F0]">{deviceType}</span>
+                  <span className="text-[#667168] dark:text-[#969491]">Device Type</span>
+                  <span className="font-medium text-[#17221B] dark:text-[#F0EEEC]">{deviceType}</span>
                 </div>
               )}
 
               {lastActiveFormatted && (
                 <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#DDE3DD] dark:border-white/10 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#667168] dark:text-[#8E8B85]">
+                  <span className="inline-flex items-center gap-1.5 text-[#667168] dark:text-[#969491]">
                     <Clock className="w-3.5 h-3.5" />
                     Last Active
                   </span>
-                  <span className="font-medium text-[#17221B] dark:text-[#F5F3F0] text-right">
+                  <span className="font-medium text-[#17221B] dark:text-[#F0EEEC] text-right">
                     {lastActiveFormatted}
                   </span>
                 </div>
@@ -250,13 +252,13 @@ const AccountAlreadyActive = ({
 
           {/* Live recheck feedback */}
           {statusNote && (
-            <div className="mb-5 px-4 py-3 rounded-xl text-xs font-medium bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0]">
+            <div className="mb-5 px-4 py-3 rounded-xl text-xs font-medium bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC]">
               {statusNote}
             </div>
           )}
 
           {/* Secondary Information */}
-          <p className="text-xs text-[#667168] dark:text-[#8E8B85] leading-relaxed mb-6">
+          <p className="text-xs text-[#667168] dark:text-[#969491] leading-relaxed mb-6">
             To continue using NavAI on this device, please log out from your other device first. This screen checks automatically and will sign you in as soon as the other session ends.
           </p>
 
@@ -266,7 +268,7 @@ const AccountAlreadyActive = ({
               type="button"
               onClick={handleTryAgain}
               disabled={isRetrying}
-              className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] dark:text-white py-3 px-4 rounded-xl font-medium tracking-tight transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(255,112,40,0.35)] flex items-center justify-center gap-2 text-sm"
+              className="w-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-[#25563e] dark:hover:opacity-95 text-[#F7F8F3] py-3 px-4 rounded-xl font-medium tracking-tight transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(47,107,79,0.25)] dark:shadow-[0_4px_20px_rgba(236,76,69,0.35)] flex items-center justify-center gap-2 text-sm"
             >
               <RefreshCw className={`w-4 h-4 ${isRetrying ? 'animate-spin' : ''}`} />
               <span>{isRetrying ? 'Checking Session...' : 'Try Again'}</span>
@@ -276,7 +278,7 @@ const AccountAlreadyActive = ({
               type="button"
               onClick={handleBack}
               disabled={isRetrying}
-              className="w-full bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-colors text-xs font-medium text-[#17221B] dark:text-[#F5F3F0] flex items-center justify-center gap-2"
+              className="w-full bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 rounded-xl py-2.5 px-4 hover:bg-[#F7F8F3] dark:hover:bg-white/5 transition-colors text-xs font-medium text-[#17221B] dark:text-[#F0EEEC] flex items-center justify-center gap-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Use a Different Account</span>

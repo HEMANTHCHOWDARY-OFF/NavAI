@@ -46,8 +46,8 @@ export const MessageComposer = ({
       {/* Input container with rounded corners and subtle border */}
       <div className={`relative flex flex-col rounded-2xl border transition-all ${
         disabled
-          ? 'bg-[#F7F9FC] dark:bg-[#111111] border-[#E4EAE8] dark:border-white/5 opacity-70 cursor-not-allowed'
-          : 'bg-[#F7F9FC] dark:bg-[#0A0A0A] border-[#E4EAE8] dark:border-white/10 focus-within:border-[#176B55] dark:focus-within:border-[#FF7028] focus-within:ring-2 focus-within:ring-[#176B55]/15 dark:focus-within:ring-[#FF7028]/25'
+          ? 'bg-[#F7F9FC] dark:bg-[#101012] border-[#E4EAE8] dark:border-white/5 opacity-70 cursor-not-allowed'
+          : 'bg-[#F7F9FC] dark:bg-[#09090B] border-[#E4EAE8] dark:border-white/10 focus-within:border-[#176B55] dark:focus-within:border-[#F0584D] focus-within:ring-2 focus-within:ring-[#176B55]/15 dark:focus-within:ring-[#F0584D]/25'
       }`}>
         
         {/* Textarea */}
@@ -59,7 +59,7 @@ export const MessageComposer = ({
           placeholder={disabled ? 'Please wait for the interviewer...' : placeholder}
           disabled={disabled || isProcessing}
           rows={1}
-          className="w-full px-4 pt-3 pb-2 text-xs sm:text-sm text-[#172B2A] dark:text-[#F5F3F0] placeholder-[#667784] dark:placeholder-[#8E9B91] bg-transparent resize-none focus:outline-hidden min-h-[44px] max-h-[140px] leading-relaxed font-sans"
+          className="w-full px-4 pt-3 pb-2 text-xs sm:text-sm text-[#172B2A] dark:text-[#F0EEEC] placeholder-[#667784] dark:placeholder-[#8E9B91] bg-transparent resize-none focus:outline-hidden min-h-[44px] max-h-[140px] leading-relaxed font-sans"
         />
 
         {/* Bottom Toolbar inside the Composer */}
@@ -89,7 +89,7 @@ export const MessageComposer = ({
                     ? 'bg-rose-600 text-white shadow-sm animate-pulse hover:bg-rose-700'
                     : micMuted
                     ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-900/50'
-                    : 'text-[#667784] dark:text-[#8E9B91] hover:text-[#176B55] dark:hover:text-[#FF7028] hover:bg-[#EBF5F1] dark:hover:bg-[#2A1A12]'
+                    : 'text-[#667784] dark:text-[#8E9B91] hover:text-[#176B55] dark:hover:text-[#F0584D] hover:bg-[#EBF5F1] dark:hover:bg-[#261716]'
                 }`}
                 title={
                   isRecording
@@ -116,7 +116,7 @@ export const MessageComposer = ({
               disabled={!value.trim() || disabled || isProcessing}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-2xs ${
                 value.trim() && !disabled && !isProcessing
-                  ? 'bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#FF7028] dark:hover:bg-[#E55B17] text-white cursor-pointer hover:scale-102 active:scale-98'
+                  ? 'bg-[#176B55] hover:bg-[#2E8B78] dark:bg-[#DC443C] dark:hover:bg-[#C83B34] text-white cursor-pointer hover:scale-102 active:scale-98'
                   : 'bg-[#E4EAE8] dark:bg-white/10 text-[#667784] dark:text-white/40 cursor-not-allowed'
               }`}
               title="Send your answer"

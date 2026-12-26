@@ -10,19 +10,19 @@ export const IntroSection = () => {
       value: '4',
       label: 'Focused tools',
       detail: 'Builder, Screener, Roadmaps, Interview',
-      accent: 'text-[#2F6B4F] dark:text-[#FF7028]',
+      accent: 'text-[#2F6B4F] dark:text-[#F0584D]',
     },
     {
       value: '95',
       label: 'Curated roadmaps',
       detail: '10 categories plus AI & custom trees',
-      accent: 'text-[#17221B] dark:text-[#F5F3F0]',
+      accent: 'text-[#17221B] dark:text-[#F0EEEC]',
     },
     {
       value: '₹0',
       label: 'Free to start',
       detail: '100 credits reset every 7 days',
-      accent: 'text-[#2F6B4F] dark:text-[#FF9B32]',
+      accent: 'text-[#2F6B4F] dark:text-[#F47167]',
     },
   ];
 
@@ -41,13 +41,13 @@ export const IntroSection = () => {
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6"
           >
-            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#8E8B85] mb-4">
+            <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#667168] dark:text-[#969491] mb-4">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E7B65A]" />
               Overview
             </span>
-            <h2 className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-bold text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] tracking-[-0.045em] leading-[0.98]">
+            <h2 className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-bold text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] tracking-[-0.045em] leading-[0.98]">
               From blank page <br />
-              <span className="text-[#2F6B4F] dark:text-[#FF7028] italic font-normal tracking-[-0.035em]">
+              <span className="text-[#2F6B4F] dark:text-[#F0584D] italic font-normal tracking-[-0.035em]">
                 to signed offer.
               </span>
             </h2>
@@ -60,7 +60,7 @@ export const IntroSection = () => {
             transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 flex flex-col gap-8"
           >
-            <p className="text-base sm:text-lg text-[#667168] dark:text-[#A39E93] leading-relaxed font-normal">
+            <p className="text-base sm:text-lg text-[#667168] dark:text-[#A8A6A3] leading-relaxed font-normal">
               Preparing for engineering, data, product, or design roles shouldn&apos;t mean juggling disconnected tools. NavAI brings ATS resume building, job description screening, 95 curated learning roadmaps, and spoken AI mock interviews into one calm workspace.
             </p>
 
@@ -70,10 +70,10 @@ export const IntroSection = () => {
                   <span className={`text-2xl sm:text-3xl font-bold tracking-tight font-['Inter',sans-serif] block ${m.accent}`}>
                     {m.value}
                   </span>
-                  <span className="text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] block mt-1">
+                  <span className="text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] block mt-1">
                     {m.label}
                   </span>
-                  <span className="text-[11px] text-[#667168] dark:text-[#8E8B85] block mt-0.5">
+                  <span className="text-[11px] text-[#667168] dark:text-[#969491] block mt-0.5">
                     {m.detail}
                   </span>
                 </div>

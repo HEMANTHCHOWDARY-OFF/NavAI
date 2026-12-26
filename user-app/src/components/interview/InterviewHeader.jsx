@@ -21,21 +21,21 @@ export const InterviewHeader = ({
   const safeElapsed = Math.max(0, Math.floor(Number(elapsedSeconds) || 0));
   const elapsedLabel = `${Math.floor(safeElapsed / 60)}:${String(safeElapsed % 60).padStart(2, '0')}`;
   return (
-    <header className={`w-full bg-[#FFFFFF] dark:bg-[#111111] border-b border-[#E4EAE8] dark:border-white/10 px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
+    <header className={`w-full bg-[#FFFFFF] dark:bg-[#101012] border-b border-[#E4EAE8] dark:border-white/10 px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-40 transition-colors shadow-2xs ${className}`}>
       
       {/* Left: Brand Identity & Session Mode */}
       <div className="flex items-center space-x-2 sm:space-x-3 shrink-0 sm:min-w-0">
         <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
           <div className="relative w-6 h-6 flex items-center justify-center">
             <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#172B2A" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-[#F5F3F0]" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#176B55" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
-              <polygon points="16,3 28,9.5 16,16" fill="#176B55" fillOpacity="0.15" className="dark:fill-[#FF7028]" />
-              <circle cx="16" cy="16" r="2" fill="#22A06B" className="dark:fill-[#FF9B32]" />
+              <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#172B2A" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-[#F0EEEC]" />
+              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#176B55" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#F0584D]" />
+              <polygon points="16,3 28,9.5 16,16" fill="#176B55" fillOpacity="0.15" className="dark:fill-[#F0584D]" />
+              <circle cx="16" cy="16" r="2" fill="#22A06B" className="dark:fill-[#F47167]" />
             </svg>
           </div>
-          <span className="text-sm font-bold tracking-tight text-[#172B2A] dark:text-[#F5F3F0]">
-            Nav<span className="text-[#176B55] dark:text-[#FF7028]">AI</span>
+          <span className="text-sm font-bold tracking-tight text-[#172B2A] dark:text-[#F0EEEC]">
+            Nav<span className="text-[#176B55] dark:text-[#F0584D]">AI</span>
           </span>
         </div>
 
@@ -43,7 +43,7 @@ export const InterviewHeader = ({
 
         {/* Interview Type & Interviewer Name Badges */}
         <div className="hidden sm:flex items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EBF5F1] dark:bg-[#2A1A12] text-[#176B55] dark:text-[#FF9B32] border border-[#CCE3DA] dark:border-[#FF7028]/30 truncate">
+          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EBF5F1] dark:bg-[#261716] text-[#176B55] dark:text-[#F47167] border border-[#CCE3DA] dark:border-[#F0584D]/30 truncate">
             {interviewType} Interview
           </span>
           <span className="text-xs font-medium text-[#667784] dark:text-[#8E9B91] hidden md:inline truncate">
@@ -55,11 +55,11 @@ export const InterviewHeader = ({
       {/* Center: Time-Based Interview Progress & Answer Timer */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* 15-Minute Session Timer */}
-        <div className="flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1 rounded-full bg-[#F7F9FC] dark:bg-[#1A1A1A] border border-[#E4EAE8] dark:border-white/10 text-[#172B2A] dark:text-[#F5F3F0] whitespace-nowrap">
+        <div className="flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1 rounded-full bg-[#F7F9FC] dark:bg-[#1C1C20] border border-[#E4EAE8] dark:border-white/10 text-[#172B2A] dark:text-[#F0EEEC] whitespace-nowrap">
           {currentPhase && (
             <span className="hidden md:inline text-[#667784] dark:text-[#8E9B91]">{currentPhase} ·</span>
           )}
-          <span className="font-mono font-bold text-[#176B55] dark:text-[#FF7028]">
+          <span className="font-mono font-bold text-[#176B55] dark:text-[#F0584D]">
             {elapsedLabel} / 15:00
           </span>
         </div>
@@ -69,7 +69,7 @@ export const InterviewHeader = ({
           <div className={`flex items-center gap-1.5 text-xs font-mono font-semibold px-2.5 sm:px-3 py-1 rounded-full border whitespace-nowrap transition-all ${
             recordingSecondsRemaining <= 20
               ? 'bg-rose-50 dark:bg-rose-950/40 text-[#D64545] border-rose-200 dark:border-rose-900 animate-pulse'
-              : 'bg-[#F7F9FC] dark:bg-[#1A1A1A] text-[#172B2A] dark:text-[#F5F3F0] border-[#E4EAE8] dark:border-white/10'
+              : 'bg-[#F7F9FC] dark:bg-[#1C1C20] text-[#172B2A] dark:text-[#F0EEEC] border-[#E4EAE8] dark:border-white/10'
           }`}>
             <span>{Math.floor(recordingSecondsRemaining / 60)}:{String(recordingSecondsRemaining % 60).padStart(2, '0')} left</span>
           </div>

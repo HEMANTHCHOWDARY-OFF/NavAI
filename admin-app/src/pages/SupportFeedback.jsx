@@ -86,7 +86,7 @@ export const SupportFeedback = () => {
       case 'closed':
         return 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-white/10 dark:text-stone-400 dark:border-white/10';
       default:
-        return 'bg-[#D8E8DC]/60 text-[#2F6B4F] border-[#2F6B4F]/20 dark:bg-[#FF7028]/15 dark:text-[#FF9B32] dark:border-[#FF7028]/30';
+        return 'bg-[#D8E8DC]/60 text-[#2F6B4F] border-[#2F6B4F]/20 dark:bg-[#F0584D]/15 dark:text-[#F47167] dark:border-[#F0584D]/30';
     }
   };
 
@@ -107,10 +107,10 @@ export const SupportFeedback = () => {
       accessor: 'id',
       render: (row) => (
         <div className="space-y-0.5">
-          <span className="font-mono text-xs font-bold text-[#2F6B4F] dark:text-[#FF9B32] block">
+          <span className="font-mono text-xs font-bold text-[#2F6B4F] dark:text-[#F47167] block">
             {row.id}
           </span>
-          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#F2F0ED] dark:bg-white/5 text-[#66615C] dark:text-[#B2ADA7]">
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#F2F0ED] dark:bg-white/5 text-[#66615C] dark:text-[#B5B3B0]">
             {row.type === 'feedback' ? (
               <MessageSquare className="w-2.5 h-2.5" />
             ) : (
@@ -126,10 +126,10 @@ export const SupportFeedback = () => {
       accessor: 'user_email',
       render: (row) => (
         <div className="min-w-[140px]">
-          <div className="text-xs font-semibold text-[#171615] dark:text-[#F5F3F0]">
+          <div className="text-xs font-semibold text-[#171615] dark:text-[#F0EEEC]">
             {row.user_name || 'NavAI User'}
           </div>
-          <div className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] truncate max-w-[180px]">
+          <div className="text-[11px] text-[#66615C] dark:text-[#B5B3B0] truncate max-w-[180px]">
             {row.user_email || row.user_id || '—'}
           </div>
         </div>
@@ -140,10 +140,10 @@ export const SupportFeedback = () => {
       accessor: 'subject',
       render: (row) => (
         <div className="max-w-xs space-y-0.5">
-          <div className="text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] truncate">
+          <div className="text-xs font-semibold text-[#171615] dark:text-[#F0EEEC] truncate">
             {row.subject}
           </div>
-          <div className="text-[11px] text-[#66615C] dark:text-[#B2ADA7] line-clamp-2">
+          <div className="text-[11px] text-[#66615C] dark:text-[#B5B3B0] line-clamp-2">
             {row.description}
           </div>
         </div>
@@ -153,7 +153,7 @@ export const SupportFeedback = () => {
       header: 'Category',
       accessor: 'category',
       render: (row) => (
-        <span className="text-xs text-[#171615] dark:text-[#E8E6E3] whitespace-nowrap">
+        <span className="text-xs text-[#171615] dark:text-[#E5E3E1] whitespace-nowrap">
           {row.category || 'General'}
         </span>
       ),
@@ -188,7 +188,7 @@ export const SupportFeedback = () => {
       header: 'Submitted',
       accessor: 'created_at',
       render: (row) => (
-        <span className="text-[11px] font-mono text-[#66615C] dark:text-[#B2ADA7] whitespace-nowrap">
+        <span className="text-[11px] font-mono text-[#66615C] dark:text-[#B5B3B0] whitespace-nowrap">
           {row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}
         </span>
       ),
@@ -200,7 +200,7 @@ export const SupportFeedback = () => {
         <button
           type="button"
           onClick={() => openTicketModal(row)}
-          className="px-3 py-1.5 rounded-lg bg-[#F2F0ED] dark:bg-white/10 hover:bg-[#D8E8DC] dark:hover:bg-[#FF7028]/20 text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] transition-colors whitespace-nowrap"
+          className="px-3 py-1.5 rounded-lg bg-[#F2F0ED] dark:bg-white/10 hover:bg-[#D8E8DC] dark:hover:bg-[#F0584D]/20 text-xs font-semibold text-[#171615] dark:text-[#F0EEEC] transition-colors whitespace-nowrap"
         >
           Inspect / Reply
         </button>
@@ -212,10 +212,10 @@ export const SupportFeedback = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F5F3F0] tracking-tight">
+          <h2 className="text-xl font-bold text-[#171615] dark:text-[#F0EEEC] tracking-tight">
             Support Desk & User Feedback
           </h2>
-          <p className="text-xs text-[#66615C] dark:text-[#B2ADA7]">
+          <p className="text-xs text-[#66615C] dark:text-[#B5B3B0]">
             Candidate technical assistance inquiries, bug submissions, and customer service requests.
           </p>
         </div>
@@ -223,7 +223,7 @@ export const SupportFeedback = () => {
         <button
           type="button"
           onClick={fetchSupport}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#171615] dark:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/5 self-start"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#171615] dark:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/5 self-start"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh Queue</span>
@@ -231,19 +231,19 @@ export const SupportFeedback = () => {
       </div>
 
       {/* Status Card */}
-      <div className="p-5 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 shadow-sm">
+      <div className="p-5 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 shadow-sm">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/60 dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FF7028] flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#D8E8DC]/60 dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#F0584D] flex items-center justify-center flex-shrink-0">
             <LifeBuoy className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-[#171615] dark:text-[#F5F3F0] flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-[#171615] dark:text-[#F0EEEC] flex flex-wrap items-center gap-2">
               <span>Support Desk Queue</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#D8E8DC]/60 dark:bg-[#FF7028]/15 text-[#2F6B4F] dark:text-[#FF9B32]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-[#D8E8DC]/60 dark:bg-[#F0584D]/15 text-[#2F6B4F] dark:text-[#F47167]">
                 {deskStatus?.openCount ?? 0} Open / {deskStatus?.totalCount ?? tickets.length} Total
               </span>
             </h3>
-            <p className="text-xs text-[#66615C] dark:text-[#B2ADA7] max-w-2xl leading-relaxed">
+            <p className="text-xs text-[#66615C] dark:text-[#B5B3B0] max-w-2xl leading-relaxed">
               {deskStatus?.message ||
                 'Tickets and feedback submitted from the User Portal appear here automatically.'}
             </p>
@@ -260,13 +260,13 @@ export const SupportFeedback = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by ticket ID, user, subject, or problem..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F5F3F0] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F0EEEC] focus:outline-none"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F5F3F0]"
+          className="px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F0EEEC]"
         >
           <option value="all">All Types</option>
           <option value="ticket">Tickets Only</option>
@@ -275,7 +275,7 @@ export const SupportFeedback = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F5F3F0]"
+          className="px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F0EEEC]"
         >
           <option value="all">All Statuses</option>
           <option value="open">Open</option>
@@ -301,10 +301,10 @@ export const SupportFeedback = () => {
           title={`Ticket ${selectedTicket.id}`}
         >
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#66615C] block">User</span>
-                <span className="font-semibold text-[#171615] dark:text-[#F5F3F0]">
+                <span className="font-semibold text-[#171615] dark:text-[#F0EEEC]">
                   {selectedTicket.user_name || 'NavAI User'}
                 </span>
                 <span className="text-[11px] text-[#66615C] block">
@@ -313,7 +313,7 @@ export const SupportFeedback = () => {
               </div>
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#66615C] block">Details</span>
-                <span className="font-semibold text-[#171615] dark:text-[#F5F3F0] capitalize">
+                <span className="font-semibold text-[#171615] dark:text-[#F0EEEC] capitalize">
                   {selectedTicket.type} &bull; {selectedTicket.category}
                 </span>
                 <span className="text-[11px] text-[#66615C] block capitalize">
@@ -324,7 +324,7 @@ export const SupportFeedback = () => {
 
             <div>
               <span className="text-[10px] font-mono uppercase text-[#66615C] block mb-1">Subject</span>
-              <p className="text-sm font-bold text-[#171615] dark:text-[#F5F3F0]">
+              <p className="text-sm font-bold text-[#171615] dark:text-[#F0EEEC]">
                 {selectedTicket.subject}
               </p>
             </div>
@@ -333,7 +333,7 @@ export const SupportFeedback = () => {
               <span className="text-[10px] font-mono uppercase text-[#66615C] block mb-1">
                 Problem / Feedback Description
               </span>
-              <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[#171615] dark:text-[#F5F3F0] whitespace-pre-wrap leading-relaxed">
+              <div className="p-3.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[#171615] dark:text-[#F0EEEC] whitespace-pre-wrap leading-relaxed">
                 {selectedTicket.description}
               </div>
             </div>
@@ -346,7 +346,7 @@ export const SupportFeedback = () => {
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F5F3F0]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F0EEEC]"
                 >
                   <option value="open">Open</option>
                   <option value="in_progress">In Progress</option>
@@ -364,7 +364,7 @@ export const SupportFeedback = () => {
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
                   placeholder="Write a response or resolution note (visible to the user in My Tickets)..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#111111] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F5F3F0]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#101012] border border-[#DDE3DD] dark:border-white/10 text-xs text-[#171615] dark:text-[#F0EEEC]"
                 />
               </div>
             </div>
@@ -381,7 +381,7 @@ export const SupportFeedback = () => {
                 type="button"
                 onClick={handleSaveTicket}
                 disabled={isSaving}
-                className="px-5 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white text-xs font-semibold disabled:opacity-50"
               >
                 {isSaving ? 'Saving...' : 'Save Update'}
               </button>

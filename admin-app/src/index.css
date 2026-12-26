@@ -25,21 +25,26 @@
 }
 
 html.dark {
-  --bg-main: #050505;
-  --bg-secondary: #0A0A0A;
-  --surface-elevated: #111111;
-  --surface-secondary: #171514;
-  --surface-tertiary: #1E1B19;
-  --text-primary: #F5F3F0;
-  --text-secondary: #B2ADA7;
-  --text-muted: #79736D;
-  --accent-primary: #FF7028;
-  --accent-secondary: #FF9B32;
-  --accent-amber: #FF7028;
-  --accent-gold: #FFD078;
-  --border-main: rgba(255, 255, 255, 0.10);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --glow-warm: 0 0 35px rgba(255, 112, 40, 0.28);
+  /* Editorial Silver Dark Theme — Silver (Primary) / Pitch Black (Secondary) / Coral-Vermilion (Semi-Secondary) */
+  --bg-main: #060606;
+  --bg-silver-gradient: linear-gradient(180deg, #252529 0%, #2E2E33 50%, #36363C 100%);
+  --bg-secondary: #08080A;
+  --surface-elevated: #101012;
+  --surface-secondary: #17171A;
+  --surface-tertiary: #1F1F23;
+  --text-primary: #F0EEEC;
+  --text-secondary: #C2C0BD;
+  --text-muted: #969491;
+  --accent-primary: #E5E3E1;
+  --accent-secondary: #060606;
+  --accent-semi: #EC4C45;
+  --accent-semi-bright: #F0584D;
+  --accent-semi-deep: #C45C53;
+  --accent-amber: #EC4C45;
+  --accent-gold: #E5E3E1;
+  --border-main: rgba(229, 227, 225, 0.17);
+  --border-subtle: rgba(229, 227, 225, 0.11);
+  --glow-warm: 0 0 32px rgba(236, 76, 69, 0.24);
 }
 
 @layer base {
@@ -51,18 +56,31 @@ html.dark {
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
+  html.dark body {
+    background-image: linear-gradient(180deg, #252529 0%, #2E2E33 50%, #36363C 100%);
+    background-attachment: fixed;
+  }
+
   ::selection {
     background-color: #D8E8DC;
     color: #17221B;
   }
 
   html.dark ::selection {
-    background-color: rgba(255, 112, 40, 0.35);
+    background-color: rgba(236, 76, 69, 0.36);
     color: #FFFFFF;
   }
 }
 
-/* Custom Scrollbars (Matched with User Application) */
+/* Ensure bright Silver primary CTAs keep crisp pitch-black ink */
+html.dark [class~="dark:from-[#F0EEEC]"],
+html.dark [class~="dark:from-[#F0EEEC]"] *,
+html.dark [class~="dark:text-[#060606]"],
+html.dark [class~="dark:text-[#060606]"] * {
+  color: #060606 !important;
+}
+
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -73,7 +91,7 @@ html.dark {
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #050505;
+  background: #060606;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -82,7 +100,7 @@ html.dark ::-webkit-scrollbar-track {
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(229, 227, 225, 0.22);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -90,7 +108,7 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #FF7028;
+  background: #EC4C45;
 }
 
 .no-scrollbar::-webkit-scrollbar {

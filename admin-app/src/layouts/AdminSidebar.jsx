@@ -46,7 +46,7 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
         />
       )}
       <aside
-        className={`fixed top-0 left-0 h-screen bg-[#FFFFFF] dark:bg-[#0A0A0A] text-[#171615] dark:text-[#F5F3F0] flex flex-col z-50 transition-all duration-300 ease-in-out border-r border-[#DDE3DD] dark:border-white/10 shadow-[4px_0_24px_rgba(23,34,27,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.6)] ${
+        className={`fixed top-0 left-0 h-screen bg-[#FFFFFF] dark:bg-[#09090B] text-[#171615] dark:text-[#F0EEEC] flex flex-col z-50 transition-all duration-300 ease-in-out border-r border-[#DDE3DD] dark:border-white/10 shadow-[4px_0_24px_rgba(23,34,27,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.6)] ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         } md:translate-x-0 w-72 max-w-[85vw] ${isCollapsed ? 'md:w-16' : 'md:w-64'}`}
       >
@@ -55,22 +55,22 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
           <div className={`flex items-center gap-2.5 ${isCollapsed ? 'justify-center' : ''}`}>
             <svg viewBox="0 0 32 32" className="w-6 h-6 flex-shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="#17221B" strokeWidth="1.25" strokeLinejoin="round" className="opacity-40 dark:stroke-white dark:opacity-60" />
-              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#FF7028]" />
-              <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#FF7028]" />
-              <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#FF9B32]/20" />
-              <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#FFD078]" />
+              <path d="M16 3V16M16 16L28 22.5M16 16L4 22.5" stroke="#2F6B4F" strokeWidth="1.5" strokeLinecap="round" className="dark:stroke-[#F0584D]" />
+              <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.12" className="dark:fill-[#F0584D]" />
+              <polygon points="4,9.5 16,16 4,22.5" fill="#D8E8DC" fillOpacity="0.45" className="dark:fill-[#F47167]/20" />
+              <circle cx="16" cy="16" r="2.2" fill="#E7B65A" className="dark:fill-[#E5E3E1]" />
             </svg>
             {!isCollapsed && (
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sm text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
-                    Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+                  <span className="font-bold text-sm text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
+                    Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
                   </span>
-                  <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full bg-[#D8E8DC] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+                  <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full bg-[#D8E8DC] dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
                     Admin
                   </span>
                 </div>
-                <p className="text-[10px] text-[#66615C] dark:text-[#8E8B85] font-mono">Mission Control</p>
+                <p className="text-[10px] text-[#66615C] dark:text-[#969491] font-mono">Mission Control</p>
               </div>
             )}
           </div>
@@ -78,7 +78,7 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
           {/* Mobile Close Button */}
           <button
             onClick={closeMobile}
-            className="md:hidden p-1.5 rounded-xl text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
+            className="md:hidden p-1.5 rounded-xl text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
             aria-label="Close sidebar"
           >
             <X className="w-4 h-4" />
@@ -87,7 +87,7 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
           {/* Desktop Collapse / Expand Toggle Button (ChatGPT style matching User App) */}
           <button
             onClick={toggleCollapsed}
-            className="hidden md:flex items-center justify-center p-1.5 rounded-lg text-[#667168] dark:text-[#8E8B85] hover:text-[#17221B] dark:hover:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
+            className="hidden md:flex items-center justify-center p-1.5 rounded-lg text-[#667168] dark:text-[#969491] hover:text-[#17221B] dark:hover:text-[#F0EEEC] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
             title={isCollapsed ? 'Open sidebar' : 'Close sidebar'}
           >
             {isCollapsed ? (
@@ -122,8 +122,8 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
                     isCollapsed ? 'md:justify-center md:p-2.5 px-3 py-2.5' : 'px-3 py-2.5'
                   } ${
                     isActive
-                      ? 'bg-[#D8E8DC] dark:bg-[#171514] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/20 dark:border-[#FF7028]/30 font-semibold shadow-sm'
-                      : 'text-[#667168] dark:text-[#8E8B85] hover:bg-[#F7F8F3] dark:hover:bg-white/5 hover:text-[#17221B] dark:hover:text-[#F5F3F0] border border-transparent'
+                      ? 'bg-[#D8E8DC] dark:bg-[#17171A] text-[#2F6B4F] dark:text-[#E5E3E1] border border-[#2F6B4F]/20 dark:border-[#F0584D]/30 font-semibold shadow-sm'
+                      : 'text-[#667168] dark:text-[#969491] hover:bg-[#F7F8F3] dark:hover:bg-white/5 hover:text-[#17221B] dark:hover:text-[#F0EEEC] border border-transparent'
                   }`
                 }
               >
@@ -132,8 +132,8 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
                     <Icon
                       className={`w-4 h-4 flex-shrink-0 ${
                         isActive
-                          ? 'text-[#2F6B4F] dark:text-[#FF7028]'
-                          : 'text-[#667168] dark:text-[#8E8B85]'
+                          ? 'text-[#2F6B4F] dark:text-[#F0584D]'
+                          : 'text-[#667168] dark:text-[#969491]'
                       }`}
                     />
                     {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -145,15 +145,15 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
         </nav>
 
         {/* Admin User Profile Pill & Logout */}
-        <div className="p-3 border-t border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7]/70 dark:bg-[#0A0A0A]">
+        <div className="p-3 border-t border-[#DDE3DD] dark:border-white/10 bg-[#FAF9F7]/70 dark:bg-[#09090B]">
           {!isCollapsed ? (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="w-8 h-8 rounded-full bg-[#D8E8DC] dark:bg-[#171514] border border-[#2F6B4F]/25 dark:border-[#FF7028]/30 flex items-center justify-center text-xs font-bold text-[#2F6B4F] dark:text-[#FFD078] flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#D8E8DC] dark:bg-[#17171A] border border-[#2F6B4F]/25 dark:border-[#F0584D]/30 flex items-center justify-center text-xs font-bold text-[#2F6B4F] dark:text-[#E5E3E1] flex-shrink-0">
                   {user?.email?.charAt(0).toUpperCase() || 'A'}
                 </div>
                 <div className="overflow-hidden">
-                  <p className="text-xs font-medium text-[#171615] dark:text-[#F5F3F0] truncate" title={user?.email}>
+                  <p className="text-xs font-medium text-[#171615] dark:text-[#F0EEEC] truncate" title={user?.email}>
                     {user?.email || 'Administrator'}
                   </p>
                   <div className="flex items-center gap-1 mt-0.5">
@@ -167,7 +167,7 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
               <button
                 onClick={logout}
                 title="Logout"
-                className="p-2 rounded-xl text-[#667168] dark:text-[#8E8B85] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/60 transition-colors flex-shrink-0"
+                className="p-2 rounded-xl text-[#667168] dark:text-[#969491] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/60 transition-colors flex-shrink-0"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -176,7 +176,7 @@ export const AdminSidebar = ({ isCollapsed, toggleCollapsed, isMobileOpen, close
             <button
               onClick={logout}
               title="Logout"
-              className="w-full flex justify-center p-2.5 rounded-xl text-[#667168] dark:text-[#8E8B85] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-[#DDE3DD] dark:border-white/10 hover:border-rose-200 dark:hover:border-rose-800 transition-colors"
+              className="w-full flex justify-center p-2.5 rounded-xl text-[#667168] dark:text-[#969491] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-[#DDE3DD] dark:border-white/10 hover:border-rose-200 dark:hover:border-rose-800 transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>

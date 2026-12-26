@@ -48,10 +48,10 @@ export const Footer = ({ onNavigateSection }) => {
   ];
 
   const linkClass =
-    'inline-flex items-center min-h-[36px] py-1 text-sm text-[#17221B] dark:text-[#D4CFC9] hover:text-[#2F6B4F] dark:hover:text-[#FF7028] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028] rounded';
+    'inline-flex items-center min-h-[36px] py-1 text-sm text-[#17221B] dark:text-[#CFCDCA] hover:text-[#2F6B4F] dark:hover:text-[#F0584D] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D] rounded';
 
   return (
-    <footer className="relative z-10 w-full py-12 sm:py-14 px-4 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif]">
+    <footer className="relative z-10 w-full py-12 sm:py-14 px-4 sm:px-10 lg:px-16 bg-transparent border-t border-[#DDE3DD] dark:border-white/10 text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif]">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-8 sm:gap-10 pb-10 border-b border-[#DDE3DD] dark:border-white/10">
           {/* Column 1 – Brand */}
@@ -59,7 +59,7 @@ export const Footer = ({ onNavigateSection }) => {
             <a
               href="#hero"
               onClick={(e) => handleSectionLink(e, 'hero')}
-              className="flex items-center gap-2.5 mb-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028] rounded"
+              className="flex items-center gap-2.5 mb-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D] rounded"
             >
               <div className="w-7 h-7 flex items-center justify-center">
                 <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -68,37 +68,37 @@ export const Footer = ({ onNavigateSection }) => {
                     stroke="#17221B"
                     strokeWidth="1.5"
                     strokeLinejoin="round"
-                    className="dark:stroke-[#F5F3F0]/50"
+                    className="dark:stroke-[#F0EEEC]/50"
                   />
                   <path
                     d="M16 3V16M16 16L28 22.5M16 16L4 22.5"
                     stroke="#2F6B4F"
                     strokeWidth="1.5"
                     strokeLinecap="round"
-                    className="dark:stroke-[#FF7028]"
+                    className="dark:stroke-[#F0584D]"
                   />
                   <polygon points="16,3 28,9.5 16,16" fill="#2F6B4F" fillOpacity="0.2" />
                   <polygon
                     points="4,9.5 16,16 4,22.5"
                     fill="#D8E8DC"
                     fillOpacity="0.5"
-                    className="dark:fill-[#2A2A2A]"
+                    className="dark:fill-[#313135]"
                   />
                   <circle cx="16" cy="16" r="2.2" fill="#E7B65A" />
                 </svg>
               </div>
-              <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] dark:text-[#F5F3F0]">
-                Nav<span className="text-[#2F6B4F] dark:text-[#FF7028]">AI</span>
+              <span className="font-semibold tracking-[-0.04em] text-lg text-[#17221B] dark:text-[#F0EEEC]">
+                Nav<span className="text-[#2F6B4F] dark:text-[#F0584D]">AI</span>
               </span>
             </a>
-            <p className="text-sm text-[#667168] dark:text-[#B2ADA7] max-w-xs leading-relaxed">
+            <p className="text-sm text-[#667168] dark:text-[#B5B3B0] max-w-xs leading-relaxed">
               Navigate your career with confidence. Build skills, prepare for interviews, and move towards your goals.
             </p>
           </div>
 
           {/* Column 2 – Product */}
           <nav aria-label="Product">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8880] block mb-3">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] block mb-3">
               Product
             </span>
             <ul className="space-y-1">
@@ -118,7 +118,7 @@ export const Footer = ({ onNavigateSection }) => {
 
           {/* Column 3 – Resources */}
           <nav aria-label="Resources">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8880] block mb-3">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] block mb-3">
               Resources
             </span>
             <ul className="space-y-1">
@@ -148,7 +148,7 @@ export const Footer = ({ onNavigateSection }) => {
 
           {/* Column 4 – About NavAI */}
           <nav aria-label="About NavAI" className="col-span-2 sm:col-span-1">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#8E8880] block mb-3">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#667168] dark:text-[#969491] block mb-3">
               About NavAI
             </span>
             <ul className="space-y-1">
@@ -164,14 +164,14 @@ export const Footer = ({ onNavigateSection }) => {
         </div>
 
         {/* Bottom Legal & Copyright Row */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#667168] dark:text-[#8E8880]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#667168] dark:text-[#969491]">
           <p>© 2026 NavAI</p>
           <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             {legalLinks.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="py-1 hover:text-[#17221B] dark:hover:text-[#F5F3F0] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#FF7028] rounded"
+                className="py-1 hover:text-[#17221B] dark:hover:text-[#F0EEEC] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B4F] dark:focus-visible:ring-[#F0584D] rounded"
               >
                 {item.label}
               </Link>

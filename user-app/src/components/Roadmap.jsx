@@ -1106,11 +1106,11 @@ const Roadmap = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8F3] dark:bg-[#0A0A0A] text-[#17221B] dark:text-[#F5F3F0] flex w-full min-w-0 overflow-x-hidden font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
+    <div className="min-h-screen bg-[#F7F8F3] dark:bg-[#09090B] text-[#17221B] dark:text-[#F0EEEC] flex w-full min-w-0 overflow-x-hidden font-['Inter',sans-serif] selection:bg-[#D8E8DC] selection:text-[#17221B]">
       {/* Mobile Menu Toggle */}
       <button
         onClick={() => setSidebarOpen((o) => !o)}
-        className="fixed top-1.5 left-3 z-40 md:hidden bg-[#FFFFFF] dark:bg-[#0A0A0A] text-[#2F6B4F] dark:text-[#FF7028] p-2 rounded-xl shadow-xs border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
+        className="fixed top-1.5 left-3 z-40 md:hidden bg-[#FFFFFF] dark:bg-[#09090B] text-[#2F6B4F] dark:text-[#F0584D] p-2 rounded-xl shadow-xs border border-[#DDE3DD] dark:border-white/10 touch-target flex items-center justify-center"
         aria-label="Open roadmap menu"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1141,7 +1141,7 @@ const Roadmap = () => {
       />
 
       <main
-        className={`flex-1 min-w-0 bg-[#F7F8F3] dark:bg-[#0A0A0A] min-h-screen pt-4 md:pt-24 pb-16 transition-all duration-300 ease-in-out ${
+        className={`flex-1 min-w-0 bg-[#F7F8F3] dark:bg-[#09090B] min-h-screen pt-4 md:pt-24 pb-16 transition-all duration-300 ease-in-out ${
           isCollapsed ? 'md:ml-16' : 'md:ml-64'
         }`}
       >
@@ -1306,7 +1306,7 @@ const Roadmap = () => {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#17221B] dark:bg-[#F5F3F0] text-white dark:text-[#17221B] text-xs font-semibold shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#17221B] dark:bg-[#F0EEEC] text-white dark:text-[#17221B] text-xs font-semibold shadow-xl">
           {toast}
         </div>
       )}

@@ -552,7 +552,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
 
 
   return (
-    <main className={`flex-1 min-w-0 w-full pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#050505] min-h-screen text-[#17221B] dark:text-[#F5F3F0] font-['Inter',sans-serif] pb-24 overflow-x-hidden`}>
+    <main className={`flex-1 min-w-0 w-full pt-3 md:pt-20 ml-0 ${isCollapsed ? 'md:ml-16' : 'md:ml-64'} transition-all duration-300 ease-in-out bg-[#F7F8F3] dark:bg-[#060606] min-h-screen text-[#17221B] dark:text-[#F0EEEC] font-['Inter',sans-serif] pb-24 overflow-x-hidden`}>
       <div className="px-4 py-3 sm:p-6 md:p-10 max-w-6xl mx-auto space-y-5 sm:space-y-8">
         {/* Header */}
         <motion.div
@@ -562,7 +562,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           className="border-b border-[#DDE3DD] dark:border-white/10 pb-4 sm:pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6"
         >
           <div>
-            <h1 className="text-2xl sm:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-[1.08] sm:leading-[1.0]">
+            <h1 className="text-2xl sm:text-5xl font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] leading-[1.08] sm:leading-[1.0]">
               Resume Studio
             </h1>
             <p className="mt-1.5 sm:mt-2 text-xs sm:text-base text-[#667168] dark:text-[#A0A8A2] max-w-xl">
@@ -579,20 +579,20 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 title="Load previously entered data"
                 className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs md:text-sm transition-all duration-200 cursor-pointer shadow-sm border ${
                   loadedSuccess
-                    ? 'bg-[#E8F5E9] dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border-[#2F6B4F]/40 dark:border-[#FF7028]/45 shadow-[#2F6B4F]/10'
-                    : 'bg-[#FFFFFF] dark:bg-[#191716] hover:bg-[#F2F6F3] dark:hover:bg-[#24201D] text-[#2F6B4F] dark:text-[#F5F2EE] border-[#2F6B4F]/30 dark:border-white/20 hover:border-[#2F6B4F]/60 shadow-[0_2px_8px_rgba(23,34,27,0.04)] active:scale-[0.98]'
+                    ? 'bg-[#E8F5E9] dark:bg-[#231615] text-[#2F6B4F] dark:text-[#E5E3E1] border-[#2F6B4F]/40 dark:border-[#F0584D]/45 shadow-[#2F6B4F]/10'
+                    : 'bg-[#FFFFFF] dark:bg-[#191716] hover:bg-[#F2F6F3] dark:hover:bg-[#1F1F23] text-[#2F6B4F] dark:text-[#F0EEEC] border-[#2F6B4F]/30 dark:border-white/20 hover:border-[#2F6B4F]/60 shadow-[0_2px_8px_rgba(23,34,27,0.04)] active:scale-[0.98]'
                 }`}
               >
                 {loadedSuccess ? (
                   <>
-                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
                     </svg>
                     <span className="font-semibold">Data loaded!</span>
                   </>
                 ) : (
                   <>
-                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#FF9B32]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-[#2F6B4F] dark:text-[#F47167]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                     <span>Load previous data</span>
@@ -610,8 +610,8 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
             onClick={() => setMobileTab('editor')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center gap-1.5 ${
               mobileTab === 'editor'
-                ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm'
-                : 'text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B]'
+                ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white shadow-sm'
+                : 'text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B]'
             }`}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -624,8 +624,8 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
             onClick={() => setMobileTab('preview')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all touch-target flex items-center justify-center gap-1.5 ${
               mobileTab === 'preview'
-                ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white shadow-sm'
-                : 'text-[#667168] dark:text-[#B2ADA7] hover:text-[#17221B]'
+                ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white shadow-sm'
+                : 'text-[#667168] dark:text-[#B5B3B0] hover:text-[#17221B]'
             }`}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -781,7 +781,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                 className={`inline-flex items-center gap-2 rounded-xl font-semibold text-xs sm:text-sm transition-all duration-200 ${
                   isEnhancingSummary
                     ? 'p-0 bg-transparent shadow-none cursor-wait'
-                    : 'px-3.5 sm:px-4 py-2 text-white shadow-sm hover:shadow-md bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#FF7028] dark:to-[#FF9B32] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(255,112,40,0.35)]'
+                    : 'px-3.5 sm:px-4 py-2 text-white shadow-sm hover:shadow-md bg-gradient-to-r from-[#2F6B4F] to-[#1e5c3e] dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] shadow-[0_2px_8px_rgba(47,107,79,0.35)] dark:shadow-[0_4px_16px_rgba(236,76,69,0.35)]'
                 }`}
               >
                 {isEnhancingSummary ? (
@@ -801,14 +801,14 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                   type="button"
                   id="undo-enhance-summary-btn"
                   onClick={handleUndoEnhance}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border border-gray-300 dark:border-white/10 text-gray-600 dark:text-[#A39E93] bg-white dark:bg-[#171514] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border border-gray-300 dark:border-white/10 text-gray-600 dark:text-[#A8A6A3] bg-white dark:bg-[#17171A] hover:bg-gray-50 dark:hover:bg-white/5 transition-colors duration-150"
                 >
                   <span style={{ fontSize: '0.85rem' }}>↺</span> Undo
                 </button>
               )}
 
               {enhanceModelUsed && !isEnhancingSummary && (
-                <span className="text-xs text-[#2F6B4F] dark:text-[#FFD078] font-medium bg-[#eaf4ef] dark:bg-[#171514] dark:border dark:border-white/10 px-2.5 py-1 rounded-full">
+                <span className="text-xs text-[#2F6B4F] dark:text-[#E5E3E1] font-medium bg-[#eaf4ef] dark:bg-[#17171A] dark:border dark:border-white/10 px-2.5 py-1 rounded-full">
                   ✓ Enhanced via {enhanceModelUsed}
                 </span>
               )}
@@ -935,7 +935,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                           className={`rounded-lg text-xs font-semibold transition-all flex items-center gap-1 flex-shrink-0 ${
                             isEnhancing
                               ? 'p-0 bg-transparent cursor-wait'
-                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50'
+                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#17171A] dark:text-[#E5E3E1] dark:border dark:border-white/10 dark:hover:bg-[#202024] disabled:opacity-50'
                           }`}
                           title="Enhance with active verbs, metrics, and zero first-person pronouns"
                         >
@@ -1041,7 +1041,7 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
                           className={`rounded-lg text-xs font-semibold transition-all flex items-center gap-1 flex-shrink-0 ${
                             isEnhancing
                               ? 'p-0 bg-transparent cursor-wait'
-                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#171514] dark:text-[#FFD078] dark:border dark:border-white/10 dark:hover:bg-[#25201D] disabled:opacity-50'
+                              : 'px-2.5 py-2.5 bg-[#D8E8DC] text-[#2F6B4F] hover:bg-[#c2dec8] dark:bg-[#17171A] dark:text-[#E5E3E1] dark:border dark:border-white/10 dark:hover:bg-[#202024] disabled:opacity-50'
                           }`}
                           title="Enhance with active verbs, metrics, and zero first-person pronouns"
                         >
@@ -1541,14 +1541,14 @@ const ResumeBuilderMain = ({ formData, setFormData, saveResume, user, api }) => 
           />
 
           {/* Generate Resume Button */}
-          <div className="bg-[#FFFFFF] dark:bg-[#111111] rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
+          <div className="bg-[#FFFFFF] dark:bg-[#101012] rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.02)]">
             {lengthRecommendation.fitMessage && (
               <div
                 role="status"
                 className={`mb-4 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border ${
                   lengthRecommendation.fitStatus === 'exceeds_one_page' ||
                   lengthRecommendation.fitStatus === 'exceeds_target'
-                    ? 'bg-[#FFFBEB] dark:bg-[#2A2210] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
+                    ? 'bg-[#FFFBEB] dark:bg-[#232327] border-[#E7B65A]/60 dark:border-[#E7B65A]/40 text-[#5C4310] dark:text-[#FDE68A]'
                     : 'bg-[#F7F8F3] dark:bg-white/5 border-[#DDE3DD] dark:border-white/15 text-[#17221B] dark:text-[#E5DDD4]'
                 }`}
               >

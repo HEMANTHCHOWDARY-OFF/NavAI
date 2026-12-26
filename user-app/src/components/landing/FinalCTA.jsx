@@ -19,15 +19,14 @@ export const FinalCTA = ({ onNavigateSection }) => {
   return (
     <section
       aria-labelledby="final-cta-heading"
-      className="final-cta-section relative w-full py-24 sm:py-32 px-4 sm:px-10 lg:px-16 bg-[#2F6B4F] dark:bg-[#080706] border-t border-[#DDE3DD] dark:border-white/10 text-[#F7F8F3] overflow-hidden font-['Inter',sans-serif]"
+      className="final-cta-section relative w-full py-24 sm:py-32 px-4 sm:px-10 lg:px-16 bg-[#2F6B4F] dark:bg-[#070708] border-t border-[#DDE3DD] dark:border-white/10 text-[#F7F8F3] overflow-hidden font-['Inter',sans-serif]"
     >
       {/* Subtle radial gradient & restrained geometric framing */}
       <div className="absolute inset-0 pointer-events-none">
         <div
           className="hidden dark:block absolute inset-0"
           style={{
-            background:
-              'radial-gradient(circle at 50% 85%, rgba(255, 112, 40, 0.22) 0%, rgba(166, 56, 18, 0.12) 38%, rgba(8, 7, 6, 0) 72%)',
+            background: '#060606',
           }}
         />
         <div
@@ -48,10 +47,10 @@ export const FinalCTA = ({ onNavigateSection }) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] leading-[1.06] mb-6 text-[#F7F8F3] dark:text-[#F5F3F0]"
+          className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] leading-[1.06] mb-6 text-[#F7F8F3] dark:text-[#F0EEEC]"
         >
           Your Next Career Move{' '}
-          <span className="text-[#D8E8DC] dark:text-[#FF9B32]">Starts Here.</span>
+          <span className="text-[#D8E8DC] dark:text-[#F47167]">Starts Here.</span>
         </motion.h2>
 
         <motion.p
@@ -59,7 +58,7 @@ export const FinalCTA = ({ onNavigateSection }) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-base sm:text-lg text-[#D8E8DC] dark:text-[#B2ADA7] max-w-2xl mx-auto leading-relaxed mb-10"
+          className="text-base sm:text-lg text-[#D8E8DC] dark:text-[#B5B3B0] max-w-2xl mx-auto leading-relaxed mb-10"
         >
           Prepare smarter, practice confidently, and take the next step towards your career goals with NavAI.
         </motion.p>
@@ -75,7 +74,7 @@ export const FinalCTA = ({ onNavigateSection }) => {
             type="button"
             onClick={() => navigate('/register')}
             data-cursor="START"
-            className="w-full sm:w-auto min-h-[48px] group inline-flex items-center justify-center px-8 py-3.5 text-sm sm:text-base font-semibold tracking-tight text-[#17221B] dark:text-white bg-[#F7F8F3] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] hover:bg-white dark:hover:opacity-95 rounded-full transition-all duration-200 shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_8px_24px_rgba(255,112,40,0.28)] cursor-pointer"
+            className="w-full sm:w-auto min-h-[48px] group inline-flex items-center justify-center px-8 py-3.5 text-sm sm:text-base font-semibold tracking-tight text-[#17221B] bg-[#F7F8F3] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] hover:bg-white dark:hover:opacity-95 rounded-full transition-all duration-200 shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_8px_24px_rgba(236,76,69,0.28)] cursor-pointer"
           >
             <span>Get Started for Free</span>
             <span className="ml-2 transform group-hover:translate-x-1 transition-transform">
@@ -87,13 +86,13 @@ export const FinalCTA = ({ onNavigateSection }) => {
             type="button"
             onClick={handleExploreFeatures}
             data-cursor="EXPLORE"
-            className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#F7F8F3] dark:text-[#F5F3F0] bg-transparent hover:bg-white/10 dark:hover:bg-white/5 border border-white/25 dark:border-white/15 rounded-full transition-colors duration-200 cursor-pointer"
+            className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-medium tracking-tight text-[#F7F8F3] dark:text-[#F0EEEC] bg-transparent hover:bg-white/10 dark:hover:bg-white/5 border border-white/25 dark:border-white/15 rounded-full transition-colors duration-200 cursor-pointer"
           >
             Explore Features
           </button>
         </motion.div>
 
-        <p className="mt-8 text-xs sm:text-sm text-[#D8E8DC]/85 dark:text-[#8E8880]">
+        <p className="mt-8 text-xs sm:text-sm text-[#D8E8DC]/85 dark:text-[#969491]">
           Start with the free plan. Explore the tools and find the right way to prepare.
         </p>
       </div>

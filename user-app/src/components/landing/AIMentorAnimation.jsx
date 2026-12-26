@@ -44,38 +44,38 @@ export const AIMentorAnimation = () => {
   const activePopup = popupIndex >= 0 ? RESULT_POPUPS[popupIndex] : null;
   const entryEase = [0.16, 1, 0.3, 1];
 
-  // Theme-matched flat editorial palettes (Light: Cream/Forest/Sage/Gold | Dark: High-contrast Pearl/Orange/Gold on Obsidian)
+  // Theme-matched flat editorial palettes (Light: Cream/Forest/Sage/Gold | Dark: Silver/Pitch Black/Coral-Vermilion)
   const p = isDark
     ? {
-        accent: '#FF7028',
-        accentSoft: '#FF9B32',
-        gold: '#FFD078',
-        baseline: 'rgba(255, 240, 224, 0.28)',
-        shellLight: '#F6F1EA',
-        shellMid: '#E3DAD0',
-        shellDark: '#C8BCB0',
-        shellStroke: 'rgba(255, 245, 232, 0.40)',
-        visor: '#141211',
-        visorStroke: 'rgba(255, 155, 50, 0.35)',
-        aiEye: '#FFD078',
-        deskTop: '#5B534C',
-        deskEdge: '#433C36',
-        deskStroke: 'rgba(255, 240, 224, 0.26)',
-        chair: '#463F3A',
-        chairStroke: 'rgba(255, 240, 224, 0.24)',
-        laptopBody: '#6E655D',
-        laptopScreen: '#FF9B32',
+        accent: '#F0584D',
+        accentSoft: '#F47167',
+        gold: '#E5E3E1',
+        baseline: 'rgba(229, 227, 225, 0.30)',
+        shellLight: '#F0EEEC',
+        shellMid: '#DFDDDA',
+        shellDark: '#B8B6B3',
+        shellStroke: 'rgba(229, 227, 225, 0.42)',
+        visor: '#0C0C0E',
+        visorStroke: 'rgba(240, 88, 77, 0.38)',
+        aiEye: '#E5E3E1',
+        deskTop: '#56565B',
+        deskEdge: '#3D3D42',
+        deskStroke: 'rgba(229, 227, 225, 0.28)',
+        chair: '#424247',
+        chairStroke: 'rgba(229, 227, 225, 0.24)',
+        laptopBody: '#6E6E73',
+        laptopScreen: '#F0584D',
         skin: '#EBC0A3',
         skinShade: '#D4A07E',
         cheek: '#DC8672',
-        hair: '#2E2724',
-        hairHighlight: '#66564C',
-        shirt: '#E06220',
-        shirtShade: '#B84B14',
-        shirtTrim: '#FFD078',
-        pants: '#342F2C',
-        shoe: '#635952',
-        shadow: 'rgba(0, 0, 0, 0.55)',
+        hair: '#222226',
+        hairHighlight: '#55555B',
+        shirt: '#EC4C45',
+        shirtShade: '#C45C53',
+        shirtTrim: '#E5E3E1',
+        pants: '#1C1C20',
+        shoe: '#58585E',
+        shadow: 'rgba(0, 0, 0, 0.58)',
       }
     : {
         accent: '#2F6B4F',
@@ -157,8 +157,8 @@ export const AIMentorAnimation = () => {
                 className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-tight border ${
                   isDark
                     ? activePopup.tone === 'gold'
-                      ? 'bg-[#1D1916] border-[#FFD078]/40 text-[#F5F2EE] shadow-[0_8px_20px_rgba(0,0,0,0.45)]'
-                      : 'bg-[#1D1916] border-[#FF7028]/40 text-[#F5F2EE] shadow-[0_8px_20px_rgba(0,0,0,0.45)]'
+                      ? 'bg-[#0E0E10] border-[#E5E3E1]/45 text-[#F0EEEC] shadow-[0_8px_20px_rgba(0,0,0,0.42)]'
+                      : 'bg-[#0E0E10] border-[#F0584D]/55 text-[#F0EEEC] shadow-[0_8px_20px_rgba(0,0,0,0.42)]'
                     : activePopup.tone === 'gold'
                       ? 'bg-white border-[#E7B65A]/60 text-[#17221B] shadow-[0_6px_16px_rgba(23,34,27,0.08)]'
                       : 'bg-white border-[#DDE3DD] text-[#17221B] shadow-[0_6px_16px_rgba(23,34,27,0.08)]'

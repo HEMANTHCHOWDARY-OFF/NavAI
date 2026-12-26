@@ -47,14 +47,14 @@ const SpineConnector = ({
     {/* Center dot (hides smoothly when hover bar shows) */}
     <div
       aria-hidden="true"
-      className={`absolute w-2.5 h-2.5 rounded-full bg-[#2F6B4F] dark:bg-[#FF7028] ring-4 ring-[#F7F8F3] dark:ring-[#0A0A0A] transition-opacity duration-150 ${
+      className={`absolute w-2.5 h-2.5 rounded-full bg-[#2F6B4F] dark:bg-[#DC443C] ring-4 ring-[#F7F8F3] dark:ring-[#09090B] transition-opacity duration-150 ${
         alwaysVisible ? 'opacity-0' : 'group-hover/conn:opacity-0'
       }`}
     />
     {/* Floating notebook-style insert bar */}
     {(showAddTopic || showAddModule) && (
       <div
-        className={`absolute z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-white dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/15 shadow-[0_6px_20px_rgba(23,34,27,0.1)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-all duration-150 ${
+        className={`absolute z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-white dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/15 shadow-[0_6px_20px_rgba(23,34,27,0.1)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-all duration-150 ${
           alwaysVisible
             ? 'opacity-100 scale-100'
             : 'opacity-0 scale-95 pointer-events-none group-hover/conn:opacity-100 group-hover/conn:scale-100 group-hover/conn:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
@@ -64,7 +64,7 @@ const SpineConnector = ({
           <button
             type="button"
             onClick={onAddTopic}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#FF7028]/15 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#F0584D]/15 transition-colors whitespace-nowrap"
           >
             <Plus className="w-3 h-3" /> Topic
           </button>
@@ -76,7 +76,7 @@ const SpineConnector = ({
           <button
             type="button"
             onClick={onAddModule}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/10 transition-colors whitespace-nowrap"
           >
             <Plus className="w-3 h-3" /> Module
           </button>
@@ -151,7 +151,7 @@ const BranchBox = ({
         <button
           type="button"
           onClick={() => onAddSubtopic(side, label)}
-          className="opacity-0 group-hover/empty:opacity-100 focus:opacity-100 transition-opacity inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#141414] border border-dashed border-[#2F6B4F]/40 dark:border-[#FF7028]/40 text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] shadow-xs"
+          className="opacity-0 group-hover/empty:opacity-100 focus:opacity-100 transition-opacity inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#131316] border border-dashed border-[#2F6B4F]/40 dark:border-[#F0584D]/40 text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#F47167] shadow-xs"
         >
           <Plus className="w-3 h-3" /> Add {side === 'left' ? 'Concept' : 'Practice'}
         </button>
@@ -165,7 +165,7 @@ const BranchBox = ({
         side === 'left' ? 'lg:justify-end' : 'lg:justify-start'
       }`}
     >
-      <div className="w-full max-w-[300px] rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 p-3.5 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40 transition-colors">
+      <div className="w-full max-w-[300px] rounded-2xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 p-3.5 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40 transition-colors">
         <div className="flex items-center justify-center gap-1 mb-2.5 min-h-[18px]">
           {editMode && isRenaming ? (
             <input
@@ -181,7 +181,7 @@ const BranchBox = ({
                 }
               }}
               aria-label="Subtopic box title"
-              className="w-full text-center px-2 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#171514] border border-[#2F6B4F]/45 dark:border-[#FF7028]/50 text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-[#2F6B4F] dark:text-[#FF9B32] focus:outline-none"
+              className="w-full text-center px-2 py-0.5 rounded-md bg-[#F7F8F3] dark:bg-[#17171A] border border-[#2F6B4F]/45 dark:border-[#F0584D]/50 text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-[#2F6B4F] dark:text-[#F47167] focus:outline-none"
             />
           ) : editMode ? (
             <button
@@ -191,13 +191,13 @@ const BranchBox = ({
                 setIsRenaming(true);
               }}
               title="Click to rename this subtopic box"
-              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-center text-[#2F6B4F] dark:text-[#FF9B32] hover:opacity-80 transition-opacity"
+              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-center text-[#2F6B4F] dark:text-[#F47167] hover:opacity-80 transition-opacity"
             >
               <span>{label}</span>
               <Pencil className="w-2.5 h-2.5 opacity-70" />
             </button>
           ) : (
-            <span className="text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-center text-[#2F6B4F] dark:text-[#FF9B32]">
+            <span className="text-[10px] font-mono font-bold tracking-[0.08em] uppercase text-center text-[#2F6B4F] dark:text-[#F47167]">
               {label}
             </span>
           )}
@@ -210,8 +210,8 @@ const BranchBox = ({
                 key={item.id}
                 className={`group/sub flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${
                   done
-                    ? 'bg-[#D8E8DC]/55 dark:bg-[#241913] border-[#2F6B4F]/30 dark:border-[#FF7028]/45'
-                    : 'bg-[#F7F8F3] dark:bg-[#171514] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#FF7028]/40'
+                    ? 'bg-[#D8E8DC]/55 dark:bg-[#231615] border-[#2F6B4F]/30 dark:border-[#F0584D]/45'
+                    : 'bg-[#F7F8F3] dark:bg-[#17171A] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40 dark:hover:border-[#F0584D]/40'
                 }`}
               >
                 <button
@@ -223,8 +223,8 @@ const BranchBox = ({
                     !isEditable ? 'cursor-default opacity-75' : ''
                   } ${
                     done
-                      ? 'bg-[#2F6B4F] dark:bg-[#FF7028] border-[#2F6B4F] dark:border-[#FF7028] text-white'
-                      : 'bg-white dark:bg-[#0E0E0E] border-[#C5CFC7] dark:border-white/25 hover:border-[#2F6B4F] dark:hover:border-[#FF7028]'
+                      ? 'bg-[#2F6B4F] dark:bg-[#DC443C] border-[#2F6B4F] dark:border-[#F0584D] text-white'
+                      : 'bg-white dark:bg-[#0E0E10] border-[#C5CFC7] dark:border-white/25 hover:border-[#2F6B4F] dark:hover:border-[#F0584D]'
                   }`}
                 >
                   {done && <Check className="w-2.5 h-2.5 stroke-[3]" />}
@@ -235,8 +235,8 @@ const BranchBox = ({
                   title={item.title}
                   className={`flex-1 min-w-0 text-[11.5px] font-medium leading-snug text-left line-clamp-2 ${
                     done
-                      ? 'line-through text-[#496354] dark:text-[#FFD078]/75'
-                      : 'text-[#17221B] dark:text-[#F5F3F0] group-hover/sub:text-[#2F6B4F] dark:group-hover/sub:text-[#FF9B32]'
+                      ? 'line-through text-[#496354] dark:text-[#E5E3E1]/75'
+                      : 'text-[#17221B] dark:text-[#F0EEEC] group-hover/sub:text-[#2F6B4F] dark:group-hover/sub:text-[#F47167]'
                   }`}
                 >
                   {item.title}
@@ -248,7 +248,7 @@ const BranchBox = ({
                     <button
                       type="button"
                       onClick={() => onSelect(item)}
-                      className="p-1 rounded-md text-[#667168] hover:text-[#2F6B4F] hover:bg-white dark:hover:bg-white/10 dark:hover:text-[#FF9B32]"
+                      className="p-1 rounded-md text-[#667168] hover:text-[#2F6B4F] hover:bg-white dark:hover:bg-white/10 dark:hover:text-[#F47167]"
                       title="Edit subtopic"
                       aria-label={`Edit ${item.title}`}
                     >
@@ -295,7 +295,7 @@ const BranchBox = ({
           <button
             type="button"
             onClick={() => onAddSubtopic(side, label)}
-            className="mt-2 w-full py-1.5 rounded-lg border border-dashed border-[#B7C4B9] dark:border-white/20 text-[10.5px] font-semibold text-[#667168] dark:text-[#A39E93] hover:text-[#2F6B4F] dark:hover:text-[#FF9B32] hover:border-[#2F6B4F]/40 transition-all inline-flex items-center justify-center gap-1"
+            className="mt-2 w-full py-1.5 rounded-lg border border-dashed border-[#B7C4B9] dark:border-white/20 text-[10.5px] font-semibold text-[#667168] dark:text-[#A8A6A3] hover:text-[#2F6B4F] dark:hover:text-[#F47167] hover:border-[#2F6B4F]/40 transition-all inline-flex items-center justify-center gap-1"
           >
             <Plus className="w-3 h-3" /> Add Item
           </button>
@@ -582,8 +582,8 @@ const RoadmapMain = ({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-36 rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 animate-pulse" />
-        <div className="h-44 rounded-2xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 animate-pulse max-w-md mx-auto" />
+        <div className="h-36 rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 animate-pulse" />
+        <div className="h-44 rounded-2xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 animate-pulse max-w-md mx-auto" />
       </div>
     );
   }
@@ -628,7 +628,7 @@ const RoadmapMain = ({
 
       {/* Header Card */}
       <section
-        className={`rounded-3xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)] ${
+        className={`rounded-3xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 shadow-[0_4px_24px_rgba(23,34,27,0.03)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)] ${
           isCanvas ? 'px-5 py-3.5 sm:px-6 sm:py-4 space-y-2' : 'p-6 sm:p-7 space-y-5'
         }`}
       >
@@ -637,11 +637,11 @@ const RoadmapMain = ({
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#D8E8DC]/40 transition-colors"
             >
               <ArrowLeft className="w-3 h-3" /> Back
             </button>
-            <span className="text-xs text-[#667168] dark:text-[#9A958E] font-medium">
+            <span className="text-xs text-[#667168] dark:text-[#969491] font-medium">
               {sectionMode === 'stage' && sectionBoxes?.length
                 ? `${sectionBoxes.length} Stages · ${stats.doneTopics}/${stats.totalTopics} Topics · ${stats.doneSubtopics || 0}/${stats.totalSubtopics || 0} Subtopics · ${totalPracticeCount} Practice · ~${stats.totalHours}h Est.`
                 : stats.totalModules > 0
@@ -658,7 +658,7 @@ const RoadmapMain = ({
                 </span>
               )}
               {saveStatus === 'saved' && (
-                <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#FF9B32]">
+                <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#F47167]">
                   <Check className="w-3 h-3" /> Saved
                 </span>
               )}
@@ -674,20 +674,20 @@ const RoadmapMain = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-2">
             {roadmap?.priority && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#E7B65A]/20 text-[#7A5915] dark:bg-[#FFD078]/15 dark:text-[#FFD078] border border-[#E7B65A]/40 dark:border-[#FFD078]/35">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#E7B65A]/20 text-[#7A5915] dark:bg-[#E5E3E1]/15 dark:text-[#E5E3E1] border border-[#E7B65A]/40 dark:border-[#E5E3E1]/35">
                 <Star className="w-2.5 h-2.5" />
                 {roadmap.priority}
               </span>
             )}
             <h1
-              className={`font-extrabold tracking-tight text-[#17221B] dark:text-[#F5F3F0] break-words ${
+              className={`font-extrabold tracking-tight text-[#17221B] dark:text-[#F0EEEC] break-words ${
                 isCanvas ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
               }`}
             >
               {roadmap?.title}
             </h1>
             {roadmap?.description && sectionMode === 'stage' && (
-              <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A39E93] leading-relaxed max-w-4xl">
+              <p className="text-xs sm:text-sm text-[#667168] dark:text-[#A8A6A3] leading-relaxed max-w-4xl">
                 {roadmap.description}
               </p>
             )}
@@ -698,7 +698,7 @@ const RoadmapMain = ({
               <button
                 type="button"
                 onClick={onUndo}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 transition-colors"
               >
                 <Undo2 className="w-3.5 h-3.5" /> Undo
               </button>
@@ -710,8 +710,8 @@ const RoadmapMain = ({
                 onClick={onAddToMyRoadmaps}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
                   isInMyRoadmaps
-                    ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border border-[#2F6B4F]/25 dark:border-[#FF7028]/35'
-                    : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] text-white shadow-sm hover:opacity-95'
+                    ? 'bg-[#D8E8DC]/70 dark:bg-[#231615] text-[#2F6B4F] dark:text-[#E5E3E1] border border-[#2F6B4F]/25 dark:border-[#F0584D]/35'
+                    : 'bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0EEEC] dark:to-[#C8C6C4] dark:text-[#060606] text-white shadow-sm hover:opacity-95'
                 }`}
               >
                 {isInMyRoadmaps ? (
@@ -733,14 +733,14 @@ const RoadmapMain = ({
           <div className="pt-4 border-t border-[#DDE3DD]/80 dark:border-white/10 space-y-3">
             {Array.isArray(roadmap?.career_roles) && roadmap.career_roles.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#667168] dark:text-[#A39E93]">
-                  <Briefcase className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#FF9B32]" />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#667168] dark:text-[#A8A6A3]">
+                  <Briefcase className="w-3.5 h-3.5 text-[#2F6B4F] dark:text-[#F47167]" />
                   Career Opportunities:
                 </span>
                 {roadmap.career_roles.map((role) => (
                   <span
                     key={role}
-                    className="px-2.5 py-1 rounded-lg bg-[#D8E8DC]/55 dark:bg-[#241913] border border-[#2F6B4F]/20 dark:border-[#FF7028]/25 text-[11px] font-semibold text-[#17221B] dark:text-[#FFD078]"
+                    className="px-2.5 py-1 rounded-lg bg-[#D8E8DC]/55 dark:bg-[#231615] border border-[#2F6B4F]/20 dark:border-[#F0584D]/25 text-[11px] font-semibold text-[#17221B] dark:text-[#E5E3E1]"
                   >
                     {role}
                   </span>
@@ -752,11 +752,11 @@ const RoadmapMain = ({
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 rounded-full bg-[#EDF1EC] dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#FF7028] dark:to-[#FF9B32] transition-all duration-300"
+                    className="h-full rounded-full bg-[#2F6B4F] dark:bg-gradient-to-r dark:from-[#F0584D] dark:to-[#C45C53] transition-all duration-300"
                     style={{ width: `${stats.masteryPercent}%` }}
                   />
                 </div>
-                <span className="text-[11px] font-mono font-bold text-[#2F6B4F] dark:text-[#FF9B32] whitespace-nowrap">
+                <span className="text-[11px] font-mono font-bold text-[#2F6B4F] dark:text-[#F47167] whitespace-nowrap">
                   {stats.masteryPercent}% mastery
                 </span>
               </div>
@@ -769,9 +769,9 @@ const RoadmapMain = ({
       {quickPrompt && (
         <form
           onSubmit={handleQuickAddSubmit}
-          className="sticky top-20 z-30 max-w-lg mx-auto rounded-2xl bg-white dark:bg-[#141414] border border-[#2F6B4F]/40 dark:border-[#FF7028]/50 shadow-xl p-3 flex items-center gap-2"
+          className="sticky top-20 z-30 max-w-lg mx-auto rounded-2xl bg-white dark:bg-[#131316] border border-[#2F6B4F]/40 dark:border-[#F0584D]/50 shadow-xl p-3 flex items-center gap-2"
         >
-          <span className="text-[10px] font-mono font-bold uppercase text-[#2F6B4F] dark:text-[#FF9B32] px-1.5 whitespace-nowrap">
+          <span className="text-[10px] font-mono font-bold uppercase text-[#2F6B4F] dark:text-[#F47167] px-1.5 whitespace-nowrap">
             New {quickPrompt.type}
           </span>
           <input
@@ -779,12 +779,12 @@ const RoadmapMain = ({
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
             placeholder={`Enter ${quickPrompt.type} title...`}
-            className="flex-1 px-2.5 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none"
+            className="flex-1 px-2.5 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none"
           />
           <button
             type="submit"
             disabled={!quickTitle.trim()}
-            className="px-3 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold disabled:opacity-40"
+            className="px-3 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold disabled:opacity-40"
           >
             Add
           </button>
@@ -818,13 +818,13 @@ const RoadmapMain = ({
             {sectionMode === 'stage' && sectionBoxes ? (
               <div className="space-y-5">
                 {/* Stage Sequence Navigator & Deep Search */}
-                <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 p-5 space-y-4 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+                <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 p-5 space-y-4 shadow-[0_4px_20px_rgba(23,34,27,0.03)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#2F6B4F] dark:text-[#FF9B32]">
+                      <p className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#2F6B4F] dark:text-[#F47167]">
                         Complete Learning Sequence · {sectionBoxes.length} Stages
                       </p>
-                      <p className="text-xs text-[#667168] dark:text-[#A39E93] mt-0.5">
+                      <p className="text-xs text-[#667168] dark:text-[#A8A6A3] mt-0.5">
                         Click any stage to expand its interactive graph. Every subtopic and practice problem is included.
                       </p>
                     </div>
@@ -836,7 +836,7 @@ const RoadmapMain = ({
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder="Search topics or problems..."
-                          className="w-full pl-9 pr-7 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
+                          className="w-full pl-9 pr-7 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#2F6B4F]/25"
                         />
                         {searchQuery && (
                           <button
@@ -858,7 +858,7 @@ const RoadmapMain = ({
                             setExpandedStageKeys(new Set(sectionBoxes.map((b) => b.key)));
                           }
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 whitespace-nowrap transition-colors"
+                        className="px-3 py-1.5 rounded-xl bg-[#F7F8F3] dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#D8E8DC]/40 dark:hover:bg-white/10 whitespace-nowrap transition-colors"
                       >
                         {allStagesExpanded ? 'Collapse All' : 'Expand All'}
                       </button>
@@ -868,7 +868,7 @@ const RoadmapMain = ({
                   {/* Quick jump matches when searching */}
                   {searchQuery.trim() && (
                     <div className="rounded-2xl bg-[#F7F8F3] dark:bg-[#141715] border border-[#DDE3DD] dark:border-white/10 p-3 space-y-2">
-                      <p className="text-[10.5px] font-mono font-bold text-[#2F6B4F] dark:text-[#FF9B32]">
+                      <p className="text-[10.5px] font-mono font-bold text-[#2F6B4F] dark:text-[#F47167]">
                         {searchMatches.length > 0
                           ? `Top ${searchMatches.length} matches for "${searchQuery.trim()}"`
                           : `No matches found for "${searchQuery.trim()}"`}
@@ -886,10 +886,10 @@ const RoadmapMain = ({
                                   if (ownerKey) jumpToStage(ownerKey, m.id);
                                   onSelectItem(m);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/15 text-[11px] font-medium hover:border-[#2F6B4F]/50 dark:hover:border-[#FF7028]/50 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/15 text-[11px] font-medium hover:border-[#2F6B4F]/50 dark:hover:border-[#F0584D]/50 transition-colors"
                               >
                                 {ownerBox?.stageCode && (
-                                  <span className="font-mono font-bold text-[9.5px] text-[#2F6B4F] dark:text-[#FF9B32]">
+                                  <span className="font-mono font-bold text-[9.5px] text-[#2F6B4F] dark:text-[#F47167]">
                                     S{ownerBox.stageCode}
                                   </span>
                                 )}
@@ -915,12 +915,12 @@ const RoadmapMain = ({
                           onClick={() => jumpToStage(box.key)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-all ${
                             isExpanded
-                              ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent shadow-sm'
+                              ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent shadow-sm'
                               : isComplete
-                              ? 'bg-[#D8E8DC]/70 dark:bg-[#241913] text-[#2F6B4F] dark:text-[#FFD078] border-[#2F6B4F]/30 dark:border-[#FF7028]/35'
+                              ? 'bg-[#D8E8DC]/70 dark:bg-[#231615] text-[#2F6B4F] dark:text-[#E5E3E1] border-[#2F6B4F]/30 dark:border-[#F0584D]/35'
                               : matchCount > 0
-                              ? 'bg-[#FFF7E2] dark:bg-[#2A2010] text-[#92600A] dark:text-[#FFD078] border-[#D99B26]/50'
-                              : 'bg-[#F7F8F3] dark:bg-[#171514] text-[#496354] dark:text-[#C8C3BC] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40'
+                              ? 'bg-[#FFF7E2] dark:bg-[#222226] text-[#92600A] dark:text-[#E5E3E1] border-[#D99B26]/50'
+                              : 'bg-[#F7F8F3] dark:bg-[#17171A] text-[#496354] dark:text-[#C8C3BC] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/40'
                           }`}
                         >
                           <span className="font-mono text-[10px] opacity-80">{box.stageCode}</span>
@@ -954,9 +954,9 @@ const RoadmapMain = ({
                       id={`roadmap-stage-${box.key}`}
                       className={`scroll-mt-24 rounded-3xl overflow-hidden border bg-[#FCFDF9] dark:bg-[#090B0A] shadow-[0_8px_28px_rgba(23,34,27,0.04)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.6)] transition-colors ${
                         matchCount > 0
-                          ? 'border-[#D99B26]/60 dark:border-[#FFD078]/50'
+                          ? 'border-[#D99B26]/60 dark:border-[#E5E3E1]/50'
                           : isCapstone
-                          ? 'border-[#E7B65A]/45 dark:border-[#FFD078]/35'
+                          ? 'border-[#E7B65A]/45 dark:border-[#E5E3E1]/35'
                           : 'border-[#DDE3DD] dark:border-white/10'
                       }`}
                     >
@@ -966,7 +966,7 @@ const RoadmapMain = ({
                         className="w-full px-6 py-4 bg-[#F7F8F3] dark:bg-[#111413] hover:bg-[#EFF4EE] dark:hover:bg-[#161A18] transition-colors flex flex-wrap items-center justify-between gap-3 text-left"
                       >
                         <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <span className="mt-1 p-1 rounded-lg bg-white dark:bg-white/10 border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#FF9B32] flex-shrink-0">
+                          <span className="mt-1 p-1 rounded-lg bg-white dark:bg-white/10 border border-[#DDE3DD] dark:border-white/10 text-[#2F6B4F] dark:text-[#F47167] flex-shrink-0">
                             {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -974,8 +974,8 @@ const RoadmapMain = ({
                               <span
                                 className={`text-[10px] font-mono font-bold uppercase tracking-[0.14em] ${
                                   isCapstone
-                                    ? 'text-[#7A5915] dark:text-[#FFD078]'
-                                    : 'text-[#2F6B4F] dark:text-[#FF9B32]'
+                                    ? 'text-[#7A5915] dark:text-[#E5E3E1]'
+                                    : 'text-[#2F6B4F] dark:text-[#F47167]'
                                 }`}
                               >
                                 {isCapstone ? 'FINAL STAGE · PRACTICE & CAPSTONES' : `STAGE ${box.stageCode || idx + 1} OF ${sectionBoxes.length}`}
@@ -986,11 +986,11 @@ const RoadmapMain = ({
                                 </span>
                               )}
                             </div>
-                            <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                            <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
                               {box.shortTitle}
                             </h3>
                             {box.heading?.description && (
-                              <p className="mt-0.5 text-xs text-[#667168] dark:text-[#A39E93] max-w-3xl">
+                              <p className="mt-0.5 text-xs text-[#667168] dark:text-[#A8A6A3] max-w-3xl">
                                 {box.heading.description}
                               </p>
                             )}
@@ -998,7 +998,7 @@ const RoadmapMain = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-                          <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FFD078] bg-[#E4EEE7]/70 dark:bg-[#241913] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+                          <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#E5E3E1] bg-[#E4EEE7]/70 dark:bg-[#231615] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
                             <span>{box.doneTopics}/{box.topicCount} topics</span>
                             <span>·</span>
                             <span>{box.subtopicCount} sub</span>
@@ -1010,7 +1010,7 @@ const RoadmapMain = ({
                             <span>~{box.totalHours}h</span>
                           </div>
                           {isEditable && stagePct > 0 && (
-                            <span className="px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-bold bg-[#2F6B4F] dark:bg-[#FF7028] text-white">
+                            <span className="px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-bold bg-[#2F6B4F] dark:bg-[#DC443C] text-white">
                               {stagePct}%
                             </span>
                           )}
@@ -1061,7 +1061,7 @@ const RoadmapMain = ({
                                 <button
                                   type="button"
                                   onClick={() => jumpToStage(prevBox.key)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#171514] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold hover:border-[#2F6B4F]/40 transition-colors"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#17171A] border border-[#DDE3DD] dark:border-white/10 text-xs font-semibold hover:border-[#2F6B4F]/40 transition-colors"
                                 >
                                   <ArrowLeft className="w-3.5 h-3.5" /> Stage {prevBox.stageCode}: {prevBox.shortTitle}
                                 </button>
@@ -1072,7 +1072,7 @@ const RoadmapMain = ({
                                 <button
                                   type="button"
                                   onClick={() => jumpToStage(nextBox.key)}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
                                 >
                                   Next · Stage {nextBox.stageCode}: {nextBox.shortTitle} <ArrowRight className="w-3.5 h-3.5" />
                                 </button>
@@ -1104,19 +1104,19 @@ const RoadmapMain = ({
                     >
                       <div className="px-6 py-4 border-b border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#111413] flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#FF9B32]">
+                          <p className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#2F6B4F] dark:text-[#F47167]">
                             {pillText}
                           </p>
-                          <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F5F3F0] tracking-tight">
+                          <h3 className="mt-0.5 text-lg font-extrabold text-[#17221B] dark:text-[#F0EEEC] tracking-tight">
                             {title}
                           </h3>
                           {box.heading?.description && (
-                            <p className="mt-0.5 text-xs text-[#667168] dark:text-[#A39E93] max-w-3xl">
+                            <p className="mt-0.5 text-xs text-[#667168] dark:text-[#A8A6A3] max-w-3xl">
                               {box.heading.description}
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#FFD078] bg-[#E4EEE7]/70 dark:bg-[#241913] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#FF7028]/30">
+                        <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-[#2F6B4F] dark:text-[#E5E3E1] bg-[#E4EEE7]/70 dark:bg-[#231615] px-3 py-1.5 rounded-xl border border-[#2F6B4F]/20 dark:border-[#F0584D]/30">
                           <span>{box.topicCount} topics</span>
                           <span>·</span>
                           <span>~{box.totalHours}h</span>
@@ -1214,21 +1214,21 @@ const RoadmapMain = ({
       {/* EMPTY STATE OR LEGACY MODULE FALLBACK */}
       <div className={graphNodes.length > 0 ? 'hidden' : ''}>
       {visibleModules.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#0E0E0E] border border-[#DDE3DD] dark:border-white/10 p-12 text-center space-y-3">
-          <p className="text-sm font-bold text-[#17221B] dark:text-[#F5F3F0]">
+        <div className="rounded-3xl bg-white dark:bg-[#0E0E10] border border-[#DDE3DD] dark:border-white/10 p-12 text-center space-y-3">
+          <p className="text-sm font-bold text-[#17221B] dark:text-[#F0EEEC]">
             {tree.length === 0 ? 'This roadmap is empty' : 'No matching modules or topics'}
           </p>
           {tree.length === 0 && canEdit && (
             <button
               type="button"
               onClick={() => openQuickAdd('module')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#FF7028] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2F6B4F] dark:bg-[#DC443C] text-white text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" /> Add First Module
             </button>
           )}
           {tree.length === 0 && !canEdit && isEditable && (
-            <p className="text-xs text-[#667168] dark:text-[#A39E93]">
+            <p className="text-xs text-[#667168] dark:text-[#A8A6A3]">
               No modules in this roadmap yet.
             </p>
           )}
@@ -1245,18 +1245,18 @@ const RoadmapMain = ({
                 <div className="group/mod relative w-full max-w-2xl flex flex-col items-center z-10">
                   {canEdit && (
                     <div className="pb-2 transition-all duration-150 opacity-100 scale-100">
-                      <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/15 shadow-lg">
+                      <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/15 shadow-lg">
                         <button
                           type="button"
                           onClick={() => openQuickAdd('topic', mod.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#FF7028]/15"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#F0584D]/15"
                         >
                           <Plus className="w-3.5 h-3.5" /> Topic
                         </button>
                         <button
                           type="button"
                           onClick={() => onSelectItem(mod)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/10"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/10"
                         >
                           <Pencil className="w-3.5 h-3.5" /> Edit
                         </button>
@@ -1297,18 +1297,18 @@ const RoadmapMain = ({
                   <button
                     type="button"
                     onClick={() => onSelectItem(mod)}
-                    className="relative w-full text-center px-10 py-3.5 rounded-2xl bg-[#E4EEE7] dark:bg-[#171717] border-2 border-[#2F6B4F]/30 dark:border-[#FF7028]/35 hover:border-[#2F6B4F]/60 dark:hover:border-[#FF7028]/60 shadow-[0_4px_18px_rgba(23,34,27,0.04)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all"
+                    className="relative w-full text-center px-10 py-3.5 rounded-2xl bg-[#E4EEE7] dark:bg-[#17171A] border-2 border-[#2F6B4F]/30 dark:border-[#F0584D]/35 hover:border-[#2F6B4F]/60 dark:hover:border-[#F0584D]/60 shadow-[0_4px_18px_rgba(23,34,27,0.04)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all"
                   >
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#2F6B4F] dark:text-[#FF9B32]">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#2F6B4F] dark:text-[#F47167]">
                       Module {modIdx + 1} · {topics.length} {topics.length === 1 ? 'Topic' : 'Topics'}
                     </span>
-                    <h2 className="text-base sm:text-lg font-extrabold text-[#17221B] dark:text-[#F5F3F0] mt-0.5 leading-snug">
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#17221B] dark:text-[#F0EEEC] mt-0.5 leading-snug">
                       {mod.title}
                     </h2>
                     {canEdit && (
                       <span
                         aria-hidden="true"
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#2F6B4F]/60 dark:text-[#FF9B32]/70 group-hover/mod:bg-white/70 dark:group-hover/mod:bg-white/10 transition-colors"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#2F6B4F]/60 dark:text-[#F47167]/70 group-hover/mod:bg-white/70 dark:group-hover/mod:bg-white/10 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </span>
@@ -1335,12 +1335,12 @@ const RoadmapMain = ({
 
                   const cardStyle =
                     status === 'done'
-                      ? 'bg-[#EAF4ED] dark:bg-[#241913] border-[#2F6B4F]/50 dark:border-[#FF7028]/55'
+                      ? 'bg-[#EAF4ED] dark:bg-[#231615] border-[#2F6B4F]/50 dark:border-[#F0584D]/55'
                       : status === 'learning'
-                      ? 'bg-[#FFFBF0] dark:bg-[#231B10] border-[#E7B65A] dark:border-[#FFD078]/70'
+                      ? 'bg-[#FFFBF0] dark:bg-[#1E1E22] border-[#E7B65A] dark:border-[#E5E3E1]/70'
                       : status === 'skipped'
-                      ? 'bg-[#F4F4F2] dark:bg-[#121212] border-dashed border-[#C5CFC7] dark:border-white/20 opacity-70'
-                      : 'bg-[#FFFFFF] dark:bg-[#0E0E0E] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/45 dark:hover:border-[#FF7028]/45';
+                      ? 'bg-[#F4F4F2] dark:bg-[#101012] border-dashed border-[#C5CFC7] dark:border-white/20 opacity-70'
+                      : 'bg-[#FFFFFF] dark:bg-[#0E0E10] border-[#DDE3DD] dark:border-white/10 hover:border-[#2F6B4F]/45 dark:hover:border-[#F0584D]/45';
 
                   return (
                     <React.Fragment key={topic.id}>
@@ -1385,11 +1385,11 @@ const RoadmapMain = ({
                           {/* Flush floating toolbar (only in edit mode) */}
                           {canEdit && (
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 pb-2 z-30 transition-all duration-150 opacity-100 scale-100">
-                              <div className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#141414] border border-[#DDE3DD] dark:border-white/15 shadow-lg">
+                              <div className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#131316] border border-[#DDE3DD] dark:border-white/15 shadow-lg">
                                 <button
                                   type="button"
                                   onClick={() => onAddSubtopic(topic.id, nextBoxTarget.side, nextBoxTarget.label)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#FF9B32] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#FF7028]/15 whitespace-nowrap"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10.5px] font-semibold text-[#2F6B4F] dark:text-[#F47167] hover:bg-[#D8E8DC]/60 dark:hover:bg-[#F0584D]/15 whitespace-nowrap"
                                   title="Create a new subtopic box for this topic"
                                 >
                                   <Plus className="w-3.5 h-3.5" /> Subtopic Box
@@ -1397,7 +1397,7 @@ const RoadmapMain = ({
                                 <button
                                   type="button"
                                   onClick={() => onSelectItem(topic)}
-                                  className="p-1.5 rounded-full text-[#17221B] dark:text-[#F5F3F0] hover:bg-[#F7F8F3] dark:hover:bg-white/10"
+                                  className="p-1.5 rounded-full text-[#17221B] dark:text-[#F0EEEC] hover:bg-[#F7F8F3] dark:hover:bg-white/10"
                                   title="Edit topic"
                                   aria-label="Edit topic"
                                 >
@@ -1444,7 +1444,7 @@ const RoadmapMain = ({
                                 onClick={() => onSelectItem(topic)}
                                 title="Edit topic details"
                                 aria-label={`Edit ${topic.title}`}
-                                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg text-[#667168]/70 hover:text-[#2F6B4F] dark:hover:text-[#FF9B32] hover:bg-[#F7F8F3] dark:hover:bg-white/10 transition-colors"
+                                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg text-[#667168]/70 hover:text-[#2F6B4F] dark:hover:text-[#F47167] hover:bg-[#F7F8F3] dark:hover:bg-white/10 transition-colors"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -1455,10 +1455,10 @@ const RoadmapMain = ({
                               onClick={() => onSelectItem(topic)}
                               className="w-full text-center group px-4"
                             >
-                              <span className="text-[10px] font-mono text-[#667168] dark:text-[#A39E93] uppercase tracking-wider">
+                              <span className="text-[10px] font-mono text-[#667168] dark:text-[#A8A6A3] uppercase tracking-wider">
                                 {topic.difficulty} · ~{topic.estimated_hours || 0}h
                               </span>
-                              <h3 className="mt-1 text-base font-bold tracking-tight text-[#17221B] dark:text-[#F5F3F0] leading-snug group-hover:text-[#2F6B4F] dark:group-hover:text-[#FF9B32] transition-colors">
+                              <h3 className="mt-1 text-base font-bold tracking-tight text-[#17221B] dark:text-[#F0EEEC] leading-snug group-hover:text-[#2F6B4F] dark:group-hover:text-[#F47167] transition-colors">
                                 {topic.title}
                               </h3>
                             </button>
@@ -1479,11 +1479,11 @@ const RoadmapMain = ({
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${
                                       active
                                         ? btn.id === 'done'
-                                          ? 'bg-[#2F6B4F] dark:bg-[#FF7028] text-white border-transparent font-semibold'
+                                          ? 'bg-[#2F6B4F] dark:bg-[#DC443C] text-white border-transparent font-semibold'
                                           : btn.id === 'learning'
-                                          ? 'bg-[#E7B65A]/90 dark:bg-[#FFD078] text-[#17221B] border-transparent font-semibold'
+                                          ? 'bg-[#E7B65A]/90 dark:bg-[#E5E3E1] text-[#17221B] border-transparent font-semibold'
                                           : 'bg-[#17221B] dark:bg-white/20 text-white border-transparent font-semibold'
-                                        : 'bg-[#F7F8F3] dark:bg-[#171514] text-[#667168] dark:text-[#C8C3BC] border-[#DDE3DD] dark:border-white/10'
+                                        : 'bg-[#F7F8F3] dark:bg-[#17171A] text-[#667168] dark:text-[#C8C3BC] border-[#DDE3DD] dark:border-white/10'
                                     }`}
                                   >
                                     {btn.label}

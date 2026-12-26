@@ -10,8 +10,8 @@ export const TermsOfServicePage = () => {
       subtitle="Terms governing access to and use of the NavAI career preparation platform."
       lastUpdated="December 2026"
     >
-      <div className="p-4 rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#111111] text-xs sm:text-sm text-[#4A554E] dark:text-[#B2ADA7]">
-        <strong className="text-[#17221B] dark:text-[#F5F3F0] block mb-1">
+      <div className="p-4 rounded-xl border border-[#DDE3DD] dark:border-white/10 bg-[#F7F8F3] dark:bg-[#101012] text-xs sm:text-sm text-[#4A554E] dark:text-[#B5B3B0]">
+        <strong className="text-[#17221B] dark:text-[#F0EEEC] block mb-1">
           Platform Identity Notice
         </strong>
         NavAI is an independently developed platform and is not a registered or incorporated
@@ -20,7 +20,7 @@ export const TermsOfServicePage = () => {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           1. Overview of Services
         </h2>
         <p>
@@ -28,7 +28,7 @@ export const TermsOfServicePage = () => {
           Resume Screener, Roadmap Studio (95 curated templates, AI generation, and custom builder),
           and Voice AI Interview simulator. By creating an account or using the platform, you agree
           to these Terms of Service and our{' '}
-          <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
+          <Link to="/privacy" className="text-[#2F6B4F] dark:text-[#F0584D] hover:underline">
             Privacy Policy
           </Link>
           .
@@ -36,7 +36,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           2. Eligibility &amp; Account Responsibilities
         </h2>
         <ul className="list-disc pl-5 space-y-2">
@@ -47,7 +47,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           3. Acceptable Use
         </h2>
         <p>You agree not to:</p>
@@ -60,7 +60,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           4. AI-Generated Output Limitations
         </h2>
         <p>
@@ -72,7 +72,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           5. User Responsibilities for Uploaded Resumes
         </h2>
         <p>
@@ -83,7 +83,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           6. Plans &amp; Credit Usage
         </h2>
         <p>
@@ -93,7 +93,7 @@ export const TermsOfServicePage = () => {
           renewal. Feature usage deducts credits as displayed in the application (100 credits per
           AI Interview, 50 per Resume Screening, 10 per Resume Builder AI enhancement, and 0 credits
           currently for Roadmap Studio). See the{' '}
-          <Link to="/refund-policy" className="text-[#2F6B4F] dark:text-[#FF7028] hover:underline">
+          <Link to="/refund-policy" className="text-[#2F6B4F] dark:text-[#F0584D] hover:underline">
             Refund Policy
           </Link>{' '}
           for billing and payment details.
@@ -101,7 +101,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           7. Service Availability &amp; Intellectual Property
         </h2>
         <p>
@@ -113,7 +113,7 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           8. Suspension &amp; Termination
         </h2>
         <p>
@@ -122,7 +122,7 @@ export const TermsOfServicePage = () => {
           request account deletion via{' '}
           <a
             href="mailto:support@navai.workspace"
-            className="text-[#2F6B4F] dark:text-[#FF7028] font-medium hover:underline"
+            className="text-[#2F6B4F] dark:text-[#F0584D] font-medium hover:underline"
           >
             support@navai.workspace
           </a>
@@ -131,14 +131,14 @@ export const TermsOfServicePage = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F5F3F0]">
+        <h2 className="text-xl font-semibold text-[#17221B] dark:text-[#F0EEEC]">
           9. Complaints, Disputes &amp; Governing Law
         </h2>
         <p>
           If you have a complaint or dispute, please contact{' '}
           <a
             href="mailto:support@navai.workspace"
-            className="text-[#2F6B4F] dark:text-[#FF7028] font-medium hover:underline"
+            className="text-[#2F6B4F] dark:text-[#F0584D] font-medium hover:underline"
           >
             support@navai.workspace
           </a>{' '}
