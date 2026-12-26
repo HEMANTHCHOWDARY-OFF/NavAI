@@ -72,12 +72,20 @@ html.dark {
   }
 }
 
-/* Ensure bright Silver primary CTAs keep crisp pitch-black ink */
+/* Ensure bright Silver primary CTAs keep crisp pitch-black ink & icons */
 html.dark [class~="dark:from-[#F0EEEC]"],
 html.dark [class~="dark:from-[#F0EEEC]"] *,
+html.dark [class~="dark:bg-[#E5E3E1]"],
+html.dark [class~="dark:bg-[#E5E3E1]"] *,
 html.dark [class~="dark:text-[#060606]"],
 html.dark [class~="dark:text-[#060606]"] * {
   color: #060606 !important;
+}
+html.dark [class~="dark:from-[#F0EEEC]"] svg,
+html.dark [class~="dark:bg-[#E5E3E1]"] svg,
+html.dark [class~="dark:text-[#060606]"] svg {
+  color: #060606 !important;
+  stroke: #060606 !important;
 }
 
 /* Custom Scrollbars */

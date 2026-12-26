@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NavAI — Interactive Isometric &amp; AI Architecture</title>
+<style>
+  :root {
+    --bg: #0f1015;
+    --bg-elev: rgba(18, 20, 28, 0.94);
+    --panel: rgba(17, 19, 27, 0.92);
+    --panel-strong: rgba(15, 17, 24, 0.97);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hi: rgba(255, 255, 255, 0.22);
+    --text: #eef1f7;
+    --muted: #9098af;
+    --dim: #636b82;
+    --green: #82d173;
+    --blue: #7ab8f5;
+    --purple: #bda0f2;
+    --teal: #5fd6cd;
+    --amber: #f5b461;
+    --indigo: #8c9eff;
+    --rose: #f27c8d;
+    --grey: #a0a6b5;
+    --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-w: 288px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Custom thin scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.24); }
+
+  /* ── Top Header HUD ── */
+  .topbar {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 30;
+    flex-wrap: nowrap;
+  }
+  .hud-card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 14px;
+    padding: 7px 12px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48);
+  }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 12px var(--green);
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .brand-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  /* Segmented View Switcher */
+  .view-switch {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    border-radius: 14px;
+    padding: 4px;
+    display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.48);
+  }
+  .view-btn {
+    font-family: var(--mono);
+    font-size: 10.8px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .view-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .view-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(122,184,245,0.22), rgba(95,214,205,0.16));
+    border-color: rgba(122,184,245,0.48);
+    box-shadow: 0 0 16px rgba(122,184,245,0.18);
+  }
+  .view-btn .v-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .stats-bar { gap: 6px; flex-wrap: nowrap; }
+  .stat-pill {
+    font-size: 10.2px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    display: inline-flex; align-items: center; gap: 5px;
+    white-space: nowrap; color: #cfd5e6;
+  }
+  .stat-pill b { color: #fff; }
+  .dot-p { width: 6.5px; height: 6.5px; border-radius: 50%; display: inline-block; }
+
+  .matrix-btn {
+    font-family: var(--mono);
+    font-size: 10.4px;
+    font-weight: 700;
+    color: #0b141a;
+    background: linear-gradient(135deg, #5fd6cd, #82d173);
+    border: none;
+    border-radius: 999px;
+    padding: 5px 11px;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease;
+    white-space: nowrap;
+  }
+  .matrix-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+  @media (max-width: 1280px) {
+    .stats-bar .stat-pill.hide-md { display: none; }
+  }
+  @media (max-width: 980px) {
+    .stats-bar .stat-pill { display: none; }
+    .brand-sub { display: none; }
+  }
+
+  /* ── Collapsible Left Flow Sidebar ── */
+  .sidebar {
+    position: fixed; top: 68px; bottom: 68px; left: 12px; width: var(--sidebar-w);
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.55);
+    z-index: 25;
+    display: flex; flex-direction: column;
+    transition: transform 0.24s cubic-bezier(.2,.8,.2,1);
+    overflow: hidden;
+  }
+  .sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w) - 24px)); }
+  .sb-toggle {
+    position: fixed; top: 76px; left: 12px;
+    z-index: 24;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-hi);
+    border-radius: 10px;
+    padding: 6px 10px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .sidebar.collapsed + .sb-toggle { opacity: 1; pointer-events: auto; }
+
+  .sb-head {
+    padding: 11px 12px 9px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .sb-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .icon-btn {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    color: var(--muted); font-family: var(--mono); font-size: 12px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { color: #fff; background: rgba(255,255,255,0.12); }
+
+  .sb-search {
+    margin: 9px 10px 6px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 9px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    outline: none;
+  }
+  .sb-search:focus { border-color: rgba(122,184,245,0.55); }
+  .sb-search::placeholder { color: var(--dim); }
+
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 10px; }
+  .sb-group-lbl {
+    font-size: 9.2px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--dim); padding: 8px 6px 4px;
+  }
+  .flow-item {
+    width: 100%; text-align: left;
+    font-family: var(--mono); font-size: 10.4px;
+    color: #c8cfe2;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 7px 8px;
+    margin-bottom: 3px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    transition: all 0.14s ease;
+  }
+  .flow-item:hover { background: rgba(255,255,255,0.055); color: #fff; }
+  .flow-item.active {
+    background: rgba(122,184,245,0.15);
+    border-color: rgba(122,184,245,0.45);
+    color: #fff;
+  }
+  .flow-item-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .flow-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .flow-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flow-count {
+    font-size: 9px; color: var(--dim);
+    background: rgba(255,255,255,0.05);
+    padding: 1px 5px; border-radius: 999px; flex-shrink: 0;
+  }
+
+  /* Active Flow Step Timeline inside Sidebar */
+  .sb-timeline {
+    border-top: 1px solid var(--border);
+    padding: 9px 10px 10px;
+    background: rgba(0,0,0,0.22);
+    max-height: 225px;
+    overflow-y: auto;
+  }
+  .tl-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 7px;
+  }
+  .tl-title { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .auto-toggle {
+    font-family: var(--mono); font-size: 9.2px;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer;
+  }
+  .auto-toggle.on {
+    background: rgba(130,209,115,0.18); border-color: rgba(130,209,115,0.5); color: var(--green);
+  }
+  .tl-step {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 4.5px 6px; border-radius: 7px; cursor: pointer;
+    font-size: 9.6px; color: var(--muted); line-height: 1.32;
+    transition: background 0.14s ease;
+  }
+  .tl-step:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .tl-step.active { background: rgba(255,255,255,0.08); color: #fff; }
+  .tl-num {
+    width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+    font-size: 8.8px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.08); color: var(--muted);
+    margin-top: 1px;
+  }
+  .tl-step.active .tl-num { color: #0f1015; }
+  .tl-badge-txt { font-weight: 700; display: block; font-size: 9.4px; letter-spacing: 0.03em; }
+
+  .caption-bar {
+    position: fixed; top: 68px; left: calc(var(--sidebar-w) + 26px); right: 20px;
+    z-index: 20; pointer-events: none;
+    display: flex; justify-content: center;
+    transition: left 0.24s cubic-bezier(.2,.8,.2,1), right 0.24s cubic-bezier(.2,.8,.2,1);
+  }
+  body.sb-collapsed .caption-bar { left: 100px; }
+  body.insp-open .caption-bar { right: 382px; }
+  .caption-inner {
+    max-width: 780px;
+    background: rgba(16, 18, 26, 0.94);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 7px 14px;
+    font-size: 10.6px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(12px);
+  }
+  .caption-badge {
+    padding: 3px 8px; border-radius: 999px; font-size: 9.2px; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    background: rgba(122,184,245,0.18); color: var(--blue); border: 1px solid rgba(122,184,245,0.4);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .caption-text { color: #e4e8f3; line-height: 1.38; }
+
+  /* ── Canvas Stage ── */
+  #stage-wrap {
+    position: fixed; inset: 0;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  #stage-wrap.dragging { cursor: grabbing; }
+  svg#scene { width: 100%; height: 100%; display: block; }
+
+  .node-group { cursor: pointer; transition: opacity 0.32s ease, filter 0.32s ease; }
+  .node-group.dimmed { opacity: 0.16; }
+  .node-group.selected .node-outline { stroke: #ffffff !important; stroke-width: 2.3 !important; }
+  .node-group.highlighted { filter: drop-shadow(0 0 16px rgba(122,184,245,0.42)); }
+  .node-group:hover .node-body { filter: brightness(1.1); }
+
+  .edge-line { transition: opacity 0.32s ease, stroke 0.32s ease, stroke-width 0.32s ease; }
+  .edge-line.dimmed { opacity: 0.08; }
+  .edge-line.active { stroke-width: 2.35 !important; opacity: 1 !important; }
+
+  /* ── Right Inspector Drawer ── */
+  .inspector {
+    position: fixed; top: 68px; bottom: 68px; right: 12px; width: 356px;
+    background: var(--panel-strong);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px;
+    padding: 15px;
+    z-index: 32;
+    overflow-y: auto;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 20px 54px rgba(0,0,0,0.65);
+    transform: translateX(390px);
+    transition: transform 0.24s cubic-bezier(.2,.8,.2,1);
+  }
+  .inspector.open { transform: translateX(0); }
+  .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .insp-title { font-size: 13.5px; font-weight: 700; color: #fff; line-height: 1.3; }
+  .insp-sub { font-size: 10.4px; color: var(--muted); margin-top: 3px; }
+  .chips-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .status-chip {
+    display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 2px 7px; border-radius: 999px; text-transform: uppercase;
+  }
+  .chip-prod { background: rgba(130,209,115,0.16); color: var(--green); border: 1px solid rgba(130,209,115,0.42); }
+  .chip-unverified { background: rgba(245,180,97,0.16); color: var(--amber); border: 1px solid rgba(245,180,97,0.42); }
+  .chip-dev { background: rgba(189,160,242,0.16); color: var(--purple); border: 1px solid rgba(189,160,242,0.42); }
+  .chip-proposed { background: rgba(242,124,141,0.14); color: var(--rose); border: 1px solid rgba(242,124,141,0.42); }
+  .chip-retired { background: rgba(160,166,181,0.14); color: var(--grey); border: 1px solid rgba(160,166,181,0.35); }
+  .chip-pii { background: rgba(95,214,205,0.14); color: var(--teal); border: 1px solid rgba(95,214,205,0.42); }
+
+  .insp-sec { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .insp-label { font-size: 9.4px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; font-weight: 700; }
+  .insp-body { font-size: 10.9px; color: #dde2ef; line-height: 1.54; }
+  .insp-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .kv-box {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px; padding: 5px 8px;
+  }
+  .kv-k { font-size: 8.6px; color: var(--dim); text-transform: uppercase; }
+  .kv-v { font-size: 10.4px; color: #fff; font-weight: 700; margin-top: 1px; }
+  .insp-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .insp-list li {
+    font-size: 10px; color: #c7cee0;
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+    padding: 4.5px 8px; border-radius: 7px; word-break: break-word; line-height: 1.38;
+  }
+  .insp-list li.clickable { cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease; }
+  .insp-list li.clickable:hover { background: rgba(122,184,245,0.12); border-color: rgba(122,184,245,0.4); color: #fff; }
+  .model-mini {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px; padding: 6px 8px; margin-bottom: 5px;
+  }
+  .model-mini-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10.1px; font-weight: 700; color: #fff; }
+  .model-mini-meta { font-size: 9px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .model-mini.disabled { opacity: 0.55; }
+
+  /* ── Bottom Control Dock & Legend ── */
+  .bottom-dock {
+    position: fixed; bottom: 12px; left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 26;
+  }
+  .dock-group {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    border-radius: 13px;
+    padding: 5px 8px;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.48);
+  }
+  .legend { flex-wrap: nowrap; overflow-x: auto; font-size: 9.4px; color: var(--muted); gap: 9px; }
+  .leg-item { display: inline-flex; align-items: center; gap: 4.5px; white-space: nowrap; }
+  .leg-swatch { width: 8.5px; height: 8.5px; border-radius: 2.5px; }
+
+  button.ctrl {
+    font-family: var(--mono); font-size: 10.1px;
+    color: var(--text);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 5px 8px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  button.ctrl:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.22); }
+  button.ctrl.active {
+    background: rgba(122,184,245,0.2);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .sep { width: 1px; height: 18px; background: rgba(255,255,255,0.12); margin: 0 2px; }
+  .zoom-readout { font-size: 9.8px; color: var(--muted); min-width: 36px; text-align: center; }
+
+  /* ── Full AI Provider & Routing Matrix Modal ── */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(6, 7, 11, 0.78);
+    backdrop-filter: blur(8px);
+    z-index: 60;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(1240px, 100%); max-height: 88vh;
+    background: #12141d;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .modal-head h2 { font-size: 14px; font-weight: 700; color: #fff; }
+  .modal-head p { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .modal-tabs { display: flex; gap: 6px; padding: 10px 18px 0; border-bottom: 1px solid var(--border); }
+  .m-tab {
+    font-family: var(--mono); font-size: 10.6px; font-weight: 600;
+    color: var(--muted); background: transparent;
+    border: none; border-bottom: 2px solid transparent;
+    padding: 7px 12px 9px; cursor: pointer;
+  }
+  .m-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .modal-body { padding: 14px 18px 18px; overflow-y: auto; flex: 1; }
+  .matrix-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  table.m-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  table.m-table th {
+    text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); padding: 7px 8px;
+    border-bottom: 1px solid var(--border-hi);
+    position: sticky; top: 0; background: #12141d;
+  }
+  table.m-table td {
+    padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: #d7dce9; vertical-align: top; line-height: 1.38;
+  }
+  table.m-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .tag {
+    display: inline-block; font-size: 8.6px; font-weight: 700;
+    padding: 1.5px 6px; border-radius: 999px; margin: 1px 2px 1px 0;
+    background: rgba(255,255,255,0.07); color: #d5dce9; border: 1px solid rgba(255,255,255,0.12);
+    white-space: nowrap;
+  }
+  .tag.ok { background: rgba(130,209,115,0.15); color: var(--green); border-color: rgba(130,209,115,0.4); }
+  .tag.warn { background: rgba(245,180,97,0.15); color: var(--amber); border-color: rgba(245,180,97,0.4); }
+  .tag.off { background: rgba(242,124,141,0.14); color: var(--rose); border-color: rgba(242,124,141,0.38); }
+  .tag.info { background: rgba(122,184,245,0.15); color: var(--blue); border-color: rgba(122,184,245,0.4); }
+  .tag.teal { background: rgba(95,214,205,0.14); color: var(--teal); border-color: rgba(95,214,205,0.38); }
+  .note-box {
+    margin-bottom: 12px; padding: 9px 12px; border-radius: 10px;
+    background: rgba(122,184,245,0.07); border: 1px solid rgba(122,184,245,0.22);
+    font-size: 10px; color: #cfd8ec; line-height: 1.48;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Header HUD -->
+<div class="topbar">
+  <div class="hud-card">
+    <div class="brand-dot"></div>
+    <div>
+      <div class="brand-title">NavAI — Architecture &amp; AI Gateway</div>
+      <div class="brand-sub">Cloudflare Worker · 2 DOs · Supabase · Firestore · Upstash Redis · 27 AI Models</div>
+    </div>
+  </div>
+
+  <div class="view-switch" role="tablist" aria-label="Architecture View">
+    <button class="view-btn active" data-view="system" role="tab" aria-selected="true">
+      <i class="v-dot" style="background:var(--blue)"></i>System Topology
+    </button>
+    <button class="view-btn" data-view="ai" role="tab" aria-selected="false">
+      <i class="v-dot" style="background:var(--teal)"></i>Complete AI Architecture
+    </button>
+  </div>
+
+  <div class="hud-card stats-bar">
+    <span class="stat-pill"><i class="dot-p" style="background:var(--teal)"></i>AI Models: <b>27</b> (18 verified)</span>
+    <span class="stat-pill hide-md"><i class="dot-p" style="background:var(--purple)"></i>DBs: <b>2</b> Cloud + DO</span>
+    <span class="stat-pill hide-md"><i class="dot-p" style="background:var(--green)"></i>Cache: <b>L1/L2</b></span>
+    <button class="matrix-btn" id="openMatrixBtn">⊞ AI Matrix</button>
+  </div>
+</div>
+
+<!-- Left Collapsible Flow Explorer -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <span class="sb-title">Request Flows</span>
+    <button class="icon-btn" id="sbCollapseBtn" title="Collapse sidebar">«</button>
+  </div>
+  <input class="sb-search" id="flowSearch" type="search" placeholder="Filter flows (e.g. cache, voice)..." />
+  <div class="sb-scroll" id="flowList"></div>
+  <div class="sb-timeline" id="stepTimeline">
+    <div class="tl-head">
+      <span class="tl-title" id="tlTitle">Step Timeline</span>
+      <button class="auto-toggle" id="autoAdvanceBtn" title="Auto-advance flow steps">Auto: OFF</button>
+    </div>
+    <div id="tlSteps"></div>
+  </div>
+</aside>
+<button class="sb-toggle" id="sbExpandBtn">» Flows</button>
+
+<!-- Floating Step Caption -->
+<div class="caption-bar" id="captionBar">
+  <div class="caption-inner">
+    <span class="caption-badge" id="captionBadge">OVERVIEW</span>
+    <span class="caption-text" id="captionText">Click any block to inspect source files, policies &amp; env var names. Switch to "Complete AI Architecture" for all 27 models &amp; section routing.</span>
+  </div>
+</div>
+
+<!-- Interactive Isometric SVG Stage -->
+<div id="stage-wrap">
+  <svg id="scene" viewBox="0 0 1920 1120" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <pattern id="isoGrid" width="56" height="32" patternUnits="userSpaceOnUse">
+        <path d="M28 0 L56 16 L28 32 L0 16 Z" fill="none" stroke="rgba(255,255,255,0.042)" stroke-width="0.9" />
+      </pattern>
+
+      <radialGradient id="bgGlow" cx="52%" cy="48%" r="60%">
+        <stop offset="0%" stop-color="#191c29" />
+        <stop offset="62%" stop-color="#0f1015" />
+        <stop offset="100%" stop-color="#090a0e" />
+      </radialGradient>
+
+      <!-- Cube Gradients -->
+      <linearGradient id="greenTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c6f3b6"/><stop offset="100%" stop-color="#84cf73"/></linearGradient>
+      <linearGradient id="greenLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#72be61"/><stop offset="100%" stop-color="#4b8c3f"/></linearGradient>
+      <linearGradient id="greenRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5ca24e"/><stop offset="100%" stop-color="#3a7130"/></linearGradient>
+
+      <linearGradient id="blueTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d5edff"/><stop offset="100%" stop-color="#82bbf5"/></linearGradient>
+      <linearGradient id="blueLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#72abdc"/><stop offset="100%" stop-color="#497bad"/></linearGradient>
+      <linearGradient id="blueRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#578ec4"/><stop offset="100%" stop-color="#386492"/></linearGradient>
+
+      <linearGradient id="tealTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bef8f0"/><stop offset="100%" stop-color="#59d2c7"/></linearGradient>
+      <linearGradient id="tealLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#47b5ab"/><stop offset="100%" stop-color="#2b827a"/></linearGradient>
+      <linearGradient id="tealRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#37988f"/><stop offset="100%" stop-color="#206660"/></linearGradient>
+
+      <linearGradient id="amberTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe6bc"/><stop offset="100%" stop-color="#f2b25c"/></linearGradient>
+      <linearGradient id="amberLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#db953e"/><stop offset="100%" stop-color="#a5661f"/></linearGradient>
+      <linearGradient id="amberRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bc7b2c"/><stop offset="100%" stop-color="#834e15"/></linearGradient>
+
+      <linearGradient id="indigoTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d2dbff"/><stop offset="100%" stop-color="#8c9eff"/></linearGradient>
+      <linearGradient id="indigoLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7687e0"/><stop offset="100%" stop-color="#4f5eb0"/></linearGradient>
+      <linearGradient id="indigoRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6070c7"/><stop offset="100%" stop-color="#3f4c94"/></linearGradient>
+
+      <linearGradient id="roseTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd1d8"/><stop offset="100%" stop-color="#f27c8d"/></linearGradient>
+      <linearGradient id="roseLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8687a"/><stop offset="100%" stop-color="#9e4252"/></linearGradient>
+      <linearGradient id="roseRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bf5567"/><stop offset="100%" stop-color="#803140"/></linearGradient>
+
+      <!-- Purple Database Cylinder -->
+      <linearGradient id="purpleTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e5d7ff"/><stop offset="100%" stop-color="#b496ed"/></linearGradient>
+      <linearGradient id="purpleSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8364bb"/><stop offset="44%" stop-color="#aa8ce3"/><stop offset="100%" stop-color="#664b99"/></linearGradient>
+
+      <!-- Grey User Platform -->
+      <linearGradient id="platTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bcc2d0"/><stop offset="100%" stop-color="#7f8697"/></linearGradient>
+
+      <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity="0.54" />
+      </filter>
+
+      <marker id="arrEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+        <path d="M 1 1.6 L 8.5 5 L 1 8.4 z" fill="#c9d0e0" />
+      </marker>
+    </defs>
+
+    <rect x="-2500" y="-2500" width="7000" height="6200" fill="url(#bgGlow)" />
+    <rect x="-2500" y="-2500" width="7000" height="6200" fill="url(#isoGrid)" />
+
+    <g id="viewport">
+      <g id="zones-layer"></g>
+      <g id="edges-layer"></g>
+      <g id="particles-layer"></g>
+      <g id="nodes-layer"></g>
+      <g id="badges-layer"></g>
+    </g>
+  </svg>
+</div>
+
+<!-- Right Component Inspector Drawer -->
+<aside class="inspector" id="inspector" aria-label="Component Inspector">
+  <div class="insp-head">
+    <div>
+      <div class="insp-title" id="inspTitle">Component</div>
+      <div class="insp-sub" id="inspTech">Technology</div>
+    </div>
+    <button class="icon-btn" id="inspClose" title="Close (Esc)">×</button>
+  </div>
+  <div class="chips-row" id="inspChips"></div>
+  <div class="insp-sec">
+    <div class="insp-label">Purpose</div>
+    <div class="insp-body" id="inspDesc"></div>
+  </div>
+  <div class="insp-sec" id="inspMetricsSec" style="display:none">
+    <div class="insp-label">Configured Policy / Limits</div>
+    <div class="insp-kv" id="inspMetrics"></div>
+  </div>
+  <div class="insp-sec" id="inspModelsSec" style="display:none">
+    <div class="insp-label" id="inspModelsLabel">Models in Pool</div>
+    <div id="inspModels"></div>
+  </div>
+  <div class="insp-sec">
+    <div class="insp-label">Connections (click to jump)</div>
+    <ul class="insp-list" id="inspConns"></ul>
+  </div>
+  <div class="insp-sec" id="inspEnvSec" style="display:none">
+    <div class="insp-label">Env Var Names (no values)</div>
+    <ul class="insp-list" id="inspEnv"></ul>
+  </div>
+  <div class="insp-sec">
+    <div class="insp-label">Proof (Source Files)</div>
+    <ul class="insp-list" id="inspFiles"></ul>
+  </div>
+</aside>
+
+<!-- Bottom Compact Dock -->
+<div class="bottom-dock">
+  <div class="dock-group legend">
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--grey)"></i>Users</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--blue)"></i>Servers / DO</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--green)"></i>Cache / Redis</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--purple);border-radius:50%"></i>Database</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--indigo)"></i>Storage</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--amber)"></i>Queue / Alarm / Dev</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--teal)"></i>AI Providers</span>
+    <span class="leg-item"><i class="leg-swatch" style="background:var(--rose)"></i>Proposed</span>
+    <span class="leg-item">- - Dashed = Optional / Dev / Unverified</span>
+  </div>
+
+  <div class="dock-group">
+    <button class="ctrl" id="btnPrev" title="Previous step (←)">◀</button>
+    <button class="ctrl active" id="btnPlayPause" title="Play/Pause (Space)">⏸ Pause</button>
+    <button class="ctrl" id="btnNext" title="Next step (→)">▶</button>
+    <div class="sep"></div>
+    <button class="ctrl speed-btn" data-speed="0.5">0.5×</button>
+    <button class="ctrl speed-btn active" data-speed="1">1×</button>
+    <button class="ctrl speed-btn" data-speed="2">2×</button>
+    <div class="sep"></div>
+    <button class="ctrl" id="btnZoomOut" title="Zoom out">−</button>
+    <span class="zoom-readout" id="zoomReadout">100%</span>
+    <button class="ctrl" id="btnZoomIn" title="Zoom in">+</button>
+    <button class="ctrl" id="btnReset" title="Reset view">Fit</button>
+  </div>
+</div>
+
+<!-- AI Provider & Section Routing Matrix Modal -->
+<div class="modal-backdrop" id="matrixModal" role="dialog" aria-modal="true" aria-label="AI Provider and Section Routing Matrix">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2>Complete AI Architecture Matrix — NavAI</h2>
+        <p>Grounded directly in <code>worker/src/ai-gateway/providerConfig.ts</code>, <code>shared/aiRoutes.js</code> &amp; <code>worker/src/routes/*</code></p>
+      </div>
+      <button class="icon-btn" id="closeMatrixBtn" title="Close (Esc)">×</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="m-tab active" data-mtab="models">All 27 Deployments</button>
+      <button class="m-tab" data-mtab="sections">Section Policies (TASK_POLICIES)</button>
+      <button class="m-tab" data-mtab="routing">Routing &amp; Scoring Rules</button>
+    </div>
+    <div class="modal-body" id="matrixBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent = null) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // AUTHORITATIVE DATA: All 27 AI Deployments from providerConfig.ts
+  // ══════════════════════════════════════════════════════════════════════════
+  const AI_MODELS = [
+    // Pool A: Gemini Direct
+    { id: 'gemini-3.8-flash', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini 3.8 Flash', modelId: 'gemini-3.8-flash', tasks: ['screening','interview','questions','evaluation'], weights: 'scr:20 int:70 q:80 ev:80', limits: '5 RPM · 250k TPM · 20 RPD (UTC+08 reset)', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Screening demoted after ai:doctor 8s timeout.' },
+    { id: 'gemini-3.5-flash-lite', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini 3.5 Flash Lite', modelId: 'gemini-3.5-flash-lite', tasks: ['screening','interview','questions','evaluation','builder'], weights: 'scr:100 int:80 q:100 ev:100 bld:100', limits: '15 RPM · 250k TPM · 500 RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Primary workhorse across most text tasks.' },
+    { id: 'gemini-3.1-flash-lite', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini 3.1 Flash Lite', modelId: 'gemini-3.1-flash-lite', tasks: ['screening','interview','questions','builder'], weights: 'scr:85 int:80 q:100 bld:90', limits: '15 RPM · 250k TPM · 500 RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Strong secondary Gemini Lite deployment.' },
+    { id: 'gemini-3.6-flash', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini 3.6 Flash', modelId: 'gemini-3.6-flash', tasks: ['screening','interview','questions'], weights: 'scr:70 int:60 q:70', limits: '5 RPM · 250k TPM · 20 RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'gemini-4-hydrogen', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini 4 Hydrogen', modelId: 'gemini-4-hydrogen', tasks: ['screening','interview','questions'], weights: 'scr:70 int:60 q:70', limits: '5 RPM · 250k TPM · 20 RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'gemma-4-26b', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemma 4 26B A4B IT', modelId: 'gemma-4-26b-a4b-it', tasks: ['cheap'], weights: 'cheap:80', limits: '30 RPM · 16k TPM · 14.4k RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Cheap tasks only; maxTokens capped 1500.' },
+    { id: 'gemma-4-31b', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemma 4 31B IT', modelId: 'gemma-4-31b-it', tasks: ['cheap'], weights: 'cheap:80', limits: '30 RPM · 16k TPM · 14.4k RPD', policy: 'training', enabled: false, prod: false, verified: false, notes: 'Disabled: timed out >6s in Phase 0 probe.' },
+    { id: 'gemini-decision-1', pool: 'pool_gemini', vendor: 'gemini', name: 'Gemini Decision 1', modelId: 'gemini-decision-1', tasks: ['cheap'], weights: 'cheap:100', limits: '200 RPM · 50k TPM · 10k RPD', policy: 'training', enabled: false, prod: false, verified: false, notes: 'Disabled: not found in /v1beta/models.' },
+
+    // Pool B: Groq Direct
+    { id: 'groq-gpt-oss-120b', pool: 'pool_groq', vendor: 'groq', name: 'Groq GPT-OSS 120B', modelId: 'openai/gpt-oss-120b', tasks: ['interview','evaluation','screening'], weights: 'int:100 ev:90 scr:60', limits: '30 RPM/1k RPD → 10 RPM/100 RPD (Dec 14 ’26) · 8k TPM · 200k TPD', policy: 'unknown', enabled: true, prod: true, verified: true, notes: 'Top weight for text interviews.' },
+    { id: 'groq-qwen-3.8', pool: 'pool_groq', vendor: 'groq', name: 'Groq Qwen 3.8 27B', modelId: 'qwen/qwen3.8-27b', tasks: ['interview','questions','builder','screening'], weights: 'int:90 q:80 bld:70 scr:50', limits: '30 RPM/1k RPD → 10 RPM/100 RPD (Dec 14 ’26) · 8k TPM', policy: 'unknown', enabled: true, prod: true, verified: true, notes: 'Preview model; may deprecate rapidly.' },
+    { id: 'groq-gpt-oss-20b', pool: 'pool_groq', vendor: 'groq', name: 'Groq GPT-OSS 20B', modelId: 'openai/gpt-oss-20b', tasks: ['interview','builder'], weights: 'int:75 bld:60', limits: '30 RPM/1k RPD → 10 RPM/100 RPD (Dec 14 ’26) · 8k TPM', policy: 'unknown', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'groq-safeguard-20b', pool: 'pool_groq', vendor: 'groq', name: 'Groq Safeguard 20B', modelId: 'openai/gpt-oss-safeguard-20b', tasks: ['cheap'], weights: 'cheap:60', limits: '3 RPM · 2k TPM · 1k RPD · 200k TPD', policy: 'unknown', enabled: true, prod: true, verified: true, notes: 'Safety/classification fallback.' },
+
+    // Pool B & A: STT Chain
+    { id: 'groq-whisper-turbo', pool: 'pool_stt', vendor: 'groq', name: 'Groq Whisper Large v3 Turbo', modelId: 'whisper-large-v3-turbo', tasks: ['stt'], weights: 'stt:100', limits: '20 RPM · 2k RPD · 7.2k s/hr · 28.8k s/day', policy: 'unknown', enabled: true, prod: true, verified: true, notes: 'Primary STT (~96 text interviews/day cap).' },
+    { id: 'groq-whisper-v3', pool: 'pool_stt', vendor: 'groq', name: 'Groq Whisper Large v3', modelId: 'whisper-large-v3', tasks: ['stt'], weights: 'stt:80', limits: '20 RPM · 2k RPD · 7.2k s/hr · 28.8k s/day', policy: 'unknown', enabled: true, prod: true, verified: true, notes: 'Secondary STT.' },
+    { id: 'gemini-3.5-transcribe', pool: 'pool_stt', vendor: 'gemini', name: 'Gemini 3.5 Transcribe', modelId: 'gemini-3.5-transcribe', tasks: ['stt'], weights: 'stt:40', limits: '3 RPM · 10k TPM · 25 RPD', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Fallback STT before client_stt.' },
+
+    // Pool C: OpenRouter :free
+    { id: 'openrouter-qwen-free', pool: 'pool_openrouter', vendor: 'openrouter', name: 'OpenRouter Qwen 3.8 :free', modelId: 'qwen/qwen3.8-27b:free', tasks: ['screening','interview','questions'], weights: 'scr:40 int:40 q:60', limits: '20 RPM · 20k TPM · 50 RPD (VERIFY)', policy: 'training', enabled: true, prod: true, verified: false, notes: 'OPENROUTER_API_KEY absent from .prod.vars.' },
+    { id: 'openrouter-nemotron-free', pool: 'pool_openrouter', vendor: 'openrouter', name: 'OpenRouter Nemotron 3.5 :free', modelId: 'nvidia/nemotron-3.5:free', tasks: ['screening'], weights: 'scr:35', limits: '20 RPM · 20k TPM · 50 RPD (VERIFY)', policy: 'training', enabled: true, prod: true, verified: false, notes: 'Tier 3 last resort; PII redacted.' },
+    { id: 'openrouter-llama-3.3-70b-free', pool: 'pool_openrouter', vendor: 'openrouter', name: 'OpenRouter Llama 3.3 70B :free', modelId: 'meta-llama/llama-3.3-70b:free', tasks: ['screening','evaluation'], weights: 'scr:35 ev:30', limits: '20 RPM · 20k TPM · 50 RPD (VERIFY)', policy: 'training', enabled: true, prod: true, verified: false, notes: 'Tier 3 last resort; PII redacted.' },
+
+    // Pool E: Trial / Non-Prod
+    { id: 'cerebras-llama-70b', pool: 'pool_trial', vendor: 'cerebras', name: 'Cerebras Llama 3.3 70B', modelId: 'llama-3.3-70b', tasks: ['screening','interview','evaluation','questions'], weights: 'scr:50 int:80 ev:80 q:70', limits: '30 RPM · 60k TPM · 14.4k RPD (VERIFY)', policy: 'unknown', enabled: true, prod: false, verified: false, notes: 'Verify free tier vs $5 trial before prod.' },
+    { id: 'nvidia-llama-70b', pool: 'pool_trial', vendor: 'nvidia', name: 'NVIDIA NIM Llama 3.3 70B', modelId: 'meta/llama-3.3-70b-instruct', tasks: ['screening','evaluation'], weights: 'scr:50 ev:50', limits: '40 RPM · 60k TPM · 1k RPD (VERIFY)', policy: 'unknown', enabled: true, prod: false, verified: false, notes: 'Prototyping/trial terms only.' },
+    { id: 'sambanova-gpt-oss-120b', pool: 'pool_trial', vendor: 'sambanova', name: 'SambaNova GPT-OSS 120B', modelId: 'gpt-oss-120b', tasks: ['screening','evaluation'], weights: 'scr:20 ev:20', limits: '20 RPM · 20 RPD · 200k TPD (VERIFY)', policy: 'unknown', enabled: true, prod: false, verified: false, notes: 'Emergency tier 4 only.' },
+
+    // Workers AI Binding
+    { id: 'workers-ai-llama-8b', pool: 'pool_workers_ai', vendor: 'workers-ai', name: 'Workers AI Llama 3.1 8B', modelId: '@cf/meta/llama-3.1-8b-instruct', tasks: ['cheap'], weights: 'cheap:70', limits: '100 RPM · 1k RPD (10k Neurons/day free)', policy: 'no_training', enabled: true, prod: true, verified: false, notes: 'Internal env.AI binding; verify in wrangler dev.' },
+
+    // Pool D: Gemini Live WS
+    { id: 'gemini-live-2.5-native', pool: 'pool_live', vendor: 'gemini', name: 'Gemini 2.5 Flash Native Audio', modelId: 'gemini-2.5-flash-native-audio-preview-12-2025', tasks: ['interviewVoice'], weights: 'voice:100', limits: '1M TPM (~30+ concurrent live interviews)', policy: 'training', enabled: true, prod: true, verified: true, notes: 'Primary Live WebSocket audio model.' },
+    { id: 'gemini-live-3.1-flash', pool: 'pool_live', vendor: 'gemini', name: 'Gemini 3.1 Flash Live', modelId: 'gemini-3.1-flash-live-preview', tasks: ['interviewVoice'], weights: 'voice:80', limits: '65k TPM (WS BidiGenerateContent)', policy: 'training', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'gemini-live-3.8', pool: 'pool_live', vendor: 'gemini', name: 'Gemini 3.8 Live', modelId: 'gemini-3.8-live', tasks: ['interviewVoice'], weights: 'voice:80', limits: '65k TPM', policy: 'training', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'gemini-live-3.8-ext', pool: 'pool_live', vendor: 'gemini', name: 'Gemini 3.8 Live Ext Thinking', modelId: 'gemini-3.8-live-extended-thinking', tasks: ['interviewVoice'], weights: 'voice:70', limits: '65k TPM', policy: 'training', enabled: true, prod: true, verified: true, notes: '' },
+    { id: 'gemini-live-4', pool: 'pool_live', vendor: 'gemini', name: 'Gemini 4 Live', modelId: 'gemini-4-live', tasks: ['interviewVoice'], weights: 'voice:70', limits: '65k TPM', policy: 'training', enabled: true, prod: true, verified: true, notes: '' }
+  ];
+
+  const TASK_POLICIES = [
+    { task: 'screening', endpoint: 'POST /api/ai/screening', feature: 'RESUME_SCREENING', pii: true, json: true, maxIn: '16,000', maxOut: '8,192', target: '8,000 ms', deadline: '40,000 ms', attempts: 8, cache: '24 h (86,400 s)', notes: '30s in-flight idempotency, temp=0, inline PDF hash cached' },
+    { task: 'questions', endpoint: 'POST /api/ai/questions', feature: 'QUESTION_GENERATOR', pii: true, json: true, maxIn: '12,000', maxOut: '3,072', target: '2,000 ms', deadline: '20,000 ms', attempts: 6, cache: '1 h (3,600 s)', notes: 'Failed-attempt cap 3 / 5 min' },
+    { task: 'builder', endpoint: 'POST /api/ai/builder + /roadmap/*', feature: 'RESUME_BUILDER', pii: true, json: 'false (JSON for roadmap)', maxIn: '4,000', maxOut: '600 (2500-3200 roadmap)', target: '1,200 ms', deadline: '12,000 ms', attempts: 5, cache: '1 h (3,600 s)', notes: 'Roadmap outline charges once; expand-batch skips credit reserve' },
+    { task: 'interview', endpoint: 'POST /turn, /judge, /speaker', feature: 'AI_INTERVIEW', pii: false, json: 'true (/judge)', maxIn: '8,000', maxOut: '800 (512 speaker)', target: '1,000 ms', deadline: '15,000 ms', attempts: 6, cache: 'Never (0 s)', notes: 'Credits reserved once at /start; last 8 exchanges only; repeat guard' },
+    { task: 'interviewVoice', endpoint: 'WS /api/ai/interview/live', feature: 'AI_INTERVIEW', pii: false, json: false, maxIn: '32,000', maxOut: '2,048', target: '1,000 ms', deadline: '15,000 ms', attempts: 3, cache: 'Never (0 s)', notes: 'One-time 60s ticket via InterviewSessionDO; auto fallback to text on goAway' },
+    { task: 'stt', endpoint: 'POST /api/ai/stt', feature: 'AI_INTERVIEW', pii: false, json: true, maxIn: 'Audio ≤10 MB', maxOut: '512', target: '1,500 ms', deadline: '15,000 ms', attempts: 3, cache: 'Never (0 s)', notes: 'Whisper Turbo → Whisper v3 → Gemini Transcribe → client_stt' },
+    { task: 'evaluation', endpoint: 'POST /api/ai/evaluate', feature: 'AI_INTERVIEW', pii: false, json: true, maxIn: '24,000', maxOut: '2,048 (1000 cap)', target: '2,500 ms', deadline: '25,000 ms', attempts: 6, cache: '24 h (86,400 s)', notes: 'Uses server-stored interview_transcripts; commits credits & releases DO' },
+    { task: 'cheap', endpoint: 'POST /api/ai/classify', feature: 'SYSTEM', pii: false, json: true, maxIn: '4,000', maxOut: '512', target: '800 ms', deadline: '8,000 ms', attempts: 3, cache: '1 h (3,600 s)', notes: 'Zero credits charged; Gemma 4 26B / Workers AI / Groq Safeguard' },
+    { task: 'tts (non-gateway)', endpoint: 'POST /api/tts', feature: 'AI_INTERVIEW', pii: false, json: false, maxIn: '1,500 chars', maxOut: 'MP3 stream', target: '—', deadline: '—', attempts: 1, cache: 'Dev only (100)', notes: 'Prod: Workers AI @cf/deepgram/aura-1 · Dev: Python edge_tts_stream.py' }
+  ];
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // SCENE 1: SYSTEM TOPOLOGY
+  // ══════════════════════════════════════════════════════════════════════════
+  const SYSTEM_ZONES = [
+    { x: 140, y: 270, w: 255, h: 560, label: 'CLIENTS' },
+    { x: 705, y: 88, w: 485, h: 955, label: 'CLOUDFLARE WORKER & DURABLE OBJECTS' },
+    { x: 1225, y: 72, w: 565, h: 355, label: 'CACHING & RATE LIMIT' },
+    { x: 1225, y: 452, w: 565, h: 528, label: 'PERSISTENCE & AI' }
+  ];
+
+  const SYSTEM_NODES = [
+    // Clients
+    {
+      id: 'user_app', kind: 'users', x: 265, y: 415, figures: 10, w: 186, h: 100,
+      title: 'User Portal', sub: 'user-app · /',
+      tech: 'React 18 · Vite 4 · Tailwind · Zustand · TanStack Query · React Flow · pdfjs/docx',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Public landing page, auth/onboarding, Resume Builder & Screener, AI Interview workspace (voice & text), Learning Roadmaps (library, AI 2-pass, custom graph builder), support tickets, credit UI, and maintenance screen.',
+      files: ['user-app/package.json', 'user-app/src/main.jsx', 'user-app/src/utils/aiClient.js', 'user-app/src/utils/supabaseClient.js', 'user-app/src/services/roadmapService.js', 'user-app/src/services/storage.js', 'user-app/src/services/creditService.js'],
+      env: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_WORKER_API_URL', 'VITE_API_BASE_URL', 'VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_PROJECT_ID']
+    },
+    {
+      id: 'admin_app', kind: 'users', x: 265, y: 710, figures: 3, w: 158, h: 86,
+      title: 'Admin Portal', sub: 'admin-app · /admin/*',
+      tech: 'React 18 · Vite 5 · Tailwind · Zustand · TanStack Query · basename=/admin',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Mission-control dashboard: KPIs, user suspend/reactivate, auth analytics, AI monitoring, payments ledger view, support desk, audit logs, RBAC roles, and system settings. Falls back to directAdminFallback.js if Worker is offline/5xx.',
+      files: ['admin-app/package.json', 'admin-app/src/App.jsx', 'admin-app/src/services/api.js', 'admin-app/src/services/directAdminFallback.js', 'admin-app/src/services/supabaseAdminClient.js'],
+      env: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_API_BASE_URL']
+    },
+    {
+      id: 'browser_store', kind: 'cylinder', x: 500, y: 185, r: 34, ch: 36,
+      title: 'Browser Storage', sub: 'localStorage',
+      tech: 'localStorage · sessionStorage · TanStack Query memory',
+      status: 'prod', statusLabel: 'Client Cache',
+      desc: 'Persists device/session IDs, Supabase auth tokens, screening report dual cache, roadmap drafts/offline fallback, support ticket cache, demo-mode credit state, and admin fallback overrides.',
+      files: ['user-app/src/services/deviceSessionService.js', 'user-app/src/services/screeningReportService.js', 'user-app/src/services/roadmapService.js', 'user-app/src/services/creditService.js'],
+      env: []
+    },
+    {
+      id: 'cf_assets', kind: 'cube', theme: 'indigo', x: 555, y: 470, size: 42, icon: 'folder',
+      title: 'CF Static Assets', sub: 'worker/public',
+      tech: 'Cloudflare Workers Static Assets binding (env.ASSETS)',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Unified bundle built by scripts/build-unified.mjs: serves user-app/dist at / and admin-app/dist at /admin/* with SPA fallback and baseline security headers (no 307 redirects).',
+      files: ['scripts/build-unified.mjs', 'worker/wrangler.toml', 'worker/src/index.ts'],
+      env: []
+    },
+    {
+      id: 'dev_tools', kind: 'cube', theme: 'amber', x: 510, y: 880, size: 44, icon: 'wrench', dashed: true,
+      title: 'Dev Middleware', sub: 'Vite · Edge-TTS · JSON',
+      tech: 'vite-ai-proxy · edge_tts_stream.py · navaiLocalStatePlugin',
+      status: 'dev', statusLabel: 'Dev Only',
+      desc: 'Local dev only: proxies /api/ai/* to :8787, spawns a warm Python Edge-TTS daemon (100-entry MP3 cache) on /api/tts, and syncs dev state via shared/.navai-runtime-state.json across ports 3000 & 3001.',
+      files: ['user-app/vite.config.js', 'user-app/vite-ai-proxy.js', 'user-app/scripts/edge_tts_stream.py', 'shared/viteLocalStatePlugin.js'],
+      env: ['VITE_WORKER_API_URL']
+    },
+
+    // Edge Compute & Durable Objects
+    {
+      id: 'worker', kind: 'cube', theme: 'blue', x: 855, y: 470, size: 70, icon: 'server',
+      title: 'Cloudflare Worker', sub: 'navai · API + ASSETS',
+      tech: 'TypeScript · Wrangler v3 · nodejs_compat · shared/aiRoutes.js',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Single unified backend handling CORS, security headers, rate limits, JWT auth, RBAC, /api/auth/session/*, /api/ai/* (16 routes), /api/tts, /api/admin/* (13 handlers), and static SPA assets.',
+      files: ['worker/src/index.ts', 'worker/src/config.ts', 'worker/wrangler.toml', 'shared/aiRoutes.js', 'worker/src/middleware/authentication.ts', 'worker/src/middleware/authorization.ts', 'worker/src/middleware/rateLimit.ts'],
+      env: ['ENVIRONMENT', 'EXPOSE_DIAGNOSTICS', 'ALLOWED_ORIGINS', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']
+    },
+    {
+      id: 'quota_do', kind: 'cube', theme: 'blue', x: 855, y: 195, size: 50, icon: 'gauge',
+      title: 'QuotaCoordinator', sub: 'DO SQLite singleton',
+      tech: 'Cloudflare SQLite-backed Durable Object (idFromName global)',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Global authoritative coordinator for RPM/TPM/RPD/audio quota tables, active_reservations, circuit breakers, 5m health windows, adaptive latency targets, interview admission, and abuse counters.',
+      files: ['worker/src/ai-gateway/coordinator.ts', 'worker/src/ai-gateway/breaker.ts', 'worker/src/ai-gateway/router.ts', 'worker/src/ai-gateway/interviewAdmission.ts'],
+      env: []
+    },
+    {
+      id: 'interview_do', kind: 'cube', theme: 'blue', x: 855, y: 745, size: 50, icon: 'wave',
+      title: 'InterviewSessionDO', sub: 'per-session WS relay',
+      tech: 'Cloudflare Durable Object · WebSockets · KV storage',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Mints/consumes one-time 60s WebSocket tickets (no JWT in query string), relays bidirectional audio to Gemini Live, triggers Text Mode fallback on goAway, persists transcripts, and finalizes credits (commit ≥3 turns, refund 0).',
+      files: ['worker/src/ai-gateway/interviewSessionDo.ts', 'worker/src/routes/ai-interview.ts'],
+      env: ['GEMINI_API_KEY']
+    },
+    {
+      id: 'wait_queue', kind: 'cube', theme: 'amber', x: 1095, y: 195, size: 42, icon: 'queue',
+      title: 'InMemoryWaitQueue', sub: 'max 200 · 30s TTL',
+      tech: 'In-memory array inside QuotaCoordinator DO',
+      status: 'prod', statusLabel: 'Ephemeral Queue',
+      desc: 'Waitlist buffer for contended AI requests (max 200 items, 30s max wait, 2s poll retry). Not durable across DO eviction/restart; no Cloudflare Queues/SQS configured.',
+      files: ['worker/src/ai-gateway/queue.ts', 'worker/src/ai-gateway/coordinator.ts'],
+      env: []
+    },
+    {
+      id: 'do_alarm', kind: 'cube', theme: 'amber', x: 1095, y: 745, size: 42, icon: 'clock',
+      title: 'DO Presence Alarm', sub: '15s tick · 2×30s',
+      tech: 'Durable Object Alarm API',
+      status: 'prod', statusLabel: 'Background Job',
+      desc: 'Sends presence_check after 120s idle (2 checks × 30s timeout), then terminates inactive interviews, releases quota reservation, and commits/refunds credits.',
+      files: ['worker/src/ai-gateway/interviewSessionDo.ts'],
+      env: []
+    },
+    {
+      id: 'edge_funcs', kind: 'cube', theme: 'blue', x: 1095, y: 940, size: 44, icon: 'fn',
+      title: 'Supabase Edge Funcs', sub: 'credits · storage · 410',
+      tech: 'Deno Edge Functions (Supabase)',
+      status: 'prod', statusLabel: '2 Active · 1 Retired',
+      desc: 'Active: credits-manager (credit RPCs & hardcoded INR plan catalog) and storage-manager (2-resume / 2-question retention purge). Retired: ai-gateway (returns HTTP 410 GONE, though dead client fallbacks remain).',
+      files: ['supabase/functions/credits-manager/index.ts', 'supabase/functions/storage-manager/index.ts', 'supabase/functions/ai-gateway/index.ts'],
+      env: ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'OPENROUTER_API_KEY']
+    },
+
+    // Caches & Rate Limiting
+    {
+      id: 'isolate_ram', kind: 'cube', theme: 'green', x: 1365, y: 155, size: 40, icon: 'bolt',
+      title: 'Isolate RAM', sub: '30s cfg · dedup · RL',
+      tech: 'Per-isolate JS Maps (ephemeral)',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Holds 30s gateway settings cache, 30s screening idempotency & in-flight dedup map, interviewStateCache (turn count/report), telemetryBuffer (batch 10), and fallback rate-limit map.',
+      files: ['worker/src/ai-gateway/settingsCache.ts', 'worker/src/ai-gateway/index.ts', 'worker/src/routes/ai-interview.ts', 'worker/src/ai-gateway/logger.ts', 'worker/src/middleware/rateLimit.ts'],
+      env: []
+    },
+    {
+      id: 'redis_l1', kind: 'cube', theme: 'green', x: 1365, y: 315, size: 48, icon: 'bolt',
+      title: 'Upstash Redis L1', sub: 'cache · rate limit',
+      tech: '@upstash/redis/cloudflare REST API',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Global L1 edge cache: AI responses (navai:ai:*, 1h–24h), gateway settings (30s), admin settings (60s), admin dashboard/analytics/monitoring, and atomic fixed-window IP rate limit (navai:rl:<ip>). Gracefully bypassed if absent.',
+      files: ['worker/src/services/redisCache.ts', 'worker/src/ai-gateway/cache.ts', 'worker/src/middleware/rateLimit.ts', 'worker/src/routes/admin/settings.ts'],
+      env: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']
+    },
+    {
+      id: 'kv_proposed', kind: 'cube', theme: 'green', x: 1665, y: 165, size: 40, icon: 'bolt', dashed: true,
+      title: 'RATE_LIMIT_KV', sub: 'commented in toml',
+      tech: 'Cloudflare Workers KV (unbound)',
+      status: 'proposed', statusLabel: 'Proposed / Unbound',
+      desc: 'Referenced as a middle fallback in rateLimit.ts between Upstash Redis and isolate memory, but commented out in worker/wrangler.toml.',
+      files: ['worker/wrangler.toml', 'worker/src/middleware/rateLimit.ts'],
+      env: []
+    },
+
+    // Databases, Storage, AI & Proposed Payments
+    {
+      id: 'supa_db', kind: 'cylinder', x: 1365, y: 580, r: 52, ch: 54,
+      title: 'Supabase Postgres', sub: 'qognagsxisqkczdvukgu',
+      loadBar: { pct: 24, label: '24% illustrative' },
+      tech: 'PostgreSQL · RLS · RPCs · Auth · Realtime',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Primary relational DB: profiles, resumes, user_subscriptions, credit_transactions, admin_roles, admin_audit_logs, system_settings, screening_results, interview_sessions, interview_transcripts, ai_cache (L2), ai_request_telemetry, support_tickets, user_active_sessions.',
+      files: ['supabase/migrations/20261001_storage_and_retention.sql', 'supabase/migrations/20261002_credit_and_subscription_system.sql', 'supabase/migrations/20261004_admin_portal_rbac_and_audit.sql', 'supabase/migrations/20261207_single_device_sessions.sql', 'supabase/migrations/20261210_ai_gateway_phase4_scaling.sql'],
+      env: ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY']
+    },
+    {
+      id: 'supa_storage', kind: 'cube', theme: 'indigo', x: 1365, y: 840, size: 46, icon: 'folder',
+      title: 'Storage: navai-files', sub: 'private · 10MB · max 2',
+      tech: 'Supabase Storage (private bucket, signed URLs)',
+      status: 'prod', statusLabel: 'Production',
+      desc: 'Stores user resumes (users/{id}/resumes/{rid}/original.{ext}, max 2 kept) and screening reports (report.json). Admin downloads via 60s signed URL from Worker.',
+      files: ['supabase/migrations/20261001_storage_and_retention.sql', 'user-app/src/services/storage.js', 'user-app/src/services/screeningReportService.js', 'worker/src/routes/admin/resumes.ts'],
+      env: []
+    },
+    {
+      id: 'ai_providers', kind: 'cube', theme: 'teal', x: 1685, y: 390, size: 54, icon: 'spark',
+      title: 'AI Provider Pools', sub: '27 models · 6 vendors',
+      tech: 'Gemini · Groq · OpenRouter · Cerebras · NVIDIA · SambaNova',
+      status: 'prod', statusLabel: 'Switch Tab for Full Map',
+      desc: 'Multi-provider AI router covering text, structured JSON, live bidirectional audio WebSockets, and Speech-to-Text. Click "Complete AI Architecture" above (or "⊞ AI Matrix") to inspect every model and pool.',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/index.ts', 'worker/src/ai-gateway/providers/gemini.ts', 'worker/src/ai-gateway/providers/openai-compat.ts'],
+      env: ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'CEREBRAS_API_KEY', 'NVIDIA_API_KEY', 'SAMBANOVA_API_KEY']
+    },
+    {
+      id: 'workers_ai', kind: 'cube', theme: 'teal', x: 1685, y: 615, size: 44, icon: 'chip',
+      title: 'Workers AI Binding', sub: 'Llama 3.1 · Aura-1 TTS',
+      tech: 'Cloudflare Workers AI (env.AI · 10k Neurons/day)',
+      status: 'prod', statusLabel: 'Active TTS · Unverified LLM',
+      desc: 'Internal zero-key binding powering production neural TTS (/api/tts → @cf/deepgram/aura-1) and cheap classification fallback (@cf/meta/llama-3.1-8b-instruct).',
+      files: ['worker/wrangler.toml', 'worker/src/ai-gateway/providers/workers-ai.ts', 'worker/src/routes/ai-interview.ts'],
+      env: []
+    },
+    {
+      id: 'firestore_db', kind: 'cylinder', x: 1685, y: 840, r: 46, ch: 48,
+      title: 'Firebase Firestore', sub: 'navai-5c479 · roadmaps',
+      loadBar: { pct: 12, label: '12% illustrative' },
+      tech: 'Cloud Firestore + Firebase Analytics (direct client SDK)',
+      status: 'prod', statusLabel: 'Production (Dual DB)',
+      desc: 'Active source of truth for Learning Roadmaps (roadmap_templates, user_roadmaps, roadmap_items, roadmap_migrations), even though an unused Postgres roadmap migration also exists in supabase/migrations/.',
+      files: ['user-app/src/utils/firebaseClient.js', 'user-app/src/services/roadmapService.js'],
+      env: ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_APP_ID', 'VITE_FIREBASE_MEASUREMENT_ID']
+    },
+    {
+      id: 'payments_proposed', kind: 'cube', theme: 'rose', x: 855, y: 955, size: 40, icon: 'card', dashed: true,
+      title: 'Stripe / Razorpay', sub: 'not integrated yet',
+      tech: 'External Payment Provider (Absent)',
+      status: 'proposed', statusLabel: 'Proposed / Absent',
+      desc: 'payments.ts explicitly returns gatewayStatus.configured: false. Plan purchases currently mutate user_subscriptions & credit_transactions directly via purchase_user_plan RPC with no webhook verification.',
+      files: ['worker/src/routes/admin/payments.ts', 'admin-app/src/pages/PaymentsTransactions.jsx', 'supabase/functions/credits-manager/index.ts'],
+      env: []
+    }
+  ];
+
+  const SYSTEM_EDGES = [
+    { id: 's_user_worker', from: 'user_app', to: 'worker', color: '#7ab8f5', rate: 1.0 },
+    { id: 's_user_assets', from: 'user_app', to: 'cf_assets', color: '#8c9eff', rate: 0.45 },
+    { id: 's_user_browser', from: 'user_app', to: 'browser_store', color: '#bda0f2', rate: 0.4 },
+    { id: 's_user_supa', from: 'user_app', to: 'supa_db', color: '#bda0f2', curve: -185, rate: 0.55, label: 'auth / RPC / RT', labelT: 0.25 },
+    { id: 's_user_storage', from: 'user_app', to: 'supa_storage', color: '#8c9eff', curve: 195, rate: 0.35, label: 'direct upload', labelT: 0.25 },
+    { id: 's_user_firestore', from: 'user_app', to: 'firestore_db', color: '#bda0f2', curve: 315, rate: 0.4, label: 'roadmaps', labelT: 0.34 },
+    { id: 's_user_dev', from: 'user_app', to: 'dev_tools', color: '#f5b461', dashed: true, rate: 0.2 },
+
+    { id: 's_admin_worker', from: 'admin_app', to: 'worker', color: '#7ab8f5', rate: 0.65 },
+    { id: 's_admin_supa', from: 'admin_app', to: 'supa_db', color: '#bda0f2', curve: 145, dashed: true, rate: 0.25, label: 'dev fallback', labelT: 0.26 },
+    { id: 's_admin_dev', from: 'admin_app', to: 'dev_tools', color: '#f5b461', dashed: true, rate: 0.15 },
+
+    { id: 's_assets_worker', from: 'cf_assets', to: 'worker', color: '#8c9eff', rate: 0.4 },
+    { id: 's_worker_qdo', from: 'worker', to: 'quota_do', color: '#7ab8f5', rate: 0.85 },
+    { id: 's_qdo_queue', from: 'quota_do', to: 'wait_queue', color: '#f5b461', rate: 0.4 },
+    { id: 's_worker_ido', from: 'worker', to: 'interview_do', color: '#7ab8f5', rate: 0.65 },
+    { id: 's_ido_alarm', from: 'interview_do', to: 'do_alarm', color: '#f5b461', rate: 0.35 },
+    { id: 's_ido_qdo', from: 'interview_do', to: 'quota_do', color: '#7ab8f5', curve: -135, rate: 0.25, label: 'release', labelT: 0.5 },
+    { id: 's_ido_supa', from: 'interview_do', to: 'supa_db', color: '#bda0f2', rate: 0.45 },
+    { id: 's_ido_ai', from: 'interview_do', to: 'ai_providers', color: '#5fd6cd', curve: 105, rate: 0.55, label: 'Live WS', labelT: 0.72 },
+
+    { id: 's_worker_ram', from: 'worker', to: 'isolate_ram', color: '#82d173', curve: -65, rate: 0.7 },
+    { id: 's_worker_redis', from: 'worker', to: 'redis_l1', color: '#82d173', rate: 0.9 },
+    { id: 's_ram_redis', from: 'isolate_ram', to: 'redis_l1', color: '#82d173', rate: 0.4 },
+    { id: 's_redis_kv', from: 'redis_l1', to: 'kv_proposed', color: '#82d173', dashed: true, rate: 0 },
+
+    { id: 's_worker_supa', from: 'worker', to: 'supa_db', color: '#bda0f2', rate: 0.9 },
+    { id: 's_worker_storage', from: 'worker', to: 'supa_storage', color: '#8c9eff', rate: 0.3 },
+    { id: 's_worker_ai', from: 'worker', to: 'ai_providers', color: '#5fd6cd', curve: -40, rate: 0.85 },
+    { id: 's_worker_wai', from: 'worker', to: 'workers_ai', color: '#5fd6cd', rate: 0.5 },
+
+    { id: 's_redis_supa', from: 'redis_l1', to: 'supa_db', color: '#82d173', curve: 58, rate: 0.35, label: 'L2 backfill', labelT: 0.5 },
+    { id: 's_edge_supa', from: 'edge_funcs', to: 'supa_db', color: '#bda0f2', rate: 0.35 },
+    { id: 's_edge_storage', from: 'edge_funcs', to: 'supa_storage', color: '#8c9eff', rate: 0.3 },
+    { id: 's_edge_pay', from: 'edge_funcs', to: 'payments_proposed', color: '#f27c8d', dashed: true, rate: 0 }
+  ];
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // SCENE 2: COMPLETE AI ARCHITECTURE (Sections → Gateway → All 27 Models)
+  // ══════════════════════════════════════════════════════════════════════════
+  const AI_ZONES = [
+    { x: 120, y: 78, w: 235, h: 965, label: 'APP SECTIONS / ROUTES' },
+    { x: 475, y: 170, w: 560, h: 860, label: 'CLOUDFLARE AI GATEWAY PIPELINE' },
+    { x: 1185, y: 82, w: 635, h: 940, label: 'ALL AI PROVIDER POOLS (27 MODELS + TTS)' }
+  ];
+
+  const AI_NODES = [
+    // Left Column: Every AI-powered app section
+    {
+      id: 'sec_screening', kind: 'cube', theme: 'indigo', x: 235, y: 145, size: 32, icon: 'file',
+      title: 'Resume Screener', sub: '/api/ai/screening',
+      tech: 'POST · Task: screening · Feature: RESUME_SCREENING',
+      status: 'prod', statusLabel: 'PII Redacted · 24h Cache', pii: true,
+      desc: 'Evaluates resume PDF/text against job description returning strict JSON. Includes 30s in-flight idempotency, temp=0, inline PDF SHA-256 caching, and failed-attempt cap (3/5m).',
+      metrics: { 'Max Output': '8,192 tok', 'Deadline': '40,000 ms', 'Max Attempts': '8', 'Cache TTL': '24 h', 'Latency Target': '8,000 ms', 'PII Policy': 'Redacted' },
+      files: ['user-app/src/components/ResumeScreenerMain.jsx', 'worker/src/routes/ai-routes.ts', 'worker/src/ai-gateway/providerConfig.ts'],
+      env: []
+    },
+    {
+      id: 'sec_questions', kind: 'cube', theme: 'indigo', x: 235, y: 280, size: 32, icon: 'list',
+      title: 'Question Gen', sub: '/api/ai/questions',
+      tech: 'POST · Task: questions · Feature: QUESTION_GENERATOR',
+      status: 'prod', statusLabel: 'PII Redacted · 1h Cache', pii: true,
+      desc: 'Generates 1–20 structured role/level interview questions in JSON format. Enforces IP & hourly user abuse limits plus 3-failures/5-min cap.',
+      metrics: { 'Max Output': '3,072 tok', 'Deadline': '20,000 ms', 'Max Attempts': '6', 'Cache TTL': '1 h', 'Latency Target': '2,000 ms', 'PII Policy': 'Redacted' },
+      files: ['worker/src/routes/ai-routes.ts', 'worker/src/ai-gateway/providerConfig.ts'],
+      env: []
+    },
+    {
+      id: 'sec_builder', kind: 'cube', theme: 'indigo', x: 235, y: 415, size: 32, icon: 'edit',
+      title: 'Resume Builder', sub: '/api/ai/builder',
+      tech: 'POST · Task: builder · Feature: RESUME_BUILDER',
+      status: 'prod', statusLabel: 'PII Redacted · 1h Cache', pii: true,
+      desc: 'Enhances resume bullets and sections with measurable impact. Plain text output, cached for 1 hour.',
+      metrics: { 'Max Output': '600 tok', 'Deadline': '12,000 ms', 'Max Attempts': '5', 'Cache TTL': '1 h', 'Latency Target': '1,200 ms', 'PII Policy': 'Redacted' },
+      files: ['user-app/src/components/ResumeBuilderMain.jsx', 'worker/src/routes/ai-routes.ts'],
+      env: []
+    },
+    {
+      id: 'sec_roadmap', kind: 'cube', theme: 'indigo', x: 235, y: 550, size: 32, icon: 'map',
+      title: 'Roadmap AI', sub: '/outline + /expand-batch',
+      tech: 'POST · Task: builder · 2-Pass JSON Generation',
+      status: 'prod', statusLabel: 'Single Credit Charge',
+      desc: 'Pass 1 (/roadmap/outline) generates 12–25 ordered main topics and charges credits once. Pass 2 (/roadmap/expand-batch) expands 3–6 topics at a time with skipCreditReserve: true. Also supports /generate & /enhance.',
+      metrics: { 'Pass 1 Tokens': '3,200 tok', 'Pass 2 Tokens': '3,200 tok', 'Pass 2 Cost': '0 (skipped)', 'Persist To': 'Firestore', 'Cache TTL': '1 h', 'Enhance': 'Additive JSON' },
+      files: ['user-app/src/components/roadmap/AICreateRoadmapView.jsx', 'worker/src/routes/ai-routes.ts', 'user-app/src/services/roadmapService.js'],
+      env: []
+    },
+    {
+      id: 'sec_int_live', kind: 'cube', theme: 'indigo', x: 235, y: 685, size: 32, icon: 'mic',
+      title: 'Interview Live WS', sub: '/start → /live (audio)',
+      tech: 'POST + WebSocket · Task: interviewVoice',
+      status: 'prod', statusLabel: 'No Cache · Live Audio',
+      desc: 'Admits session via QuotaCoordinator, reserves interview credits once, mints 60s one-time ticket, and relays real-time PCM audio & transcripts over InterviewSessionDO to Gemini Live.',
+      metrics: { 'Ticket TTL': '60 s (1-use)', 'Presence Check': '120s idle ×2', 'Cache TTL': 'Never (0s)', 'Commit Rule': '≥3 AI turns', 'Refund Rule': '0 AI turns', 'Fallback': 'Text Mode' },
+      files: ['user-app/src/components/AIInterviewSession.jsx', 'worker/src/routes/ai-interview.ts', 'worker/src/ai-gateway/interviewSessionDo.ts'],
+      env: ['GEMINI_API_KEY']
+    },
+    {
+      id: 'sec_int_text', kind: 'cube', theme: 'indigo', x: 235, y: 820, size: 32, icon: 'chat',
+      title: 'Interview Text', sub: '/judge·/speaker·/eval',
+      tech: 'POST · Tasks: interview & evaluation (SSE + JSON)',
+      status: 'prod', statusLabel: 'No Cache · Eval 24h',
+      desc: '/judge scores each answer silently in JSON. /speaker streams SSE replies with repeat-question blocking & last-8-exchanges window. /evaluate scores server-stored transcripts once and releases DO reservation.',
+      metrics: { 'Speaker Cap': '512 tok', 'Eval Cap': '1,000 tok', 'Answer Cap': '250 words', 'Window': '8 exchanges', 'Repeat Guard': 'Jaccard ≥0.5', 'Eval Cache': '24 h' },
+      files: ['user-app/src/utils/interviewConductEngine.js', 'worker/src/routes/ai-interview.ts'],
+      env: []
+    },
+    {
+      id: 'sec_stt_tts', kind: 'cube', theme: 'indigo', x: 235, y: 955, size: 32, icon: 'wave',
+      title: 'STT / TTS / Classify', sub: '/stt · /tts · /classify',
+      tech: 'Multipart Audio · MP3 Stream · Cheap JSON',
+      status: 'prod', statusLabel: 'Speech & Utility',
+      desc: '/api/ai/stt transcribes ≤10 MB audio via Whisper/Gemini fallback chain. /api/tts returns neural MP3 via Workers AI Aura-1 (prod) or Python Edge-TTS (dev). /api/ai/classify uses free cheap tier.',
+      metrics: { 'STT Max File': '10 MB', 'TTS Max Len': '1,500 chars', 'Classify Cost': '0 credits', 'STT Cap': '28.8k s/day', 'STT Fallback': 'client_stt', 'Classify TTL': '1 h' },
+      files: ['worker/src/routes/ai-interview.ts', 'worker/src/routes/ai-routes.ts', 'user-app/src/utils/streamingAudioQueue.js'],
+      env: []
+    },
+
+    // Center: AI Gateway Pipeline
+    {
+      id: 'gw_guards', kind: 'cube', theme: 'blue', x: 585, y: 265, size: 44, icon: 'shield',
+      title: 'Guards & PII Redact', sub: 'guards.ts · redact.ts',
+      tech: 'Pre-flight safety, prompt-injection & PII scrubber',
+      status: 'prod', statusLabel: 'Mandatory PII Gate', pii: true,
+      desc: 'Runs before credits or cache: blocks prompt injection/oversized payloads, checks admin kill-switches (AI_GATEWAY_KILL_SWITCHES), and strips emails/phones/PII for training-tier providers.',
+      files: ['worker/src/ai-gateway/guards.ts', 'worker/src/ai-gateway/redact.ts', 'worker/src/ai-gateway/settingsCache.ts'],
+      env: []
+    },
+    {
+      id: 'gw_cache', kind: 'cube', theme: 'green', x: 585, y: 505, size: 46, icon: 'bolt',
+      title: 'L1 Redis + L2 ai_cache', sub: 'SHA-256 · prompt v4',
+      tech: 'Upstash Redis (L1) + Supabase ai_cache (L2)',
+      status: 'prod', statusLabel: 'Zero-Credit Hit',
+      desc: 'Checks cache BEFORE reserving credits! Hashes normalized messages + inline PDF digest as <task>:v4:<sha256>. L2 hits backfill L1 Redis. Live interviews never cache.',
+      metrics: { 'Prompt Ver': 'v4', 'Screening/Eval': '24 h TTL', 'Q/Builder/Cheap': '1 h TTL', 'Interviews': '0 s (off)', 'Idempotency': '30 s in-mem', 'Hit Cost': '0 credits' },
+      files: ['worker/src/ai-gateway/cache.ts', 'worker/src/services/redisCache.ts', 'supabase/migrations/20261210_ai_gateway_phase4_scaling.sql'],
+      env: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']
+    },
+    {
+      id: 'gw_credits', kind: 'cylinder', x: 585, y: 760, r: 40, ch: 42,
+      title: 'Credits RPC Ledger', sub: 'reserve→commit/refund',
+      tech: 'Supabase Atomic PostgreSQL RPCs',
+      status: 'prod', statusLabel: 'Credit Safe',
+      desc: 'Reserves NavAI credits BEFORE calling any AI model. Commits on valid output (or ≥3 live turns), refunds automatically on exhaustion, timeout, invalid JSON, or 0 live turns.',
+      files: ['worker/src/ai-gateway/credits.ts', 'supabase/migrations/20261210_ai_gateway_phase1.sql'],
+      env: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']
+    },
+    {
+      id: 'gw_router', kind: 'cube', theme: 'blue', x: 915, y: 455, size: 60, icon: 'gauge',
+      title: 'QuotaCoordinator', sub: 'Score · Breaker · Shed',
+      tech: 'SQLite DO · Priority Shedding · JSON Repair Loop',
+      status: 'prod', statusLabel: 'Global Singleton',
+      desc: 'Scores eligible deployments using baseWeight, remaining quota headroom, safetyMargin (0.85), adaptive p95 latency, cold-start factor (0.5), and circuit breaker state. Reconciles token deltas from response headers & handles 1 JSON repair attempt.',
+      metrics: { 'Safety Margin': '0.85 (85%)', 'Cold Timeout': '8,000 ms', 'Hard Cap': '90,000 ms', 'Min Proven': '3 successes', 'Wait Queue': '200 / 30 s', 'Fail Cap': '3 / 5 min' },
+      files: ['worker/src/ai-gateway/coordinator.ts', 'worker/src/ai-gateway/router.ts', 'worker/src/ai-gateway/breaker.ts', 'worker/src/ai-gateway/priority.ts', 'worker/src/ai-gateway/index.ts'],
+      env: []
+    },
+    {
+      id: 'gw_session_do', kind: 'cube', theme: 'blue', x: 915, y: 735, size: 46, icon: 'wave',
+      title: 'InterviewSessionDO', sub: '60s ticket · WS relay',
+      tech: 'Per-session Durable Object + 15s Alarm',
+      status: 'prod', statusLabel: 'Live Voice Bridge',
+      desc: 'Bridges browser WebSocket to Gemini Live BidiGenerateContent. Saves every input/output transcript turn to Supabase interview_transcripts and triggers fallback_to_text on goAway/disconnect.',
+      files: ['worker/src/ai-gateway/interviewSessionDo.ts'],
+      env: ['GEMINI_API_KEY']
+    },
+    {
+      id: 'gw_telemetry', kind: 'cylinder', x: 915, y: 950, r: 36, ch: 36,
+      title: 'ai_request_telemetry', sub: 'batch 10 · sanitized',
+      tech: 'Supabase Postgres + Isolate Buffer',
+      status: 'prod', statusLabel: 'Zero PII Stored',
+      desc: 'Buffers telemetry rows (batch size 10) recording provider, model, latency, tokens, status, cache hit, degraded flag, and credits delta. Prompts, resume text, and secrets are NEVER stored.',
+      files: ['worker/src/ai-gateway/logger.ts', 'supabase/migrations/20261210_ai_gateway_phase5_hardening.sql'],
+      env: []
+    },
+
+    // Right Column 1: Primary Provider Pools A–D
+    {
+      id: 'pool_gemini', kind: 'cube', theme: 'teal', x: 1325, y: 185, size: 48, icon: 'spark',
+      title: 'Pool A: Gemini Direct', sub: '6 active · 2 disabled',
+      tech: 'Google AI Studio REST (/v1beta)',
+      status: 'prod', statusLabel: 'Verified · Training Policy', pii: true,
+      poolKey: 'pool_gemini',
+      desc: 'Primary multi-task workhorse pool (gemini-3.5-flash-lite & 3.1-flash-lite carry 500 RPD each). Reset daily at 08:00 UTC (00:00 PT). Unpaid tier marked dataPolicy: training — PII redacted automatically.',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/providers/gemini.ts'],
+      env: ['GEMINI_API_KEY']
+    },
+    {
+      id: 'pool_groq', kind: 'cube', theme: 'teal', x: 1325, y: 400, size: 48, icon: 'bolt',
+      title: 'Pool B: Groq Direct', sub: '4 models · Dec 14 cap',
+      tech: 'Groq OpenAI-Compat REST (api.groq.com)',
+      status: 'prod', statusLabel: 'Verified · Limit Schedule',
+      poolKey: 'pool_groq',
+      desc: 'Ultra-fast inference leading interview & evaluation weights (gpt-oss-120b w:100). Automatically enforces Dec 14, 2026 tightened schedule (30→10 RPM, 1000→100 RPD) at runtime via limitSchedule!',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/providers/openai-compat.ts'],
+      env: ['GROQ_API_KEY']
+    },
+    {
+      id: 'pool_openrouter', kind: 'cube', theme: 'teal', x: 1325, y: 615, size: 44, icon: 'cloud', dashed: true,
+      title: 'Pool C: OpenRouter', sub: '3 :free · unverified',
+      tech: 'OpenRouter REST (openrouter.ai/api/v1)',
+      status: 'unverified', statusLabel: 'Unverified · Tier 3', pii: true,
+      poolKey: 'pool_openrouter',
+      desc: 'Tier-3 last-resort free open-weight models. Marked productionOk: true, but verified: false and OPENROUTER_API_KEY is not present in worker/.prod.vars.',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/providers/openai-compat.ts'],
+      env: ['OPENROUTER_API_KEY']
+    },
+    {
+      id: 'pool_live', kind: 'cube', theme: 'teal', x: 1325, y: 830, size: 48, icon: 'mic',
+      title: 'Pool D: Gemini Live', sub: '5 WS audio models',
+      tech: 'BidiGenerateContent WebSocket (wss://)',
+      status: 'prod', statusLabel: 'Verified · Live Audio', pii: true,
+      poolKey: 'pool_live',
+      desc: 'Bidirectional native audio streaming models for live voice interviews. gemini-2.5-flash-native-audio leads with 1M TPM (~30+ concurrent interviews); others carry 65k TPM.',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/interviewSessionDo.ts'],
+      env: ['GEMINI_API_KEY']
+    },
+
+    // Right Column 2: STT Chain, Trial Pool E, Workers AI & Dev Edge-TTS
+    {
+      id: 'pool_stt', kind: 'cube', theme: 'amber', x: 1670, y: 225, size: 44, icon: 'mic',
+      title: 'STT Speech Chain', sub: 'Whisper → Gemini',
+      tech: 'groq-stt.ts + gemini-stt.ts → client_stt',
+      status: 'prod', statusLabel: 'Verified · 28.8k s/day',
+      poolKey: 'pool_stt',
+      desc: 'Ordered speech-to-text failover chain: Groq Whisper Large v3 Turbo → Groq Whisper Large v3 → Gemini 3.5 Transcribe → graceful { fallback: "client_stt" } browser fallback.',
+      files: ['worker/src/ai-gateway/index.ts', 'worker/src/ai-gateway/providers/groq-stt.ts', 'worker/src/ai-gateway/providers/gemini-stt.ts'],
+      env: ['GROQ_API_KEY', 'GEMINI_API_KEY']
+    },
+    {
+      id: 'pool_trial', kind: 'cube', theme: 'teal', x: 1670, y: 460, size: 42, icon: 'cloud', dashed: true,
+      title: 'Pool E: Trial / Non-Prod', sub: 'Cerebras·NIM·Samba',
+      tech: 'OpenAI-Compat REST (productionOk: false)',
+      status: 'unverified', statusLabel: 'Non-Prod Only',
+      poolKey: 'pool_trial',
+      desc: 'Disabled in production by isEligible() because productionOk is false until free-tier/data terms and keys are verified.',
+      files: ['worker/src/ai-gateway/providerConfig.ts', 'worker/src/ai-gateway/providers/openai-compat.ts'],
+      env: ['CEREBRAS_API_KEY', 'NVIDIA_API_KEY', 'SAMBANOVA_API_KEY']
+    },
+    {
+      id: 'pool_workers_ai', kind: 'cube', theme: 'blue', x: 1670, y: 695, size: 46, icon: 'chip',
+      title: 'Workers AI Binding', sub: 'Llama 8B · Aura-1 TTS',
+      tech: 'Cloudflare env.AI (10k Neurons/day free)',
+      status: 'prod', statusLabel: 'TTS Active · LLM Unverified',
+      poolKey: 'pool_workers_ai',
+      desc: 'Zero-API-key Cloudflare binding. Serves production /api/tts (@cf/deepgram/aura-1, speakers: asteria/orion) and cheap classification fallback (@cf/meta/llama-3.1-8b-instruct).',
+      files: ['worker/wrangler.toml', 'worker/src/ai-gateway/providers/workers-ai.ts', 'worker/src/routes/ai-interview.ts'],
+      env: []
+    },
+    {
+      id: 'pool_edge_tts', kind: 'cube', theme: 'amber', x: 1670, y: 925, size: 40, icon: 'wrench', dashed: true,
+      title: 'Dev Edge-TTS Daemon', sub: 'Python · Local Only',
+      tech: 'user-app/scripts/edge_tts_stream.py (Vite)',
+      status: 'dev', statusLabel: 'Dev Only',
+      desc: 'Intercepts /api/tts on local Vite dev server only. Streams NDJSON MP3 + WordBoundary timings for Ryan (en-GB), Ava (en-US), Prabhat (en-IN), and Sonia (en-GB) with a 100-entry RAM cache.',
+      files: ['user-app/vite.config.js', 'user-app/scripts/edge_tts_stream.py'],
+      env: []
+    }
+  ];
+
+  const AI_EDGES = [
+    // Sections -> Gateway
+    { id: 'a_scr_g', from: 'sec_screening', to: 'gw_guards', color: '#8c9eff', rate: 0.7 },
+    { id: 'a_q_g', from: 'sec_questions', to: 'gw_guards', color: '#8c9eff', rate: 0.55 },
+    { id: 'a_bld_g', from: 'sec_builder', to: 'gw_guards', color: '#8c9eff', rate: 0.45 },
+    { id: 'a_rm_g', from: 'sec_roadmap', to: 'gw_guards', color: '#8c9eff', rate: 0.5 },
+    { id: 'a_live_do', from: 'sec_int_live', to: 'gw_session_do', color: '#5fd6cd', rate: 0.8, label: 'WS ticket' },
+    { id: 'a_live_cr', from: 'sec_int_live', to: 'gw_credits', color: '#bda0f2', rate: 0.4 },
+    { id: 'a_txt_g', from: 'sec_int_text', to: 'gw_guards', color: '#7ab8f5', curve: -50, rate: 0.75 },
+    { id: 'a_stt_r', from: 'sec_stt_tts', to: 'gw_router', color: '#f5b461', curve: 60, rate: 0.55 },
+    { id: 'a_tts_wai', from: 'sec_stt_tts', to: 'pool_workers_ai', color: '#5fd6cd', curve: 215, rate: 0.45, label: '/api/tts prod', labelT: 0.72 },
+    { id: 'a_tts_dev', from: 'sec_stt_tts', to: 'pool_edge_tts', color: '#f5b461', curve: 145, dashed: true, rate: 0.15, label: 'dev only', labelT: 0.78 },
+
+    // Gateway internal flow
+    { id: 'a_g_cache', from: 'gw_guards', to: 'gw_cache', color: '#82d173', rate: 0.9 },
+    { id: 'a_cache_cr', from: 'gw_cache', to: 'gw_credits', color: '#bda0f2', rate: 0.65, label: 'on miss', labelT: 0.52 },
+    { id: 'a_cr_r', from: 'gw_credits', to: 'gw_router', color: '#bda0f2', rate: 0.75 },
+    { id: 'a_cache_r', from: 'gw_cache', to: 'gw_router', color: '#82d173', rate: 0.7 },
+    { id: 'a_r_tel', from: 'gw_router', to: 'gw_telemetry', color: '#bda0f2', curve: 80, rate: 0.5 },
+    { id: 'a_do_r', from: 'gw_session_do', to: 'gw_router', color: '#7ab8f5', rate: 0.35, label: 'release' },
+
+    // Router & DO -> Provider Pools
+    { id: 'a_r_gem', from: 'gw_router', to: 'pool_gemini', color: '#5fd6cd', rate: 0.95 },
+    { id: 'a_r_groq', from: 'gw_router', to: 'pool_groq', color: '#5fd6cd', rate: 0.85 },
+    { id: 'a_r_or', from: 'gw_router', to: 'pool_openrouter', color: '#f5b461', dashed: true, rate: 0.25 },
+    { id: 'a_r_stt', from: 'gw_router', to: 'pool_stt', color: '#f5b461', curve: -95, rate: 0.55 },
+    { id: 'a_r_trial', from: 'gw_router', to: 'pool_trial', color: '#f5b461', dashed: true, rate: 0 },
+    { id: 'a_r_wai', from: 'gw_router', to: 'pool_workers_ai', color: '#7ab8f5', curve: -35, rate: 0.35 },
+    { id: 'a_do_live', from: 'gw_session_do', to: 'pool_live', color: '#5fd6cd', rate: 0.9, label: 'BidiAudio WS' }
+  ];
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // FLOWS (grouped by System Topology & AI Architecture)
+  // ══════════════════════════════════════════════════════════════════════════
+  const FLOWS = [
+    // System Topology Flows
+    {
+      id: 'sys_overview', view: 'system', group: 'System Flows', name: 'Overview', dot: '#7ab8f5',
+      steps: [
+        { badge: 'SYSTEM MAP', color: '#7ab8f5', text: 'Full verified NavAI topology: 2 React SPAs, 1 unified Cloudflare Worker, 2 Durable Objects, Upstash Redis L1, Supabase Postgres + Storage, Firebase Firestore (roadmaps), and 27 AI deployments.', nodes: SYSTEM_NODES.map(n => n.id), edges: SYSTEM_EDGES.map(e => e.id) }
+      ]
+    },
+    {
+      id: 'sys_login', view: 'system', group: 'System Flows', name: '1. Login & Session Lock', dot: '#bda0f2',
+      steps: [
+        { badge: 'SUPABASE AUTH', color: '#bda0f2', text: 'User signs in from user-app directly against Supabase Auth and receives a Bearer JWT.', nodes: ['user_app', 'supa_db'], edges: ['s_user_supa'] },
+        { badge: 'SESSION CLAIM', color: '#7ab8f5', text: 'deviceSessionService.js posts to /api/auth/session/claim with X-NavAI-Device-Id & X-NavAI-Session-Id. Worker checks IP rate limit in Redis.', nodes: ['user_app', 'worker', 'redis_l1'], edges: ['s_user_worker', 's_worker_redis'] },
+        { badge: 'SINGLE-DEVICE RPC', color: '#82d173', text: 'Worker calls claim_device_session RPC (900s TTL) on user_active_sessions. Returns 409 ACCOUNT_ALREADY_ACTIVE if another device is active, else saves sessionId in localStorage.', nodes: ['worker', 'supa_db', 'user_app', 'browser_store'], edges: ['s_worker_supa', 's_user_worker', 's_user_browser'] }
+      ]
+    },
+    {
+      id: 'sys_screening_hit', view: 'system', group: 'System Flows', name: '2. Screening (Cache Hit)', dot: '#82d173',
+      steps: [
+        { badge: 'REQUEST', color: '#7ab8f5', text: 'ResumeScreenerMain.jsx posts PDF/text + JD to POST /api/ai/screening with JWT. Worker checks abuse caps in QuotaCoordinator & runs local guards + PII redaction.', nodes: ['user_app', 'worker', 'quota_do'], edges: ['s_user_worker', 's_worker_qdo'] },
+        { badge: 'L1 REDIS HIT', color: '#82d173', text: 'Hashed key screening:v4:<sha256> hits Upstash Redis L1 before credit reservation. Returns cached JSON immediately with fromCache: true and 0 credits charged.', nodes: ['worker', 'redis_l1', 'user_app'], edges: ['s_worker_redis', 's_user_worker'] },
+        { badge: 'L2 BACKFILL', color: '#bda0f2', text: 'If Redis missed but Supabase ai_cache hit, Worker returns cached response (still 0 credits) and backfills L1 Redis for fast subsequent hits.', nodes: ['worker', 'supa_db', 'redis_l1'], edges: ['s_worker_supa', 's_redis_supa', 's_worker_redis'] }
+      ]
+    },
+    {
+      id: 'sys_screening_miss', view: 'system', group: 'System Flows', name: '3. Screening (Miss + Save)', dot: '#5fd6cd',
+      steps: [
+        { badge: 'MISS & RESERVE', color: '#bda0f2', text: 'Both L1 & L2 missed. Worker checks 30s isolate idempotency map, evaluates priority shedding, and reserves credits atomically via reserve_user_credits RPC.', nodes: ['worker', 'isolate_ram', 'quota_do', 'supa_db'], edges: ['s_worker_ram', 's_worker_qdo', 's_worker_supa'] },
+        { badge: 'ROUTE & AI CALL', color: '#5fd6cd', text: 'QuotaCoordinator picks best eligible model (Gemini/Groq/OpenRouter), enforces RPM/TPM/circuit breaker, calls provider API, repairs/parses JSON, reconciles tokens.', nodes: ['worker', 'quota_do', 'ai_providers'], edges: ['s_worker_qdo', 's_worker_ai'] },
+        { badge: 'WRITE-THROUGH', color: '#82d173', text: 'Worker commits credits, writes result to Redis L1 + Supabase ai_cache (24h TTL), and buffers sanitized telemetry to ai_request_telemetry.', nodes: ['worker', 'redis_l1', 'supa_db'], edges: ['s_worker_redis', 's_worker_supa'] },
+        { badge: 'PERSIST REPORT', color: '#8c9eff', text: 'screeningReportService.js saves report.json to BOTH browser localStorage and private Supabase Storage (navai-files).', nodes: ['user_app', 'browser_store', 'supa_storage'], edges: ['s_user_browser', 's_user_storage'] }
+      ]
+    },
+    {
+      id: 'sys_interview', view: 'system', group: 'System Flows', name: '4. Live AI Interview', dot: '#5fd6cd',
+      steps: [
+        { badge: 'ADMIT & TICKET', color: '#7ab8f5', text: 'POST /api/ai/interview/start reserves credits, runs admission check in QuotaCoordinator, and asks InterviewSessionDO to mint a 60s one-time WS ticket.', nodes: ['user_app', 'worker', 'quota_do', 'supa_db', 'interview_do'], edges: ['s_user_worker', 's_worker_qdo', 's_worker_supa', 's_worker_ido'] },
+        { badge: 'LIVE AUDIO WS', color: '#5fd6cd', text: 'Browser upgrades WS /api/ai/interview/live?ticket=... (no JWT in URL). InterviewSessionDO consumes ticket and relays bidirectional audio to Gemini Live.', nodes: ['user_app', 'worker', 'interview_do', 'ai_providers'], edges: ['s_user_worker', 's_worker_ido', 's_ido_ai'] },
+        { badge: 'TRANSCRIPTS & ALARM', color: '#f5b461', text: 'Turns persist to Supabase interview_transcripts. DO Alarm ticks every 15s (presence_check at 120s idle ×2) to close abandoned rooms.', nodes: ['interview_do', 'do_alarm', 'supa_db'], edges: ['s_ido_alarm', 's_ido_supa'] },
+        { badge: 'EVAL & FINALIZE', color: '#82d173', text: 'POST /api/ai/evaluate scores saved transcripts, releases QuotaCoordinator reservation, and commits credits (≥3 turns on abandon, refund if 0).', nodes: ['worker', 'interview_do', 'quota_do', 'supa_db'], edges: ['s_worker_ido', 's_ido_qdo', 's_worker_supa'] }
+      ]
+    },
+    {
+      id: 'sys_roadmap', view: 'system', group: 'System Flows', name: '5. Roadmaps (Firestore)', dot: '#bda0f2',
+      steps: [
+        { badge: '2-PASS AI GEN', color: '#5fd6cd', text: 'Pass 1 (/roadmap/outline) charges credits once and produces 12–25 topics. Pass 2 (/expand-batch) expands subtopics with skipCreditReserve: true.', nodes: ['user_app', 'worker', 'ai_providers', 'supa_db'], edges: ['s_user_worker', 's_worker_ai', 's_worker_supa'] },
+        { badge: 'FIRESTORE SYNC', color: '#bda0f2', text: 'roadmapService.js writes user_roadmaps & roadmap_items in 450-op batches DIRECTLY from browser to Firebase Cloud Firestore (navai-5c479).', nodes: ['user_app', 'firestore_db'], edges: ['s_user_firestore'] },
+        { badge: 'OFFLINE FALLBACK', color: '#f5b461', text: 'If Firestore rejects permissions or is offline, changes save to localStorage and sync later via tryReconnectCloudSync().', nodes: ['user_app', 'browser_store'], edges: ['s_user_browser'] }
+      ]
+    },
+    {
+      id: 'sys_admin', view: 'system', group: 'System Flows', name: '6. Admin & Settings', dot: '#7ab8f5',
+      steps: [
+        { badge: 'KPI CACHE HIT/MISS', color: '#82d173', text: 'Admin Portal calls GET /api/admin/dashboard. Worker verifies JWT + admin_roles RBAC, checks Redis (navai:admin:dashboard:30d), or aggregates Supabase tables.', nodes: ['admin_app', 'worker', 'redis_l1', 'supa_db'], edges: ['s_admin_worker', 's_worker_redis', 's_worker_supa'] },
+        { badge: 'UPDATE & INVALIDATE', color: '#f5b461', text: 'super_admin PUT /api/admin/settings/:key upserts system_settings, clears isolate RAM + Redis keys (adminSettings & gatewaySettings), and writes admin_audit_logs.', nodes: ['admin_app', 'worker', 'supa_db', 'isolate_ram', 'redis_l1'], edges: ['s_admin_worker', 's_worker_supa', 's_worker_ram', 's_worker_redis'] },
+        { badge: 'REALTIME PUSH', color: '#bda0f2', text: 'Supabase Realtime notifies user-app (systemSettingsService.js) to instantly toggle Maintenance Mode or Registration Gate.', nodes: ['supa_db', 'user_app'], edges: ['s_user_supa'] }
+      ]
+    },
+    {
+      id: 'sys_storage', view: 'system', group: 'System Flows', name: '7. Resume Retention', dot: '#8c9eff',
+      steps: [
+        { badge: 'UPLOAD', color: '#8c9eff', text: 'user-app uploads PDF/DOC/DOCX (≤10 MB) directly to private navai-files bucket, then inserts metadata in Postgres resumes (rolls back file if DB insert fails).', nodes: ['user_app', 'supa_storage', 'supa_db'], edges: ['s_user_storage', 's_user_supa'] },
+        { badge: 'MAX 2 PURGE', color: '#f5b461', text: 'storage-manager Edge Function deletes stale files & DB rows beyond the 2 newest resumes per user using service role key.', nodes: ['user_app', 'edge_funcs', 'supa_storage', 'supa_db'], edges: ['s_edge_storage', 's_edge_supa', 's_user_supa'] },
+        { badge: 'ADMIN SIGNED URL', color: '#7ab8f5', text: 'Admin requests /api/admin/resumes/:id/signed-url → Worker checks resumes.download RBAC → returns 60s signed URL + audit log.', nodes: ['admin_app', 'worker', 'supa_storage', 'supa_db'], edges: ['s_admin_worker', 's_worker_storage', 's_worker_supa'] }
+      ]
+    },
+    {
+      id: 'sys_credits', view: 'system', group: 'System Flows', name: '8. Credits (No PSP)', dot: '#f27c8d',
+      steps: [
+        { badge: 'INTERNAL LEDGER', color: '#f27c8d', text: 'Plan purchases call purchase_user_plan RPC (or credits-manager Edge Function) with hardcoded INR catalog (STARTER_39, PRO_69, PREMIUM_99). Stripe/Razorpay is NOT integrated yet.', nodes: ['user_app', 'edge_funcs', 'supa_db', 'payments_proposed'], edges: ['s_user_supa', 's_edge_supa', 's_edge_pay'] }
+      ]
+    },
+
+    // Complete AI Architecture Flows
+    {
+      id: 'ai_overview', view: 'ai', group: 'AI Gateway Flows', name: 'Full AI Overview', dot: '#5fd6cd',
+      steps: [
+        { badge: 'AI ARCHITECTURE', color: '#5fd6cd', text: 'Every AI-enabled section on the left routes through the unified Cloudflare AI Gateway pipeline into 27 configured deployments across 6 vendors + Workers AI + Dev Edge-TTS.', nodes: AI_NODES.map(n => n.id), edges: AI_EDGES.map(e => e.id) }
+      ]
+    },
+    {
+      id: 'ai_screening', view: 'ai', group: 'AI Gateway Flows', name: 'A. Screener + Failover', dot: '#82d173',
+      steps: [
+        { badge: 'GUARD & REDACT', color: '#7ab8f5', text: 'Resume Screener hits /api/ai/screening → Guards block injection → redactMessages() strips email/phone/PII because Gemini & OpenRouter free tiers use training policy.', nodes: ['sec_screening', 'gw_guards'], edges: ['a_scr_g'] },
+        { badge: 'CACHE MISS → CREDIT', color: '#bda0f2', text: 'Checks L1 Redis + L2 ai_cache (24h). On miss, reserves credits atomically before picking a model.', nodes: ['gw_guards', 'gw_cache', 'gw_credits'], edges: ['a_g_cache', 'a_cache_cr'] },
+        { badge: 'GEMINI → GROQ → OR', color: '#5fd6cd', text: 'QuotaCoordinator scores Gemini 3.5 Flash Lite (w:100) → 3.1 Flash Lite (w:85) → Groq GPT-OSS 120B (w:60) → OpenRouter :free (Tier 3, unverified). Pool E is blocked in prod.', nodes: ['gw_credits', 'gw_router', 'pool_gemini', 'pool_groq', 'pool_openrouter'], edges: ['a_cr_r', 'a_r_gem', 'a_r_groq', 'a_r_or'] },
+        { badge: 'TELEMETRY & CACHE', color: '#82d173', text: 'On valid JSON (1 repair allowed), writes L1/L2 cache (24h), commits credits, and batches sanitized metrics (no PII) to ai_request_telemetry.', nodes: ['gw_router', 'gw_cache', 'gw_telemetry'], edges: ['a_cache_r', 'a_r_tel'] }
+      ]
+    },
+    {
+      id: 'ai_live_voice', view: 'ai', group: 'AI Gateway Flows', name: 'B. Live Voice Interview', dot: '#5fd6cd',
+      steps: [
+        { badge: 'ADMISSION & WS', color: '#5fd6cd', text: 'Live interview reserves credits once, verifies capacity in QuotaCoordinator, mints 60s ticket, and streams PCM audio via InterviewSessionDO to Pool D (Gemini 2.5 Flash Native Audio, 1M TPM).', nodes: ['sec_int_live', 'gw_credits', 'gw_session_do', 'pool_live'], edges: ['a_live_cr', 'a_live_do', 'a_do_live'] },
+        { badge: 'GOAWAY FALLBACK', color: '#f5b461', text: 'If Gemini Live sends goAway or drops WS, InterviewSessionDO emits fallback_to_text and releases QuotaCoordinator reservation — seamless switch to Text Mode!', nodes: ['gw_session_do', 'gw_router', 'sec_int_text'], edges: ['a_do_r', 'a_live_do'] }
+      ]
+    },
+    {
+      id: 'ai_text_speech', view: 'ai', group: 'AI Gateway Flows', name: 'C. Text + STT + TTS', dot: '#f5b461',
+      steps: [
+        { badge: 'STT CHAIN', color: '#f5b461', text: 'Candidate audio (≤10 MB) posts to /api/ai/stt → Groq Whisper Turbo (100) → Whisper v3 (80) → Gemini 3.5 Transcribe (40) → { fallback: "client_stt" }.', nodes: ['sec_stt_tts', 'gw_router', 'pool_stt'], edges: ['a_stt_r', 'a_r_stt'] },
+        { badge: 'JUDGE & SPEAKER', color: '#7ab8f5', text: '/judge returns strict JSON verdict; /speaker streams SSE (Groq GPT-OSS 120B leads w:100) with repeat-question blocking & no caching.', nodes: ['sec_int_text', 'gw_guards', 'gw_cache', 'gw_router', 'pool_groq', 'pool_gemini'], edges: ['a_txt_g', 'a_g_cache', 'a_cache_r', 'a_r_groq', 'a_r_gem'] },
+        { badge: 'TTS OUTPUT', color: '#5fd6cd', text: 'Production /api/tts uses Cloudflare Workers AI @cf/deepgram/aura-1 (asteria/orion). Local dev Vite intercepts /api/tts with Python Edge-TTS daemon.', nodes: ['sec_stt_tts', 'pool_workers_ai', 'pool_edge_tts'], edges: ['a_tts_wai', 'a_tts_dev'] }
+      ]
+    },
+    {
+      id: 'ai_roadmap', view: 'ai', group: 'AI Gateway Flows', name: 'D. Roadmap 2-Pass', dot: '#bda0f2',
+      steps: [
+        { badge: 'PASS 1: OUTLINE', color: '#bda0f2', text: '/api/ai/roadmap/outline uses task=builder (Gemini 3.5 Flash Lite w:100, Groq Qwen w:70) and reserves/commits credits ONCE for 12–25 ordered topics.', nodes: ['sec_roadmap', 'gw_guards', 'gw_cache', 'gw_credits', 'gw_router', 'pool_gemini'], edges: ['a_rm_g', 'a_g_cache', 'a_cache_cr', 'a_cr_r', 'a_r_gem'] },
+        { badge: 'PASS 2: EXPAND', color: '#82d173', text: '/api/ai/roadmap/expand-batch sends batches of 3–6 topics with skipCreditReserve: true to enrich subtopics without extra credit charges.', nodes: ['sec_roadmap', 'gw_guards', 'gw_router', 'pool_gemini', 'pool_groq'], edges: ['a_rm_g', 'a_cache_r', 'a_r_gem', 'a_r_groq'] }
+      ]
+    },
+    {
+      id: 'ai_exhaustion', view: 'ai', group: 'AI Gateway Flows', name: 'E. Exhaustion & Refund', dot: '#f27c8d',
+      steps: [
+        { badge: 'CIRCUIT BREAKER', color: '#f27c8d', text: 'When providers return 429/timeout/5xx, QuotaCoordinator sets per-deployment cooldowns, trips circuit breakers, and honors retryAfterMs. If all fail (40s–90s cap), gateway classifies 503 AI_AT_CAPACITY or 504 AI_UPSTREAM_SLOW.', nodes: ['gw_router', 'pool_gemini', 'pool_groq', 'pool_openrouter'], edges: ['a_r_gem', 'a_r_groq', 'a_r_or'] },
+        { badge: 'AUTO REFUND', color: '#82d173', text: 'Calls refund_user_credits RPC automatically (0 credits charged), increments 3-failures/5-min abuse cap, and logs error telemetry (no prompts/PII).', nodes: ['gw_router', 'gw_credits', 'gw_telemetry'], edges: ['a_cr_r', 'a_r_tel'] }
+      ]
+    }
+  ];
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // SVG GEOMETRY & ICON HELPERS
+  // ══════════════════════════════════════════════════════════════════════════
+  function drawIcon(parent, name, cx, cy, scale = 1, stroke = '#141923') {
+    const g = el('g', { transform: `translate(${cx},${cy}) scale(${scale})`, fill: 'none', stroke, 'stroke-width': 2.05, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+    switch (name) {
+      case 'bolt': el('path', { d: 'M 2 -11 L -7 2 L 0 2 L -2 11 L 7 -2 L 0 -2 Z' }, g); break;
+      case 'server':
+        el('rect', { x: -10, y: -9, width: 20, height: 7, rx: 1.8 }, g);
+        el('rect', { x: -10, y: 2, width: 20, height: 7, rx: 1.8 }, g);
+        el('circle', { cx: -5, cy: -5.5, r: 1, fill: stroke, stroke: 'none' }, g);
+        el('circle', { cx: -5, cy: 5.5, r: 1, fill: stroke, stroke: 'none' }, g);
+        break;
+      case 'shield': el('path', { d: 'M 0 -10 L 9 -6 L 8 3 C 7 8 0 11 0 11 C 0 11 -7 8 -8 3 L -9 -6 Z' }, g); break;
+      case 'spark': el('path', { d: 'M 0 -10 L 2.5 -2.5 L 10 0 L 2.5 2.5 L 0 10 L -2.5 2.5 L -10 0 L -2.5 -2.5 Z' }, g); break;
+      case 'cloud': el('path', { d: 'M -8 5 H 7 A 4 4 0 0 0 7 -3 A 5 5 0 0 0 -3 -5 A 4.5 4.5 0 0 0 -8 5 Z' }, g); break;
+      case 'clock':
+        el('circle', { cx: 0, cy: 0, r: 9 }, g);
+        el('path', { d: 'M 0 -5 V 0 L 4 2.5' }, g);
+        break;
+      case 'file':
+        el('path', { d: 'M -6 -9 H 2 L 7 -4 V 9 H -6 Z' }, g);
+        el('path', { d: 'M 2 -9 V -4 H 7' }, g);
+        break;
+      case 'db':
+        el('ellipse', { cx: 0, cy: -5, rx: 7.5, ry: 3 }, g);
+        el('path', { d: 'M -7.5 -5 V 5 A 7.5 3 0 0 0 7.5 5 V -5' }, g);
+        el('path', { d: 'M -7.5 0 A 7.5 3 0 0 0 7.5 0' }, g);
+        break;
+      case 'folder':
+        el('path', { d: 'M -9 -6 H -2 L 0 -3 H 9 V 7 H -9 Z' }, g);
+        break;
+      case 'queue':
+        el('rect', { x: -10, y: -7, width: 6, height: 14, rx: 1.5 }, g);
+        el('rect', { x: -2, y: -7, width: 6, height: 14, rx: 1.5 }, g);
+        el('rect', { x: 6, y: -7, width: 4, height: 14, rx: 1.5 }, g);
+        break;
+      case 'gauge':
+        el('path', { d: 'M -9 5 A 9 9 0 1 1 9 5' }, g);
+        el('path', { d: 'M 0 3 L 5 -4' }, g);
+        el('circle', { cx: 0, cy: 3, r: 1.6, fill: stroke, stroke: 'none' }, g);
+        break;
+      case 'wave':
+        el('path', { d: 'M -9 0 V 2 M -5 -6 V 6 M 0 -9 V 9 M 5 -5 V 5 M 9 -2 V 2' }, g);
+        break;
+      case 'mic':
+        el('rect', { x: -3.5, y: -9, width: 7, height: 12, rx: 3.5 }, g);
+        el('path', { d: 'M -7 0 A 7 7 0 0 0 7 0 M 0 7 V 10 M -4 10 H 4' }, g);
+        break;
+      case 'chat':
+        el('path', { d: 'M -8 -7 H 8 A 2 2 0 0 1 10 -5 V 3 A 2 2 0 0 1 8 5 H -1 L -6 9 V 5 H -8 A 2 2 0 0 1 -10 3 V -5 A 2 2 0 0 1 -8 -7 Z' }, g);
+        break;
+      case 'chip':
+        el('rect', { x: -6, y: -6, width: 12, height: 12, rx: 2 }, g);
+        el('path', { d: 'M -3 -9 V -6 M 3 -9 V -6 M -3 6 V 9 M 3 6 V 9 M -9 -3 H -6 M -9 3 H -6 M 6 -3 H 9 M 6 3 H 9' }, g);
+        break;
+      case 'card':
+        el('rect', { x: -9, y: -6, width: 18, height: 12, rx: 2 }, g);
+        el('path', { d: 'M -9 -2 H 9 M -5 3 H -1' }, g);
+        break;
+      case 'fn':
+        el('path', { d: 'M -5 9 L -2 -9 H 4 M -6 -1 H 3 M 2 1 L 8 9 M 8 1 L 2 9' }, g);
+        break;
+      case 'list':
+        el('path', { d: 'M -4 -5 H 8 M -4 0 H 8 M -4 5 H 8' }, g);
+        el('circle', { cx: -8, cy: -5, r: 1, fill: stroke, stroke: 'none' }, g);
+        el('circle', { cx: -8, cy: 0, r: 1, fill: stroke, stroke: 'none' }, g);
+        el('circle', { cx: -8, cy: 5, r: 1, fill: stroke, stroke: 'none' }, g);
+        break;
+      case 'edit':
+        el('path', { d: 'M -7 7 L -6 2 L 4 -8 L 8 -4 L -2 6 Z' }, g);
+        break;
+      case 'map':
+        el('path', { d: 'M -9 -6 L -3 -8 L 3 -5 L 9 -7 V 6 L 3 8 L -3 5 L -9 7 Z M -3 -8 V 5 M 3 -5 V 8' }, g);
+        break;
+      case 'wrench':
+        el('path', { d: 'M 4 -8 A 5 5 0 0 0 -3 -1 L -8 4 L -4 8 L 1 3 A 5 5 0 0 0 8 -4 L 4 0 L 1 -3 Z' }, g);
+        break;
+      default:
+        el('circle', { cx: 0, cy: 0, r: 6 }, g);
+    }
+  }
+
+  function drawPill(parent, x, y, text, borderColor = 'rgba(255,255,255,0.22)', textColor = '#eef1f7', fontSize = 9.2) {
+    const w = Math.max(60, text.length * (fontSize * 0.65) + 18);
+    el('rect', { x: x - w / 2, y: y - 9.5, width: w, height: 19, rx: 9.5, fill: '#12151f', stroke: borderColor, 'stroke-width': 1 }, parent);
+    const t = el('text', { x, y: y + 3.2, 'text-anchor': 'middle', fill: textColor, 'font-size': fontSize, 'font-family': 'var(--mono)' }, parent);
+    t.textContent = text;
+  }
+
+  function drawCube(g, n) {
+    const s = n.size;
+    const dx = s * 0.96, dy = s * 0.54, h = s * 0.86;
+    const t = n.theme;
+    const stroke = n.dashed ? 'rgba(255,255,255,0.48)' : 'rgba(18,22,32,0.72)';
+    const dash = n.dashed ? '5,4' : '';
+    const body = el('g', { class: 'node-body', filter: 'url(#shadow)' }, g);
+
+    // Subtle rounded bevel silhouette via stroke-linejoin
+    el('path', { d: `M ${-dx} 0 L 0 ${dy} L 0 ${dy + h} L ${-dx} ${h} Z`, fill: `url(#${t}Left)`, stroke, 'stroke-width': 1.5, 'stroke-linejoin': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}) }, body);
+    el('path', { d: `M ${dx} 0 L 0 ${dy} L 0 ${dy + h} L ${dx} ${h} Z`, fill: `url(#${t}Right)`, stroke, 'stroke-width': 1.5, 'stroke-linejoin': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}) }, body);
+    el('path', { class: 'node-outline', d: `M 0 ${-dy} L ${dx} 0 L 0 ${dy} L ${-dx} 0 Z`, fill: `url(#${t}Top)`, stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1.35, 'stroke-linejoin': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}) }, body);
+
+    drawIcon(body, n.icon || 'server', 0, -2, s >= 55 ? 1.0 : s >= 44 ? 0.84 : 0.68, '#141923');
+
+    const lblY = dy + h + 17;
+    const pillW = Math.max(88, n.title.length * 6.8 + 20);
+    el('rect', { x: -pillW / 2, y: lblY - 10.5, width: pillW, height: 21, rx: 10.5, fill: '#12151f', stroke: n.dashed ? 'rgba(245,180,97,0.48)' : 'rgba(255,255,255,0.22)', 'stroke-width': 1.05 }, g);
+    const txt = el('text', { x: 0, y: lblY + 3.4, 'text-anchor': 'middle', fill: '#f4f6fc', 'font-size': 9.8, 'font-weight': 700, 'font-family': 'var(--mono)' }, g);
+    txt.textContent = n.title;
+
+    const sub = el('text', { x: 0, y: lblY + 22, 'text-anchor': 'middle', fill: '#9ca4bc', 'font-size': 8.8, 'font-family': 'var(--mono)' }, g);
+    sub.textContent = n.sub;
+  }
+
+  function drawCylinder(g, n) {
+    const r = n.r, ry = r * 0.42, ch = n.ch;
+    const body = el('g', { class: 'node-body', filter: 'url(#shadow)' }, g);
+    el('ellipse', { cx: 0, cy: ch, rx: r + 3, ry: ry + 2.5, fill: 'none', stroke: 'rgba(130,209,115,0.5)', 'stroke-width': 1.8 }, body);
+    el('path', { d: `M ${-r} 0 L ${-r} ${ch} A ${r} ${ry} 0 0 0 ${r} ${ch} L ${r} 0 Z`, fill: 'url(#purpleSide)', stroke: 'rgba(28,20,46,0.72)', 'stroke-width': 1.4 }, body);
+    el('ellipse', { class: 'node-outline', cx: 0, cy: 0, rx: r, ry: ry, fill: 'url(#purpleTop)', stroke: 'rgba(255,255,255,0.5)', 'stroke-width': 1.2 }, body);
+    drawIcon(body, 'db', 0, ch * 0.56, r >= 44 ? 0.88 : 0.7, '#22173a');
+
+    const pillY = ch + ry + 18;
+    const pillW = Math.max(96, n.title.length * 6.9 + 22);
+    el('rect', { x: -pillW / 2, y: pillY - 10.5, width: pillW, height: 21, rx: 10.5, fill: '#12151f', stroke: 'rgba(189,160,242,0.5)', 'stroke-width': 1.1 }, g);
+    const txt = el('text', { x: 0, y: pillY + 3.4, 'text-anchor': 'middle', fill: '#f3edff', 'font-size': 9.8, 'font-weight': 700, 'font-family': 'var(--mono)' }, g);
+    txt.textContent = n.title;
+
+    const sub = el('text', { x: 0, y: pillY + 22, 'text-anchor': 'middle', fill: '#9ca4bc', 'font-size': 8.7, 'font-family': 'var(--mono)' }, g);
+    sub.textContent = n.sub;
+
+    if (n.loadBar) {
+      const bx = -62, by = -ry - 29;
+      el('rect', { x: bx, y: by, width: 124, height: 19, rx: 9.5, fill: '#12151f', stroke: 'rgba(255,255,255,0.2)', 'stroke-width': 1 }, g);
+      el('rect', { x: bx + 7, y: by + 6.5, width: 34, height: 6, rx: 3, fill: '#282e3d' }, g);
+      el('rect', { x: bx + 7, y: by + 6.5, width: Math.max(5, 34 * n.loadBar.pct / 100), height: 6, rx: 3, fill: '#82d173' }, g);
+      const lt = el('text', { x: bx + 46, y: by + 12.8, fill: '#d3d9eb', 'font-size': 7.8, 'font-family': 'var(--mono)' }, g);
+      lt.textContent = n.loadBar.label;
+    }
+  }
+
+  function drawUsers(g, n) {
+    const w = n.w, h = n.h, hw = w / 2, hh = h / 2;
+    const body = el('g', { class: 'node-body', filter: 'url(#shadow)' }, g);
+    el('path', { d: `M ${-hw} 0 L 0 ${hh} L 0 ${hh + 13} L ${-hw} 13 Z`, fill: '#5d6374', stroke: '#1e212b', 'stroke-width': 1.2 }, body);
+    el('path', { d: `M ${hw} 0 L 0 ${hh} L 0 ${hh + 13} L ${hw} 13 Z`, fill: '#474c5a', stroke: '#1e212b', 'stroke-width': 1.2 }, body);
+    el('path', { class: 'node-outline', d: `M 0 ${-hh} L ${hw} 0 L 0 ${hh} L ${-hw} 0 Z`, fill: 'url(#platTop)', stroke: 'rgba(255,255,255,0.46)', 'stroke-width': 1.3 }, body);
+
+    const palette = ['#f5b461', '#7ab8f5', '#82d173', '#bda0f2', '#f27c8d', '#5fd6cd'];
+    const count = n.figures || 3;
+    const cols = count >= 8 ? 4 : 3;
+    const rows = Math.ceil(count / cols);
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols && idx < count; c++) {
+        const fx = (c - (cols - 1) / 2) * 25 + (r % 2) * 5;
+        const fy = (r - (rows - 1) / 2) * 16 - 4;
+        el('rect', { x: fx - 5.8, y: fy - 12, width: 11.6, height: 18, rx: 4.8, fill: palette[idx % palette.length], stroke: '#1a1e28', 'stroke-width': 1.15 }, body);
+        el('circle', { cx: fx, cy: fy - 17.5, r: 5, fill: '#f6ede4', stroke: '#1a1e28', 'stroke-width': 1.15 }, body);
+        idx++;
+      }
+    }
+
+    const pillY = hh + 28;
+    const pillW = Math.max(102, n.title.length * 7.2 + 24);
+    el('rect', { x: -pillW / 2, y: pillY - 10.5, width: pillW, height: 21, rx: 10.5, fill: '#12151f', stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1.1 }, g);
+    const txt = el('text', { x: 0, y: pillY + 3.4, 'text-anchor': 'middle', fill: '#f2f5fc', 'font-size': 10, 'font-weight': 700, 'font-family': 'var(--mono)' }, g);
+    txt.textContent = n.title;
+
+    const sub = el('text', { x: 0, y: pillY + 22, 'text-anchor': 'middle', fill: '#9ca4bc', 'font-size': 8.8, 'font-family': 'var(--mono)' }, g);
+    sub.textContent = n.sub;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // RENDER ENGINE & STATE
+  // ══════════════════════════════════════════════════════════════════════════
+  let currentView = 'system';
+  let activeNodes = SYSTEM_NODES;
+  let activeEdges = SYSTEM_EDGES;
+  let activeZones = SYSTEM_ZONES;
+  let nodeMap = {};
+  let nodeEls = {};
+  let edgeEls = {};
+  let badgeEls = {};
+  let particles = [];
+  let currentFlow = FLOWS[0];
+  let stepIdx = 0;
+  let playing = true;
+  let autoAdvance = false;
+  let autoTimer = 0;
+  let speed = 1;
+  let selectedNodeId = null;
+
+  const zonesLayer = document.getElementById('zones-layer');
+  const edgesLayer = document.getElementById('edges-layer');
+  const particlesLayer = document.getElementById('particles-layer');
+  const nodesLayer = document.getElementById('nodes-layer');
+  const badgesLayer = document.getElementById('badges-layer');
+
+  function nodeAnchor(n, tx, ty) {
+    const dx = tx - n.x, dy = ty - n.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const pad = n.kind === 'users' ? n.w * 0.36 : n.kind === 'cylinder' ? n.r + 12 : n.size * 0.85;
+    return { x: n.x + (dx / len) * pad, y: n.y + (dy / len) * (pad * 0.78) + (n.kind === 'cube' ? 12 : 8) };
+  }
+
+  function buildEdgePath(e) {
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    const p1 = nodeAnchor(a, b.x, b.y);
+    const p2 = nodeAnchor(b, a.x, a.y);
+    if (e.curve) {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const cx = mx - (dy / len) * e.curve;
+      const cy = my + (dx / len) * e.curve;
+      return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+
+  function renderScene(view) {
+    currentView = view;
+    activeNodes = view === 'ai' ? AI_NODES : SYSTEM_NODES;
+    activeEdges = view === 'ai' ? AI_EDGES : SYSTEM_EDGES;
+    activeZones = view === 'ai' ? AI_ZONES : SYSTEM_ZONES;
+    nodeMap = Object.fromEntries(activeNodes.map(n => [n.id, n]));
+
+    zonesLayer.innerHTML = '';
+    edgesLayer.innerHTML = '';
+    particlesLayer.innerHTML = '';
+    nodesLayer.innerHTML = '';
+    badgesLayer.innerHTML = '';
+    nodeEls = {}; edgeEls = {}; badgeEls = {}; particles = [];
+
+    // Subtle zone frames
+    for (const z of activeZones) {
+      el('rect', { x: z.x, y: z.y, width: z.w, height: z.h, rx: 20, fill: 'rgba(255,255,255,0.014)', stroke: 'rgba(255,255,255,0.065)', 'stroke-width': 1, 'stroke-dasharray': '5,6' }, zonesLayer);
+      const t = el('text', { x: z.x + 14, y: z.y + 18, fill: 'rgba(255,255,255,0.34)', 'font-size': 9.2, 'font-weight': 700, 'letter-spacing': '0.1em', 'font-family': 'var(--mono)' }, zonesLayer);
+      t.textContent = z.label;
+    }
+
+    // Edges + animated dots
+    for (const e of activeEdges) {
+      const d = buildEdgePath(e);
+      const pathEl = el('path', {
+        d, fill: 'none', class: 'edge-line',
+        stroke: 'rgba(216,222,235,0.36)', 'stroke-width': 1.35,
+        'marker-start': 'url(#arrEnd)', 'marker-end': 'url(#arrEnd)',
+        ...(e.dashed ? { 'stroke-dasharray': '5,5' } : {})
+      }, edgesLayer);
+      const len = pathEl.getTotalLength();
+      edgeEls[e.id] = { el: pathEl, data: e, len };
+
+      if (e.label) {
+        const pt = pathEl.getPointAtLength(len * (e.labelT ?? 0.5));
+        const bg = el('g', { style: 'transition: opacity 0.3s ease; pointer-events: none;' }, badgesLayer);
+        drawPill(bg, pt.x, pt.y - 4, e.label, e.color + '88', '#e8edf8', 8.3);
+        badgeEls[e.id] = bg;
+      }
+
+      const numDots = e.rate > 0 ? Math.max(1, Math.round(e.rate * 3)) : 0;
+      for (let i = 0; i < numDots; i++) {
+        const dot = el('circle', { r: 3.9, fill: e.color, stroke: '#0f1015', 'stroke-width': 1.05 }, particlesLayer);
+        particles.push({ edgeId: e.id, dot, t: i / numDots, dir: i % 2 === 0 ? 1 : -1, speed: 0.14 + e.rate * 0.11 });
+      }
+    }
+
+    // Nodes
+    for (const n of activeNodes) {
+      const g = el('g', { class: 'node-group', transform: `translate(${n.x},${n.y})`, 'data-id': n.id }, nodesLayer);
+      if (n.kind === 'cube') drawCube(g, n);
+      else if (n.kind === 'cylinder') drawCylinder(g, n);
+      else if (n.kind === 'users') drawUsers(g, n);
+      g.addEventListener('click', ev => { ev.stopPropagation(); openInspector(n.id); });
+      nodeEls[n.id] = g;
+    }
+
+    closeInspector();
+    renderFlowList();
+    fitView();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // SIDEBAR FLOWS & STEP TIMELINE
+  // ══════════════════════════════════════════════════════════════════════════
+  const flowListEl = document.getElementById('flowList');
+  const flowSearchEl = document.getElementById('flowSearch');
+
+  function renderFlowList() {
+    const q = flowSearchEl.value.trim().toLowerCase();
+    flowListEl.innerHTML = '';
+    const groups = ['System Flows', 'AI Gateway Flows'];
+    for (const grp of groups) {
+      const items = FLOWS.filter(f => f.group === grp && (!q || f.name.toLowerCase().includes(q) || f.steps.some(s => s.text.toLowerCase().includes(q))));
+      if (!items.length) continue;
+      const lbl = document.createElement('div');
+      lbl.className = 'sb-group-lbl';
+      lbl.textContent = grp;
+      flowListEl.appendChild(lbl);
+
+      for (const f of items) {
+        const btn = document.createElement('button');
+        btn.className = 'flow-item' + (f.id === currentFlow.id ? ' active' : '');
+        btn.innerHTML = `<span class="flow-item-left"><i class="flow-dot" style="background:${f.dot}"></i><span class="flow-name">${f.name}</span></span><span class="flow-count">${f.steps.length}</span>`;
+        btn.addEventListener('click', () => selectFlow(f.id));
+        flowListEl.appendChild(btn);
+      }
+    }
+  }
+  flowSearchEl.addEventListener('input', renderFlowList);
+
+  function renderTimeline() {
+    const wrap = document.getElementById('tlSteps');
+    wrap.innerHTML = '';
+    document.getElementById('tlTitle').textContent = `${currentFlow.name} (${stepIdx + 1}/${currentFlow.steps.length})`;
+    currentFlow.steps.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'tl-step' + (i === stepIdx ? ' active' : '');
+      div.innerHTML = `<span class="tl-num" style="${i === stepIdx ? `background:${s.color}` : ''}">${i + 1}</span><span><span class="tl-badge-txt" style="color:${s.color}">${s.badge}</span>${s.text.slice(0, 74)}${s.text.length > 74 ? '…' : ''}</span>`;
+      div.addEventListener('click', () => { stepIdx = i; autoTimer = 0; applyStep(); });
+      wrap.appendChild(div);
+    });
+  }
+
+  function applyStep() {
+    const step = currentFlow.steps[stepIdx];
+    const isOverview = currentFlow.id === 'sys_overview' || currentFlow.id === 'ai_overview';
+    const actNodes = new Set(step.nodes);
+    const actEdges = new Set(step.edges);
+
+    const badge = document.getElementById('captionBadge');
+    badge.textContent = isOverview ? step.badge : `${step.badge} · ${stepIdx + 1}/${currentFlow.steps.length}`;
+    badge.style.color = step.color;
+    badge.style.borderColor = step.color + '88';
+    badge.style.background = step.color + '1c';
+    document.getElementById('captionText').textContent = step.text;
+
+    for (const [id, g] of Object.entries(nodeEls)) {
+      g.classList.toggle('dimmed', !isOverview && !actNodes.has(id));
+      g.classList.toggle('highlighted', !isOverview && actNodes.has(id));
+    }
+    for (const [id, obj] of Object.entries(edgeEls)) {
+      const active = !isOverview && actEdges.has(id);
+      obj.el.classList.toggle('dimmed', !isOverview && !actEdges.has(id));
+      obj.el.classList.toggle('active', active);
+      obj.el.setAttribute('stroke', active ? obj.data.color : 'rgba(216,222,235,0.36)');
+    }
+    for (const [id, bg] of Object.entries(badgeEls)) {
+      // In overview show badges softly so the diagram stays ultra-crisp; highlight brightly on active flow steps
+      bg.style.opacity = isOverview ? '0' : (actEdges.has(id) ? '1' : '0.05');
+    }
+    for (const p of particles) {
+      p.dot.style.opacity = (isOverview || actEdges.has(p.edgeId)) ? '1' : '0.06';
+    }
+    renderTimeline();
+  }
+
+  function selectFlow(id) {
+    const f = FLOWS.find(x => x.id === id);
+    if (!f) return;
+    currentFlow = f;
+    stepIdx = 0;
+    autoTimer = 0;
+    if (f.view !== currentView) {
+      document.querySelectorAll('.view-btn').forEach(b => {
+        const active = b.dataset.view === f.view;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      renderScene(f.view);
+    } else {
+      renderFlowList();
+    }
+    applyStep();
+  }
+
+  // View Switcher
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const view = btn.dataset.view;
+      if (view === currentView) return;
+      selectFlow(view === 'ai' ? 'ai_overview' : 'sys_overview');
+    });
+  });
+
+  // Sidebar collapse
+  const sidebar = document.getElementById('sidebar');
+  document.getElementById('sbCollapseBtn').addEventListener('click', () => {
+    sidebar.classList.add('collapsed');
+    document.body.classList.add('sb-collapsed');
+    fitView();
+  });
+  document.getElementById('sbExpandBtn').addEventListener('click', () => {
+    sidebar.classList.remove('collapsed');
+    document.body.classList.remove('sb-collapsed');
+    fitView();
+  });
+
+  // Playback Controls
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    stepIdx = (stepIdx - 1 + currentFlow.steps.length) % currentFlow.steps.length;
+    autoTimer = 0;
+    applyStep();
+  });
+  document.getElementById('btnNext').addEventListener('click', () => {
+    stepIdx = (stepIdx + 1) % currentFlow.steps.length;
+    autoTimer = 0;
+    applyStep();
+  });
+  document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+    playing = !playing;
+    e.currentTarget.textContent = playing ? '⏸ Pause' : '▶ Play';
+    e.currentTarget.classList.toggle('active', playing);
+  });
+  document.getElementById('autoAdvanceBtn').addEventListener('click', (e) => {
+    autoAdvance = !autoAdvance;
+    autoTimer = 0;
+    e.currentTarget.textContent = autoAdvance ? 'Auto: ON' : 'Auto: OFF';
+    e.currentTarget.classList.toggle('on', autoAdvance);
+  });
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      speed = parseFloat(btn.dataset.speed);
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // INSPECTOR DRAWER
+  // ══════════════════════════════════════════════════════════════════════════
+  const inspector = document.getElementById('inspector');
+  function chipClassFor(status) {
+    if (status === 'prod') return 'chip-prod';
+    if (status === 'unverified') return 'chip-unverified';
+    if (status === 'dev') return 'chip-dev';
+    if (status === 'proposed') return 'chip-proposed';
+    return 'chip-retired';
+  }
+  function closeInspector() {
+    inspector.classList.remove('open');
+    document.body.classList.remove('insp-open');
+    if (selectedNodeId && nodeEls[selectedNodeId]) nodeEls[selectedNodeId].classList.remove('selected');
+    selectedNodeId = null;
+  }
+  function openInspector(id) {
+    const n = nodeMap[id];
+    if (!n) return;
+    if (selectedNodeId && nodeEls[selectedNodeId]) nodeEls[selectedNodeId].classList.remove('selected');
+    selectedNodeId = id;
+    nodeEls[id].classList.add('selected');
+
+    document.getElementById('inspTitle').textContent = n.title;
+    document.getElementById('inspTech').textContent = n.tech;
+    let chipsHtml = `<span class="status-chip ${chipClassFor(n.status)}">${n.statusLabel}</span>`;
+    if (n.pii) chipsHtml += `<span class="status-chip chip-pii">PII Redacted</span>`;
+    document.getElementById('inspChips').innerHTML = chipsHtml;
+    document.getElementById('inspDesc').textContent = n.desc;
+
+    // Metrics
+    const mSec = document.getElementById('inspMetricsSec');
+    if (n.metrics) {
+      mSec.style.display = 'block';
+      document.getElementById('inspMetrics').innerHTML = Object.entries(n.metrics).map(([k, v]) => `<div class="kv-box"><div class="kv-k">${k}</div><div class="kv-v">${v}</div></div>`).join('');
+    } else {
+      mSec.style.display = 'none';
+    }
+
+    // AI Models in pool
+    const modSec = document.getElementById('inspModelsSec');
+    if (n.poolKey) {
+      const models = AI_MODELS.filter(m => m.pool === n.poolKey);
+      modSec.style.display = 'block';
+      document.getElementById('inspModelsLabel').textContent = `Models in Pool (${models.length})`;
+      document.getElementById('inspModels').innerHTML = models.map(m => `
+        <div class="model-mini ${m.enabled ? '' : 'disabled'}">
+          <div class="model-mini-top">
+            <span>${m.name}</span>
+            <span class="tag ${!m.enabled ? 'off' : m.verified ? 'ok' : 'warn'}">${!m.enabled ? 'DISABLED' : !m.prod ? 'NON-PROD' : m.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
+          </div>
+          <div class="model-mini-meta"><code>${m.modelId}</code><br/>${m.limits}${m.weights ? ` · ${m.weights}` : ''}</div>
+        </div>
+      `).join('');
+    } else {
+      modSec.style.display = 'none';
+    }
+
+    // Connections (clickable)
+    const conns = activeEdges.filter(e => e.from === id || e.to === id).map(e => {
+      const otherId = e.from === id ? e.to : e.from;
+      const other = nodeMap[otherId];
+      return { otherId, label: `${e.from === id ? '→' : '←'} ${other.title} (${other.sub})` };
+    });
+    const connsEl = document.getElementById('inspConns');
+    connsEl.innerHTML = '';
+    if (conns.length) {
+      conns.forEach(c => {
+        const li = document.createElement('li');
+        li.className = 'clickable';
+        li.textContent = c.label;
+        li.addEventListener('click', () => openInspector(c.otherId));
+        connsEl.appendChild(li);
+      });
+    } else {
+      connsEl.innerHTML = '<li>None</li>';
+    }
+
+    // Env Var Names
+    const envSec = document.getElementById('inspEnvSec');
+    if (n.env && n.env.length) {
+      envSec.style.display = 'block';
+      document.getElementById('inspEnv').innerHTML = n.env.map(v => `<li>${v}</li>`).join('');
+    } else {
+      envSec.style.display = 'none';
+    }
+
+    document.getElementById('inspFiles').innerHTML = n.files.map(f => `<li>${f}</li>`).join('');
+    inspector.classList.add('open');
+    document.body.classList.add('insp-open');
+  }
+  document.getElementById('inspClose').addEventListener('click', closeInspector);
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ZOOM & PAN (Complete: Drag + Wheel-to-cursor + Buttons + Fit)
+  // ══════════════════════════════════════════════════════════════════════════
+  const wrap = document.getElementById('stage-wrap');
+  const vp = document.getElementById('viewport');
+  const zoomReadout = document.getElementById('zoomReadout');
+  let vx = 80, vy = 20, vs = 0.88;
+  let dragging = false, sx = 0, sy = 0;
+
+  function applyTransform() {
+    vp.setAttribute('transform', `translate(${vx.toFixed(1)},${vy.toFixed(1)}) scale(${vs.toFixed(3)})`);
+    zoomReadout.textContent = `${Math.round(vs * 100)}%`;
+  }
+  function fitView() {
+    const rect = wrap.getBoundingClientRect();
+    const w = Math.max(320, rect.width || window.innerWidth);
+    const h = Math.max(320, rect.height || window.innerHeight);
+    // Compute SVG units per CSS pixel under preserveAspectRatio="xMidYMid meet" on 1920x1120
+    const scaleMeet = Math.min(w / 1920, h / 1120);
+    const renderW = 1920 * scaleMeet;
+    const renderH = 1120 * scaleMeet;
+    const offX = (w - renderW) / 2;
+    const offY = (h - renderH) / 2;
+    const toSvgX = (px) => (px - offX) / scaleMeet;
+    const toSvgY = (py) => (py - offY) / scaleMeet;
+
+    const sbRightPx = sidebar.classList.contains('collapsed') ? 16 : (12 + 288 + 18);
+    const rightMarginPx = inspector.classList.contains('open') ? (12 + 356 + 18) : 24;
+    const topPx = 128;
+    const bottomPx = 68;
+
+    const availL = toSvgX(sbRightPx);
+    const availR = toSvgX(w - rightMarginPx);
+    const availT = toSvgY(topPx);
+    const availB = toSvgY(h - bottomPx);
+
+    // Content bounds in SVG space
+    const cMinX = 110, cMaxX = 1835, cMinY = 66, cMaxY = 1055;
+    const cw = cMaxX - cMinX;
+    const ch = cMaxY - cMinY;
+    const availW = Math.max(300, availR - availL);
+    const availH = Math.max(250, availB - availT);
+
+    vs = Math.max(0.45, Math.min(1.25, Math.min(availW / cw, availH / ch)));
+    vx = availL + (availW - cw * vs) / 2 - cMinX * vs;
+    vy = availT + (availH - ch * vs) / 2 - cMinY * vs;
+    applyTransform();
+  }
+  window.addEventListener('resize', fitView);
+  function zoomBy(factor, cx = 960, cy = 560) {
+    const next = Math.max(0.4, Math.min(2.6, vs * factor));
+    const ratio = next / vs;
+    vx = cx - (cx - vx) * ratio;
+    vy = cy - (cy - vy) * ratio;
+    vs = next;
+    applyTransform();
+  }
+
+  wrap.addEventListener('mousedown', ev => {
+    if (ev.target.closest('.node-group')) return;
+    dragging = true; sx = ev.clientX; sy = ev.clientY;
+    wrap.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', ev => {
+    if (!dragging) return;
+    const rect = wrap.getBoundingClientRect();
+    const k = 1920 / Math.max(1, rect.width);
+    vx += (ev.clientX - sx) * k;
+    vy += (ev.clientY - sy) * k;
+    sx = ev.clientX; sy = ev.clientY;
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    wrap.classList.remove('dragging');
+  });
+  wrap.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    const mx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 1920;
+    const my = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 1120;
+    zoomBy(ev.deltaY < 0 ? 1.12 : 0.89, mx, my);
+  }, { passive: false });
+  wrap.addEventListener('click', (ev) => {
+    if (!ev.target.closest('.node-group')) closeInspector();
+  });
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => zoomBy(1.18));
+  document.getElementById('btnZoomOut').addEventListener('click', () => zoomBy(0.84));
+  document.getElementById('btnReset').addEventListener('click', fitView);
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'Escape') { closeMatrix(); closeInspector(); }
+    else if (e.key === ' ') { e.preventDefault(); document.getElementById('btnPlayPause').click(); }
+    else if (e.key === 'ArrowRight') document.getElementById('btnNext').click();
+    else if (e.key === 'ArrowLeft') document.getElementById('btnPrev').click();
+    else if (e.key === '1') selectFlow('sys_overview');
+    else if (e.key === '2') selectFlow('ai_overview');
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // AI MATRIX MODAL (27 Deployments + Policies + Routing Rules)
+  // ══════════════════════════════════════════════════════════════════════════
+  const modal = document.getElementById('matrixModal');
+  const matrixBody = document.getElementById('matrixBody');
+  let matrixTab = 'models';
+  let vendorFilter = 'all';
+
+  function renderMatrix() {
+    if (matrixTab === 'models') {
+      const vendors = ['all', 'gemini', 'groq', 'openrouter', 'cerebras', 'nvidia', 'sambanova', 'workers-ai'];
+      const filtered = AI_MODELS.filter(m => vendorFilter === 'all' || m.vendor === vendorFilter);
+      matrixBody.innerHTML = `
+        <div class="note-box">All limits, weights, and flags below are read directly from <code>worker/src/ai-gateway/providerConfig.ts</code> (configured values, <strong>not</strong> live utilization). Load bars on the diagram are explicitly labelled <strong>illustrative</strong>.</div>
+        <div class="matrix-filter">
+          <span style="font-size:9.5px;color:var(--muted)">Vendor:</span>
+          ${vendors.map(v => `<button class="ctrl ${vendorFilter === v ? 'active' : ''}" data-vf="${v}">${v}</button>`).join('')}
+        </div>
+        <table class="m-table">
+          <thead><tr><th>Model / ID</th><th>Vendor</th><th>Tasks</th><th>Weights</th><th>Configured Limits</th><th>Data Policy</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            ${filtered.map(m => `
+              <tr>
+                <td><strong>${m.name}</strong><br/><code style="color:var(--muted);font-size:8.8px">${m.modelId}</code></td>
+                <td><span class="tag teal">${m.vendor}</span></td>
+                <td>${m.tasks.map(t => `<span class="tag info">${t}</span>`).join('')}</td>
+                <td style="font-size:9px;color:var(--muted)">${m.weights}</td>
+                <td style="font-size:9.2px">${m.limits}</td>
+                <td><span class="tag ${m.policy === 'no_training' ? 'ok' : 'warn'}">${m.policy}</span></td>
+                <td><span class="tag ${!m.enabled ? 'off' : !m.prod ? 'warn' : m.verified ? 'ok' : 'warn'}">${!m.enabled ? 'DISABLED' : !m.prod ? 'NON-PROD' : m.verified ? 'VERIFIED' : 'UNVERIFIED'}</span></td>
+                <td style="font-size:9px;color:var(--muted)">${m.notes || '—'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      matrixBody.querySelectorAll('[data-vf]').forEach(b => b.addEventListener('click', () => { vendorFilter = b.dataset.vf; renderMatrix(); }));
+    } else if (matrixTab === 'sections') {
+      matrixBody.innerHTML = `
+        <div class="note-box">Section-level policies from <code>TASK_POLICIES</code> in <code>worker/src/ai-gateway/providerConfig.ts</code> and route handlers in <code>worker/src/routes/*</code>.</div>
+        <table class="m-table">
+          <thead><tr><th>Task / Section</th><th>Endpoint</th><th>Credit Feature</th><th>PII Redact</th><th>JSON</th><th>Max In / Out</th><th>Target / Deadline</th><th>Attempts</th><th>Cache TTL</th><th>Behavior Notes</th></tr></thead>
+          <tbody>
+            ${TASK_POLICIES.map(p => `
+              <tr>
+                <td><strong>${p.task}</strong></td>
+                <td><code style="color:var(--blue);font-size:9px">${p.endpoint}</code></td>
+                <td><span class="tag">${p.feature}</span></td>
+                <td><span class="tag ${p.pii ? 'teal' : ''}">${p.pii ? 'YES' : 'NO'}</span></td>
+                <td>${p.json === true ? 'YES' : p.json === false ? 'NO' : p.json}</td>
+                <td style="font-size:9.2px">${p.maxIn} / ${p.maxOut}</td>
+                <td style="font-size:9.2px">${p.target} / ${p.deadline}</td>
+                <td>${p.attempts}</td>
+                <td><span class="tag ${p.cache.startsWith('Never') ? 'warn' : 'ok'}">${p.cache}</span></td>
+                <td style="font-size:9px;color:var(--muted)">${p.notes}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      matrixBody.innerHTML = `
+        <div class="note-box">
+          <strong>Routing, Resilience &amp; Safety Rules (verified in code):</strong>
+        </div>
+        <table class="m-table">
+          <thead><tr><th>Mechanism</th><th>Rule / Threshold</th><th>Source File</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Safety Margin</strong></td><td>0.85 (85%) applied to RPM/TPM/RPD/ASD limits before marking deployment exhausted.</td><td><code>providerConfig.ts</code></td></tr>
+            <tr><td><strong>Cold Start Handling</strong></td><td><code>pseudoSamplesK: 5</code>, <code>coldFactor: 0.5</code>, <code>minProvenSuccesses: 3</code>, <code>coldTimeoutMs: 8000</code>, <code>maxNonInteractiveHardMs: 90000</code>.</td><td><code>providerConfig.ts</code></td></tr>
+            <tr><td><strong>PII Policy (C5)</strong></td><td>Free tiers marked <code>training</code> force <code>redactMessages()</code> before external AI calls on PII tasks (screening, questions, builder).</td><td><code>redact.ts</code>, <code>index.ts</code></td></tr>
+            <tr><td><strong>JSON Repair</strong></td><td>Strips <code>&lt;think&gt;</code> tags &amp; fences, repairs trailing commas; on failure retries once on same deployment at temp=0.</td><td><code>index.ts</code></td></tr>
+            <tr><td><strong>Groq Dec 14 ’26 Schedule</strong></td><td>Automatically lowers <code>gpt-oss-120b</code>, <code>qwen3.8-27b</code>, <code>gpt-oss-20b</code> from 30 RPM / 1000 RPD → 10 RPM / 100 RPD via <code>limitSchedule</code>.</td><td><code>providerConfig.ts</code>, <code>router.ts</code></td></tr>
+            <tr><td><strong>Failed-Attempt Cap</strong></td><td>3 failures per user per task in 5 minutes → returns <code>429 AI_AT_CAPACITY</code> (0 credits charged).</td><td><code>index.ts</code>, <code>coordinator.ts</code></td></tr>
+            <tr><td><strong>Staging Mock AI</strong></td><td><code>x-mock-ai: true</code> header honored ONLY when <code>ENVIRONMENT === 'staging'</code> (ignored in prod).</td><td><code>index.ts</code></td></tr>
+            <tr><td><strong>Credit Commit Rule</strong></td><td>Reserve before call → commit on success (or ≥3 live AI turns) → refund on failure/exhaustion (or 0 live turns).</td><td><code>credits.ts</code>, <code>interviewSessionDo.ts</code></td></tr>
+            <tr><td><strong>k6 Staging Target</strong></td><td>100 VUs, mocked AI: <code>http_req_failed &lt; 1%</code>, <code>p(95) &lt; 800ms</code> (target only, not measured prod data).</td><td><code>worker/load-tests/k6-gateway.js</code></td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+  }
+  function closeMatrix() { modal.classList.remove('open'); }
+  document.getElementById('openMatrixBtn').addEventListener('click', () => { renderMatrix(); modal.classList.add('open'); });
+  document.getElementById('closeMatrixBtn').addEventListener('click', closeMatrix);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeMatrix(); });
+  document.querySelectorAll('.m-tab').forEach(t => t.addEventListener('click', () => {
+    matrixTab = t.dataset.mtab;
+    document.querySelectorAll('.m-tab').forEach(x => x.classList.toggle('active', x === t));
+    renderMatrix();
+  }));
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MAIN ANIMATION LOOP
+  // ══════════════════════════════════════════════════════════════════════════
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (playing) {
+      for (const p of particles) {
+        p.t += p.dir * p.speed * speed * dt;
+        if (p.t > 1) p.t -= 1;
+        if (p.t < 0) p.t += 1;
+        const edgeObj = edgeEls[p.edgeId];
+        if (!edgeObj) continue;
+        const pt = edgeObj.el.getPointAtLength(p.t * edgeObj.len);
+        p.dot.setAttribute('cx', pt.x.toFixed(1));
+        p.dot.setAttribute('cy', pt.y.toFixed(1));
+      }
+      if (autoAdvance && currentFlow.steps.length > 1) {
+        autoTimer += dt * speed;
+        if (autoTimer >= 4.2) {
+          autoTimer = 0;
+          stepIdx = (stepIdx + 1) % currentFlow.steps.length;
+          applyStep();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Boot!
+  renderScene('system');
+  applyStep();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

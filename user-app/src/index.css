@@ -895,24 +895,32 @@ html.dark svg.stroke-\[\#DDE3DD\] {
   stroke: rgba(229, 227, 225, 0.20) !important;
 }
 
-/* High-Contrast White Text Rules (never clobber explicit dark ink on bright Silver buttons) */
-.text-white:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]),
-.text-white *:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]),
-button.text-white:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]),
-button.text-white *:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]),
-a.text-white:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]),
-a.text-white *:not([class*="dark:text-[#0"]):not([class*="dark:text-black"]) {
+/* High-Contrast White Text Rules (low specificity via :where so dark-mode Silver buttons ALWAYS win with #060606 ink) */
+html:not(.dark) :where(.text-white, .text-white *, button.text-white, button.text-white *, a.text-white, a.text-white *),
+html.dark :where(.text-white, .text-white *, button.text-white, button.text-white *, a.text-white, a.text-white *) {
   color: #FFFFFF !important;
 }
 
-/* Ensure bright Silver primary CTAs ALWAYS keep crisp pitch-black ink even if text-white is present */
+/* Guarantee crisp pitch-black ink & icons on EVERY bright Silver button/pill/tab */
 html.dark [class~="dark:from-[#F0EEEC]"],
 html.dark [class~="dark:from-[#F0EEEC]"] *,
 html.dark [class~="dark:from-[#E5E3E1]"],
 html.dark [class~="dark:from-[#E5E3E1]"] *,
+html.dark [class~="dark:bg-[#E5E3E1]"],
+html.dark [class~="dark:bg-[#E5E3E1]"] *,
+html.dark [class~="dark:bg-[#F0EEEC]"],
+html.dark [class~="dark:bg-[#F0EEEC]"] *,
 html.dark [class~="dark:text-[#060606]"],
 html.dark [class~="dark:text-[#060606]"] * {
   color: #060606 !important;
+}
+html.dark [class~="dark:from-[#F0EEEC]"] svg,
+html.dark [class~="dark:from-[#E5E3E1]"] svg,
+html.dark [class~="dark:bg-[#E5E3E1]"] svg,
+html.dark [class~="dark:bg-[#F0EEEC]"] svg,
+html.dark [class~="dark:text-[#060606]"] svg {
+  color: #060606 !important;
+  stroke: #060606 !important;
 }
 
 /* Subtle glowing utilities */

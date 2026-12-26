@@ -180,23 +180,27 @@ const RoadmapLibraryView = ({
                 </div>
 
                 <div className="mt-5 space-y-3">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#667168] dark:text-[#969491]">
-                    <span className="inline-flex items-center gap-1">
-                      <Layers className="w-3 h-3" />
-                      {counts.isMainRoadmap
-                        ? `${counts.modules} stages · ${counts.topics}t · ${counts.subtopics} sub`
-                        : `${counts.modules}m · ${counts.topics}t`}
-                    </span>
-                    {counts.isMainRoadmap && counts.practiceProblems > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#F47167] font-semibold">
-                        <Code2 className="w-3 h-3" />
-                        {counts.practiceProblems} practice
+                  <div className="flex flex-col gap-1.5 text-[11px] font-mono text-[#667168] dark:text-[#969491] tabular-nums">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <Layers className="w-3 h-3 flex-shrink-0" />
+                        {counts.isMainRoadmap
+                          ? `${counts.modules} stages · ${counts.topics}t · ${counts.subtopics} sub`
+                          : `${counts.modules}m · ${counts.topics}t`}
                       </span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap flex-shrink-0">
+                        <Clock className="w-3 h-3 flex-shrink-0" />
+                        ~{counts.estimatedHours}h
+                      </span>
+                    </div>
+                    {counts.isMainRoadmap && counts.practiceProblems > 0 && (
+                      <div className="flex items-center">
+                        <span className="inline-flex items-center gap-1 text-[#2F6B4F] dark:text-[#F47167] font-semibold">
+                          <Code2 className="w-3 h-3 flex-shrink-0" />
+                          {counts.practiceProblems} practice
+                        </span>
+                      </div>
                     )}
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      ~{counts.estimatedHours}h
-                    </span>
                   </div>
 
                   <div className="flex items-center gap-2">

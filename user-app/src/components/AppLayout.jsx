@@ -218,7 +218,7 @@ const AppLayout = () => {
                 onClick={() => handleNavigation(tab.id)}
                 className={`whitespace-nowrap transition-all font-medium py-1.5 px-2.5 lg:px-3.5 rounded-full text-xs tracking-tight ${
                   activeSection === tab.id
-                    ? 'bg-[#2F6B4F] text-white shadow-sm font-semibold'
+                    ? 'bg-[#2F6B4F] text-white dark:text-[#060606] shadow-sm font-semibold'
                     : 'text-[#667168] hover:text-[#17221B] hover:bg-[#D8E8DC]/40'
                 }`}
               >
