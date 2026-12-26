@@ -148,10 +148,10 @@ const Login = () => {
 
         {/* Combined Card on Desktop (lg+), Direct-on-Page on Mobile */}
         <div className="lg:bg-[#FFFFFF] lg:dark:bg-[#0E0E0E] lg:rounded-3xl lg:shadow-[0_20px_50px_rgba(23,34,27,0.05)] lg:dark:shadow-[0_25px_60px_rgba(0,0,0,0.8)] lg:border lg:border-[#DDE3DD] lg:dark:border-white/10 lg:overflow-hidden">
-          <div className="flex flex-col lg:flex-row items-stretch">
+          <div className="flex flex-col lg:flex-row items-stretch lg:min-h-[580px] xl:min-h-[600px]">
             
             {/* Left Side - Login Form */}
-            <div className="flex-1 py-1 sm:py-2 lg:p-8 xl:p-9 max-w-md mx-auto w-full lg:max-w-none">
+            <div className="flex-1 py-1 sm:py-2 lg:px-9 lg:py-11 xl:px-10 xl:py-12 lg:flex lg:flex-col lg:justify-center max-w-md mx-auto w-full lg:max-w-none">
               {/* App Brand Header */}
               <div className="mb-5">
                 <div className="flex items-center justify-between mb-3.5">
